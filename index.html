@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nový život</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📖%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="soundBtn" aria-label="Zvuk">🔊</button>
+    <button id="diaryBtn" aria-label="Deník">📖 <span id="count">0</span></button>
+  </header>
+
+  <main id="stage">
+    <svg id="room" viewBox="0 0 360 440" preserveAspectRatio="xMidYMid meet" aria-label="Nemocniční pokoj">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#6f93bd"/>
+          <stop offset="1" stop-color="#a8c3dc"/>
+        </linearGradient>
+      </defs>
+      <!-- stěna a podlaha -->
+      <rect x="0" y="0" width="360" height="440" fill="#2c3846"/>
+      <rect x="0" y="335" width="360" height="105" fill="#1f2731"/>
+
+      <!-- okno -->
+      <g id="window" class="hot" data-id="window">
+        <rect x="225" y="55" width="110" height="140" fill="url(#sky)" stroke="#d3dce6" stroke-width="5"/>
+        <line x1="280" y1="55" x2="280" y2="195" stroke="#d3dce6" stroke-width="4"/>
+        <line x1="225" y1="125" x2="335" y2="125" stroke="#d3dce6" stroke-width="4"/>
+        <rect x="225" y="55" width="110" height="140" fill="transparent"/>
+      </g>
+
+      <!-- lampa -->
+      <g id="lamp" class="hot" data-id="lamp">
+        <rect x="78" y="70" width="4" height="40" fill="#8b97a5"/>
+        <polygon points="55,70 105,70 92,42 68,42" fill="#e8d28a"/>
+        <circle cx="80" cy="76" r="5" fill="#fff3b0"/>
+        <rect x="45" y="35" width="70" height="85" fill="transparent"/>
+      </g>
+
+      <!-- Anna (skrytá, dokud nevstoupí) -->
+      <g id="anna" class="hidden">
+        <rect x="132" y="195" width="52" height="125" rx="14" fill="#3f9d9a"/>
+        <circle cx="158" cy="172" r="21" fill="#e8c4a8"/>
+        <path d="M137 170 Q140 148 158 148 Q177 148 179 170 Q170 160 158 160 Q146 160 137 170Z" fill="#5a3a2a"/>
+        <circle cx="151" cy="174" r="2" fill="#2a2a2a"/>
+        <circle cx="165" cy="174" r="2" fill="#2a2a2a"/>
+        <path d="M152 182 Q158 187 164 182" fill="none" stroke="#a5654f" stroke-width="2" stroke-linecap="round"/>
+        <rect x="120" y="205" width="14" height="60" rx="7" fill="#3f9d9a"/>
+        <rect x="182" y="205" width="14" height="60" rx="7" fill="#3f9d9a"/>
+      </g>
+
+      <!-- postel -->
+      <g id="bed" class="hot" data-id="bed">
+        <rect x="18" y="215" width="20" height="130" rx="4" fill="#4a5564"/>
+        <rect x="30" y="255" width="235" height="88" rx="10" fill="#6d82a0"/>
+        <rect x="30" y="255" width="235" height="16" rx="8" fill="#8196b3"/>
+        <ellipse cx="78" cy="250" rx="42" ry="17" fill="#e9eef3"/>
+        <circle cx="78" cy="244" r="15" fill="#e2b99b"/>
+        <path d="M63 240 Q66 226 80 227 Q93 228 93 241 Q85 234 78 234 Q70 234 63 240Z" fill="#4b3b30"/>
+        <rect x="10" y="205" width="270" height="150" fill="transparent"/>
+      </g>
+
+      <!-- ruka s hadičkou -->
+      <g id="hand" class="hot" data-id="hand">
+        <path d="M215 270 Q250 240 292 215 L292 120" fill="none" stroke="#cfe3ee" stroke-width="2"/>
+        <rect x="288" y="105" width="8" height="20" rx="2" fill="#cfe3ee"/>
+        <ellipse cx="200" cy="272" rx="24" ry="11" fill="#e2b99b"/>
+        <rect x="213" y="268" width="14" height="6" rx="2" fill="#f4f4f4"/>
+        <circle cx="200" cy="272" r="32" fill="transparent"/>
+      </g>
+
+      <!-- stolek -->
+      <rect x="272" y="305" width="76" height="9" rx="2" fill="#5b4a3a"/>
+      <rect x="278" y="314" width="5" height="40" fill="#4a3b2e"/>
+      <rect x="337" y="314" width="5" height="40" fill="#4a3b2e"/>
+
+      <g id="glass" class="hot" data-id="glass">
+        <path d="M283 276 L303 276 L300 304 L286 304Z" fill="rgba(170,210,245,.55)" stroke="#cfe3f5" stroke-width="1.5"/>
+        <path d="M285 288 L301 288 L300 304 L286 304Z" fill="rgba(130,180,235,.75)"/>
+        <rect x="276" y="268" width="34" height="40" fill="transparent"/>
+      </g>
+
+      <g id="notebook" class="hot" data-id="notebook">
+        <polygon points="314,303 342,303 340,292 316,292" fill="#8a4f3d"/>
+        <rect x="316" y="292" width="24" height="3" fill="#d7c9a8"/>
+        <rect x="308" y="280" width="40" height="30" fill="transparent"/>
+      </g>
+    </svg>
+
+    <div id="gesture" aria-hidden="true"></div>
+    <div id="dark"></div>
+    <div id="toast" aria-live="polite"></div>
+  </main>
+
+  <section id="panel">
+    <div id="who"></div>
+    <div id="line"></div>
+    <div id="choices"></div>
+    <div id="hint"></div>
+  </section>
+
+  <!-- deník -->
+  <div id="diary" class="overlay" hidden>
+    <div class="sheet">
+      <button class="close" id="diaryClose" aria-label="Zavřít">✕</button>
+      <h2>Deník</h2>
+      <p class="sub">Slova, která už znáš.</p>
+      <ul id="wordList"></ul>
+      <div class="locked">🔒 Další stránky se odemknou s dalšími slovy.</div>
+    </div>
+  </div>
+
+  <!-- zápisník z nočního stolku -->
+  <div id="notebookPage" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="notebookClose" aria-label="Zavřít">✕</button>
+      <div id="notebookText" class="hand"></div>
+      <div class="locked">🔒 Zbytek stránek je zatím nečitelný.</div>
+    </div>
+  </div>
+</div>
+
+<script src="episodes/ep1.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
