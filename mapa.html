@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Náhled generátoru map</title>
+<style>
+  body { margin: 0; background: #0b0f14; color: #e8edf2; font-family: system-ui, sans-serif; }
+  #bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; align-items: center; }
+  button, input { background: #1b2430; color: #e8edf2; border: 1px solid #2c3a4b; border-radius: 10px;
+    padding: 9px 12px; font-size: 16px; }
+  input { width: 110px; }
+  canvas { display: block; width: 100%; max-width: 560px; margin: 0 auto; image-rendering: pixelated; }
+  #info { padding: 8px 12px; color: #9fb0c3; font-size: 14px; max-width: 560px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="prev">◀ Patro</button>
+  <span id="fl">1</span>
+  <button id="nextF">Patro ▶</button>
+  <input id="seed" type="number" value="1" aria-label="Seed">
+  <button id="rnd">🎲 Nová</button>
+</div>
+<canvas id="cv"></canvas>
+<div id="info"></div>
+<script src="mapgen.js"></script>
+<script>
+(() => {
+  const M = window.MAPGEN, cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  let floor = 1;
+  const seedEl = document.getElementById("seed");
+  function draw() {
+    const seed = parseInt(seedEl.value, 10) || 1;
+    const f = M.generate(seed, floor, { floors: 3 });
+    const S = 20;
+    cv.width = f.W * S; cv.height = f.H * S;
+    ctx.fillStyle = "#1a1620"; ctx.fillRect(0, 0, cv.width, cv.height);
+    f.tiles.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c === "d") { ctx.fillStyle = f.roomAt[y][x] >= 0 ? "#6b5a48" : "#4a3f33"; ctx.fillRect(x * S, y * S, S, S); }
+    }));
+    ctx.font = (S * 1.1) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    f.rooms.forEach((r) => ctx.fillText(M.TYPES[r.type].icon, r.cx * S + S / 2, r.cy * S + S / 2));
+    document.getElementById("fl").textContent = floor + " / 3";
+    const counts = {};
+    f.rooms.forEach((r) => { counts[r.type] = (counts[r.type] || 0) + 1; });
+    document.getElementById("info").textContent =
+      "Seed " + seed + ", " + f.rooms.length + " místností: " +
+      Object.entries(counts).map(([t, n]) => n + "× " + M.TYPES[t].cs).join(", ");
+  }
+  document.getElementById("prev").onclick = () => { floor = Math.max(1, floor - 1); draw(); };
+  document.getElementById("nextF").onclick = () => { floor = Math.min(3, floor + 1); draw(); };
+  document.getElementById("rnd").onclick = () => { seedEl.value = Math.floor(Math.random() * 99999); draw(); };
+  seedEl.addEventListener("change", draw);
+  draw();
+})();
+</script>
+</body>
+</html>
