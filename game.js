@@ -231,6 +231,44 @@
       ask();
     },
 
+    // Prozkoumat: klepneš na předmět a objeví se jeho vlastnosti (přídavná jména). Klepnutím je sbíráš do deníku.
+    explore(s) {
+      el.room.classList.add("interactive");
+      const seen = new Set();
+      const done = () => { hotHandler = null; advance = null; pulse(null); next(); };
+      const showObj = (id) => {
+        const o = s.objects.find((x) => x.id === id);
+        if (!o) return;
+        seen.add(id); pulse(id, true); showGesture(o.gesture || "👉");
+        addWord(o.word, o.cz); speak(o.word);
+        setPanel({ who: "", html: renderEnglish(o.word + "."), inner: false, hint: `${o.word} = ${o.cz}. Jaké to je? Klepni na vlastnosti.` });
+        const box = el.choices;
+        o.props.forEach(([en, cz]) => {
+          const b = document.createElement("button");
+          const mark = () => { b.classList.add("got"); b.textContent = `${en} = ${cz}`; };
+          if (words.has(en)) mark(); else b.textContent = en;
+          b.addEventListener("click", (ev) => {
+            ev.stopPropagation(); speak(en);
+            if (!words.has(en)) { addWord(en, cz); mark(); } else mark();
+          });
+          box.appendChild(b);
+        });
+        addMore();
+      };
+      const addMore = () => {
+        const left = s.objects.length - seen.size;
+        const b = document.createElement("button");
+        b.className = "more";
+        b.textContent = left > 0 && seen.size < (s.min || s.objects.length) ? `Klepni na další věc (${left})` : "Pokračovat ▶";
+        b.disabled = left > 0 && seen.size < (s.min || s.objects.length);
+        if (!b.disabled) b.addEventListener("click", (ev) => { ev.stopPropagation(); done(); });
+        el.choices.appendChild(b);
+      };
+      setPanel({ who: "", html: "Kolem mě je spousta věcí. Každá má nějakou vlastnost.", inner: true, hint: "Klepni na předměty v pokoji." });
+      advance = null;
+      hotHandler = (id) => showObj(id);
+    },
+
     yesno(s) {
       showGesture(s.gesture);
       setPanel({ who: s.who, html: renderEnglish(s.text) });

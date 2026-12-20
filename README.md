@@ -26,6 +26,7 @@ a otevři http://localhost:8000. Adresa s `?reset` vymaže uložený deník.
 - `lexicon.js` – slovník cvičení (anglicky, česky, věta, překlad věty, epizoda)
 - `puzzles.js`, `puzzles.css` – 15 hádanek (osmisměrka, slovní tetris, pexeso, křížovka, zámek a další)
 - `battle.js` – boj slovy
+- `scrabble.js` – rychlý Scrabble boj (z písmen skládáš slova na čas)
 - `play.html` – stránka, kde se dá vyzkoušet každá hádanka i boj
 
 Nová epizoda je nový soubor `episodes/epN.js` ve stejném formátu.
@@ -50,3 +51,11 @@ Série 3 správných odpovědí dává kritický zásah (+1). Chybná slova se v
 ## Hádanky
 
 Každá je `PUZZLES.<id>` s metodou `run(ctx)`. Kontext vyrábí `LANG.makeCtx({ root, out, words, known, onWin })`. Slova ze seznamu `known` (to, co hráč už zná) se používají přednostně. Hádanky bez příběhových postav a bez mikrofonu přenesené z repozitáře Angli-tina.
+
+## Rychlý Scrabble
+
+Osm písmen, 30 sekund na kolo. Čím delší slovo, tím větší zásah (3 písmena 1, 4 písmena 2, 5 písmen 3, 6 a víc 4). Slova z deníku se počítají dvojnásobně. Kolo bez jediného slova stojí srdce. Funguje bez zvuku. `SCRABBLE.start(element, { words, known, secs, hearts, foeHp, onEnd })`.
+
+## Prozkoumat předměty
+
+Krok `explore` v epizodě: klepneš na předmět v pokoji a objeví se jeho vlastnosti (lampa: jasný, teplý, horký). Klepnutím je sbíráš do deníku. Data jsou v `episodes/ep1.js`, každý předmět má `props: [["warm","teplý"], …]`.

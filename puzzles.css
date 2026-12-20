@@ -199,3 +199,15 @@
 .two button.good { background: #1f6a4e; border-color: #5fd3a0; }
 .two button.bad { background: #7a2a3a; border-color: #e0707f; }
 .two button:disabled { opacity: .6; }
+
+/* Scrabble boj */
+.sc-word { font: 700 2rem "Pixelify Sans", Inter, sans-serif; letter-spacing: 6px; text-align: center; min-height: 2.4rem; margin-top: 8px; }
+.sc-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 12px 0; }
+.sc-tile { min-height: 62px; font: 700 1.6rem "Pixelify Sans", Inter, sans-serif; color: #140f22; background: #c8b890; border: 2px solid #fff6d0; border-radius: 8px; box-shadow: inset 0 -5px 0 #8a7a5a; }
+.sc-tile.used { opacity: .25; }
+.sc-msg { min-height: 1.4rem; margin: 10px 0 4px; font-size: .95rem; }
+.sc-msg.ok { color: var(--good); } .sc-msg.no { color: var(--bad); }
+.sc-found { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-f { background: #1f2a3a; border: 1px solid #2f4058; border-radius: 999px; padding: 4px 10px; font-size: .9rem; }
+.sc-f small { color: var(--soft); }
+.sc .sk-bar { display: flex; gap: 8px; flex-wrap: wrap; }

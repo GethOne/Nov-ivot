@@ -1,6 +1,6 @@
 // Epizoda 1: Probuzení
 // Úroveň angličtiny: A0 -> A1. Hráč se učí z kontextu (gesta, ukazování, předměty).
-// Typy kroků: title, inner, wake, enter, say, learn, point, find, yesno, notebook, end
+// Typy kroků: title, inner, wake, enter, say, learn, point, find, explore, yesno, notebook, end
 window.EPISODE1 = {
   title: "Probuzení",
   steps: [
@@ -82,6 +82,15 @@ window.EPISODE1 = {
       options: ["spát", "jíst", "utíkat"] },
     { t: "point", items: [
       { target: "lamp", say: "Light.", word: "light", cz: "světlo", gesture: "💡", effect: "dim" }
+    ]},
+
+    // --- Jaké to je? Předměty a jejich vlastnosti (sbírají se do deníku)
+    { t: "explore", min: 3, objects: [
+      { id: "lamp", word: "lamp", cz: "lampa", gesture: "💡", props: [["bright", "jasný"], ["warm", "teplý"], ["hot", "horký"]] },
+      { id: "window", word: "window", cz: "okno", gesture: "🪟", props: [["cold", "studený"], ["open", "otevřený"], ["dark", "tmavý"]] },
+      { id: "bed", word: "bed", cz: "postel", gesture: "🛏️", props: [["soft", "měkký"], ["safe", "bezpečný"], ["heavy", "těžký"]] },
+      { id: "hand", word: "hand", cz: "ruka", gesture: "✋", props: [["weak", "slabý"], ["tired", "unavený"], ["alone", "sám"]] },
+      { id: "glass", word: "glass", cz: "sklenice", gesture: "🥛", props: [["empty", "prázdný"], ["full", "plný"], ["clear", "čirý"]] }
     ]},
     { t: "leave" },
 

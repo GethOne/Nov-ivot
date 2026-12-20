@@ -16,6 +16,7 @@
 <script src="lexicon.js"></script>
 <script src="puzzles.js"></script>
 <script src="battle.js"></script>
+<script src="scrabble.js"></script>
 <script>
 (() => {
   const app = document.getElementById("app"), L = window.LANG, P = window.PUZZLES;
@@ -29,6 +30,7 @@
     app.innerHTML = `<h1>Hádanky a boj</h1><p class="soft small">${known.length ? "Používám slova z tvého deníku (" + known.length + ") a doplňuji ostatní." : "Slova: ukázkový slovník (" + all.length + ")."}</p>
       <h2>⚔️ Boj slovy</h2>
       <div class="menu"><button class="choice" id="bt"><b>Souboj</b><small>Volíš útok: lehký, střední nebo těžký (skládání vět)</small></button></div>
+      <div class="menu"><button class="choice" id="sb"><b>🔤 Rychlý Scrabble</b><small>Z písmen skládáš slova na čas, delší slovo zasáhne víc</small></button></div>
       <label class="small soft"><input type="checkbox" id="tm"> Zapnout časovač</label><br>
       <label class="small soft"><input type="checkbox" id="snd"> Zvuk (bez zvuku se poslechové úlohy nahradí textovými)</label>
       <h2>🧩 Hádanky</h2><div class="menu">${PUZZLE_ORDER.filter((k) => P[k]).map((k) => `<button class="choice" data-k="${k}"><b>${P[k].icon} ${L.esc(P[k].name)}</b><small>${L.esc(P[k].trains)}</small></button>`).join("")}</div>`;
@@ -36,6 +38,8 @@
     document.getElementById("tm").checked = !!timer;
     const sn = document.getElementById("snd"); sn.checked = L.isSound(); sn.onchange = (e) => L.setSound(e.target.checked);
     document.getElementById("bt").onclick = battle;
+    document.getElementById("sb").onclick = () => { app.innerHTML = '<button class="ghost small" id="sbBack">◀ Zpět</button><div id="sbx"></div>'; document.getElementById("sbBack").onclick = () => { if (window.__sc) window.__sc.stop(); menu(); };
+      window.__scrabbleResult = null; window.__sc = SCRABBLE.start(document.getElementById("sbx"), { words: all, known, secs: 30, onEnd: () => menu() }); };
     app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => puzzle(b.dataset.k)));
   }
   function puzzle(k) {
