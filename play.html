@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hádanky a boj</title>
+<meta name="claude:search" content="Ukázka cvičení pro hru na učení angličtiny: osmisměrka, slovní tetris, pexeso, křížovka, zámek a další hádanky a tahový boj slovy, kde si volíš těžkost útoku. Tmavý vzhled pro mobil; připomíná jazykové RPG a slovní hry.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚔️%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="puzzles.css">
+<style> html, body { margin: 0; background: #0b0f14; } h1 { margin: 6px 0 4px; } .menu button { display: block; width: 100%; text-align: left; margin: 8px 0; }
+  .menu small { display: block; color: var(--soft); } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } </style>
+</head>
+<body>
+<div class="lang-wrap" id="app"></div>
+<script src="common.js"></script>
+<script src="lexicon.js"></script>
+<script src="puzzles.js"></script>
+<script src="battle.js"></script>
+<script>
+(() => {
+  const app = document.getElementById("app"), L = window.LANG, P = window.PUZZLES;
+  // slova z deníku hry (pokud je na stejné adrese), jinak celý slovník
+  let diary = [];
+  try { diary = Object.keys((JSON.parse(localStorage.getItem("novyzivot.v1")) || {}).words || {}).map((k) => k.replace(/^to /, "")); } catch (e) { /* nic */ }
+  const all = LEXICON.words, known = all.filter((w) => diary.includes(w.id));
+  let timer = 0;
+
+  function menu() {
+    app.innerHTML = `<h1>Hádanky a boj</h1><p class="soft small">${known.length ? "Používám slova z tvého deníku (" + known.length + ") a doplňuji ostatní." : "Slova: ukázkový slovník (" + all.length + ")."}</p>
+      <h2>⚔️ Boj slovy</h2>
+      <div class="menu"><button class="choice" id="bt"><b>Souboj</b><small>Volíš útok: lehký, střední nebo těžký (skládání vět)</small></button></div>
+      <label class="small soft"><input type="checkbox" id="tm"> Zapnout časovač</label><br>
+      <label class="small soft"><input type="checkbox" id="snd"> Zvuk (bez zvuku se poslechové úlohy nahradí textovými)</label>
+      <h2>🧩 Hádanky</h2><div class="menu">${PUZZLE_ORDER.filter((k) => P[k]).map((k) => `<button class="choice" data-k="${k}"><b>${P[k].icon} ${L.esc(P[k].name)}</b><small>${L.esc(P[k].trains)}</small></button>`).join("")}</div>`;
+    document.getElementById("tm").onchange = (e) => { timer = e.target.checked ? 1.6 : 0; };
+    document.getElementById("tm").checked = !!timer;
+    const sn = document.getElementById("snd"); sn.checked = L.isSound(); sn.onchange = (e) => L.setSound(e.target.checked);
+    document.getElementById("bt").onclick = battle;
+    app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => puzzle(b.dataset.k)));
+  }
+  function puzzle(k) {
+    const Z = P[k];
+    app.innerHTML = `<div class="row"><button class="ghost small" id="bk">◀ Zpět</button></div><h1>${Z.icon} ${L.esc(Z.name)}</h1><p class="soft small">${L.esc(Z.how)}</p><div id="pzBody"></div><div id="pzOut"></div>`;
+    document.getElementById("bk").onclick = menu;
+    const out = document.getElementById("pzOut");
+    const ctx = L.makeCtx({ root: document.getElementById("pzBody"), out, words: all, known, ep: 2, onNone: menu,
+      onWin: () => { out.insertAdjacentHTML("beforeend", '<button class="primary big" id="again">Hrát znovu</button>'); document.getElementById("again").onclick = () => puzzle(k); } });
+    window.__ctx = ctx;
+    Z.run(ctx);
+  }
+  function battle() {
+    app.innerHTML = `<div class="row"><button class="ghost small" id="bk">◀ Zpět</button></div><div id="bx"></div>`;
+    document.getElementById("bk").onclick = () => { if (window.__battle) window.__battle.stop(); menu(); };
+    window.__battle = BATTLE.start(document.getElementById("bx"), {
+      words: all, timer, hearts: 5,
+      foes: [{ name: "Zmatek", icon: "🌀", hp: 4 }, { name: "Strach", icon: "👻", hp: 5 }],
+      onEnd: (r) => { window.__result = r; document.getElementById("bx").insertAdjacentHTML("beforeend", '<button class="primary big" id="again">Znovu</button>'); document.getElementById("again").onclick = battle; }
+    });
+  }
+  window.PUZZLE_ORDER = window.PUZZLE_ORDER || Object.keys(P);
+  menu();
+})();
+</script>
+</body>
+</html>
