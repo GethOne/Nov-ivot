@@ -18,8 +18,22 @@
   const saved = store.load();
   const words = new Map(Object.entries(saved.words || {})); // en -> cz
   let soundOn = saved.sound !== false;
+  const done = new Set(saved.done || []);   // dokončené kapitoly
 
-  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn }); }
+  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, done: [...done] }); }
+
+  // Kapitoly deníku. Každá kapitola je lekce angličtiny. Zatím je hotová jen první.
+  const CHAPTERS = [
+    { id: "ep1", ic: "🛏️", t: "Probuzení", d: "Lekce 1: pozdrav, jméno, tělo a věci v pokoji, ano a ne", intro: "Ticho. Beton. Jedna žárovka. Někdo mluví a já mu nerozumím. Nevím, kdo jsem ani který je rok." },
+    { id: "c2", ic: "🏠", intro: "Dům, který znám a neznám zároveň. Na lednici visí fotka. Poznávám v ní někoho?", t: "Domov", d: "Lekce 2: rodina, dům, každodenní věci", after: "ep1" },
+    { id: "c3", ic: "🎂", intro: "Svíčky na dortu. Všichni zpívají. Já se snažím vybavit, kolik mi je.", t: "Narozeniny", d: "Lekce 3: oslavy, dárky, věk a přání", after: "c2" },
+    { id: "c4", ic: "👕", intro: "Kabát, který nepoznávám. Boty o dvě čísla větší. Co jsem nosil dřív? A co teď přežije zimu?", t: "Oblečení", d: "Lekce 4: oblečení, velikosti, barvy, zkoušení a nakupování", after: "c3" },
+    { id: "c5", ic: "🎄", intro: "Světýlka a stůl plný lidí. Jedno místo je prázdné a nikdo o něm nemluví.", t: "Vánoce", d: "Lekce 5: svátky, tradice, rodina", after: "c4" },
+    { id: "c6", ic: "💼", intro: "Stůl, který je můj. Hromada papírů. A pocit, že jsem unavený už hodně dlouho.", t: "Práce", d: "Lekce 6: kolegové, úkoly, únava", after: "c5" },
+    { id: "c7", ic: "🎞️", intro: "Stránka je slepená. Něco se vrací dřív, než chci.", t: "Vzpomínka", d: "Flashback: něco se vrací", after: "c6" },
+    { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A hlas, který zná moje jméno.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
+  ];
+  const isOpen = (c) => c.id === "ep1" || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
 
   // ---------- zvuk ----------
   let audioCtx = null;
@@ -57,8 +71,9 @@
   function renderEnglish(text) {
     return text.replace(/([A-Za-z']+)|([^A-Za-z']+)/g, (m, w, other) => {
       if (!w) return esc(other);
-      const k = words.has(w.toLowerCase()) || ALWAYS_KNOWN.has(w.toLowerCase());
-      return `<span class="${k ? "known" : "unk"}">${esc(w)}</span>`;
+      const lw = w.toLowerCase(), k = words.has(lw) || ALWAYS_KNOWN.has(lw);
+      const st = k && window.MEM && !ALWAYS_KNOWN.has(lw) ? MEM.state(lw) : null; // zapomínání: slábnoucí a zapomenutá slova se opět rozmazávají
+      return `<span class="${!k || st === "forgotten" ? "unk" : st === "fading" ? "known fade" : "known"}">${esc(w)}</span>`;
     });
   }
 
@@ -82,10 +97,11 @@
   function addWord(en, cz) {
     if (words.has(en)) return false;
     words.set(en, cz); persist(); updateCount();
+    if (window.MEM) MEM.touch(en);
     toast(`📖 Nové slovo: ${en} = ${cz}`);
     return true;
   }
-  function updateCount() { el.count.textContent = words.size; }
+  function updateCount() { el.count.textContent = words.size; const c2 = document.getElementById("count2"); if (c2) c2.textContent = words.size; }
 
   function setPanel({ who = "", html = "", inner = false, hint = "" }) {
     el.who.textContent = who;
@@ -269,6 +285,38 @@
       hotHandler = (id) => showObj(id);
     },
 
+    // Kostkovaná místnost: pohyb klepnutím, věci a lidé spouštějí věty a rozhovory
+    walk() {
+      advance = null; hotHandler = null;
+      // přežití: voda a teplo pomalu klesají, nic smrtelného. Nízká hodnota prozradí nové slovo.
+      const hud = document.getElementById("needs"), bars = { water: hud.querySelector(".water i"), warm: hud.querySelector(".warm i") };
+      const warned = {}; needs.water = 75; needs.warm = 70; hud.hidden = false;
+      const paintNeeds = () => { bars.water.style.width = needs.water + "%"; bars.warm.style.width = needs.warm + "%"; hud.querySelector(".water").classList.toggle("low", needs.water < 25); hud.querySelector(".warm").classList.toggle("low", needs.warm < 25); };
+      paintNeeds();
+      clearInterval(needsTimer);
+      needsTimer = setInterval(() => {
+        needs.water = Math.max(0, needs.water - 1.5); needs.warm = Math.max(0, needs.warm - 1); paintNeeds();
+        if (needs.water < 25 && !warned.water) { warned.water = 1; addWord("thirsty", "žíznivý"); toast("Jsem žíznivý. Potřebuju vodu."); speak("I am thirsty."); }
+        if (needs.warm < 25 && !warned.warm) { warned.warm = 1; addWord("cold", "studený"); toast("Je mi zima. Potřebuju přikrývku."); speak("I am cold."); }
+      }, 3000);
+      scene.begin({
+        addWord, hasWord: (e) => words.has(e), speak, render: renderEnglish, esc, toast, setPanel,
+        choicesEl: el.choices, hintEl: el.hint,
+        give(o) { Object.entries(o).forEach(([k, v]) => { needs[k] = Math.min(100, needs[k] + v); if (needs[k] > 40) warned[k] = 0; }); paintNeeds(); },
+        onNotebook() {
+          stopNeeds();
+          pulse(null);
+          el.nbText.innerHTML = renderEnglish(EP.notebookText);
+          el.nbPage.hidden = false;
+          $("#notebookClose").onclick = () => {
+            el.nbPage.hidden = true; scene.stop();
+            setPanel({ html: "Moje písmo. Poznávám ho. Ale nerozumím ani jednomu slovu, které jsem sám napsal. Musím se to naučit.", inner: true, hint: "▶" });
+            waitTap();
+          };
+        }
+      });
+    },
+
     yesno(s) {
       showGesture(s.gesture);
       setPanel({ who: s.who, html: renderEnglish(s.text) });
@@ -311,9 +359,25 @@
         html: `<div class="title"><h1>Konec epizody 1</h1><p>V deníku máš ${n} slov. Další epizoda: stránka 2.</p></div>`,
         hint: "Klepni pro nové hraní (deník zůstane)"
       });
-      waitTap(() => { idx = 0; el.dark.style.opacity = 1; el.room.classList.add("blurry"); document.querySelector("#anna").classList.add("hidden"); run(); });
+      done.add("ep1"); persist();
+      waitTap(() => { resetScene(); openDiary("ch"); });
     }
   };
+
+  let scene = null;
+  const needs = { water: 75, warm: 70 };
+  let needsTimer = null;
+  function stopNeeds() { clearInterval(needsTimer); const h = document.getElementById("needs"); if (h) h.hidden = true; }
+  function resetScene() {
+    stopNeeds();
+    idx = 0; advance = null; hotHandler = null; showGesture(null); pulse(null);
+    el.dark.style.opacity = 1; el.room.classList.add("blurry"); el.room.classList.remove("interactive");
+    if (scene) scene.stop();
+    scene = WALK.mount(el.room, window.ROOM1);
+    setPanel({ html: "", hint: "" });
+  }
+  let chapterOn = false;
+  function startChapter() { chapterOn = true; el.diary.hidden = true; resetScene(); run(); }
 
   function run() {
     const s = EP.steps[idx];
@@ -322,20 +386,53 @@
   }
 
   // ---------- deník ----------
-  function openDiary() {
+  let picked = null;
+  function renderChapters() {
+    const ol = $("#chapterList"); ol.innerHTML = ""; $("#intro").hidden = true; ol.hidden = false; $("#playBtn").hidden = false;
+    CHAPTERS.forEach((c, i) => {
+      const li = document.createElement("li");
+      const st = done.has(c.id) ? "done" : isOpen(c) ? "open" : "locked";
+      li.className = "instax " + st + (i % 2 ? " r" : " l");
+      li.innerHTML = `<div class="photo"><span>${c.ic || "📄"}</span>${st === "locked" ? '<b class="lk">🔒</b>' : ""}${st === "done" ? '<b class="ok">✓</b>' : ""}</div>
+        <div class="cap"><span class="no">${i + 1}.</span> ${esc(st === "locked" && i > 3 ? "???" : c.t)}</div>`;
+      li.addEventListener("click", () => { if (st === "locked") { li.classList.add("shake"); setTimeout(() => li.classList.remove("shake"), 350); toast("Tuhle stránku zatím nejde přečíst."); } else showIntro(c, i); });
+      ol.appendChild(li);
+    });
+    const next = CHAPTERS.find((c) => isOpen(c) && !done.has(c.id)) || CHAPTERS[0];
+    $("#playBtn").innerHTML = done.has(next.id) ? `▶ Hrát znovu<small>Kapitola 1: ${esc(next.t)}</small>` : `▶ ${words.size ? "Pokračovat" : "Hrát"}<small>Kapitola ${CHAPTERS.indexOf(next) + 1}: ${esc(next.t)}</small>`;
+  }
+  function showIntro(c, i) {
+    picked = c; $("#chapterList").hidden = true; $("#playBtn").hidden = true;
+    const box = $("#intro"); box.hidden = false;
+    box.innerHTML = `<div class="instax big"><div class="photo"><span>${c.ic || "📄"}</span></div><div class="cap"><span class="no">${i + 1}.</span> ${esc(c.t)}</div></div>
+      <p class="introtxt">${esc(c.intro || "")}</p><p class="sub">${esc(c.d)}</p>
+      <button class="play" id="introGo">📖 Číst zápis</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
+    $("#introGo").addEventListener("click", startChapter); $("#introBack").addEventListener("click", renderChapters);
+  }
+  function tab(which) {
+    $("#paneCh").hidden = which !== "ch"; $("#paneWd").hidden = which !== "wd"; if (which === "ch") renderChapters();
+    $("#tabCh").classList.toggle("on", which === "ch"); $("#tabWd").classList.toggle("on", which === "wd");
+  }
+  $("#tabCh").addEventListener("click", () => tab("ch"));
+  $("#tabWd").addEventListener("click", () => tab("wd"));
+  $("#playBtn").addEventListener("click", startChapter);
+
+  function openDiary(which) {
+    tab(typeof which === "string" ? which : "wd"); $("#diaryClose").hidden = !chapterOn;
     el.wordList.innerHTML = "";
     if (!words.size) {
       el.wordList.innerHTML = '<li><span class="empty">Zatím prázdný. První slovo přijde brzy.</span></li>';
     }
     words.forEach((cz, en) => {
       const li = document.createElement("li");
-      li.innerHTML = `<span class="en">${esc(en)}</span><span>${esc(cz)}</span>`;
+      const st = window.MEM ? MEM.state(en) : null, sv = window.MEM ? MEM.strength(en) : null;
+      li.innerHTML = `<span class="en">${esc(en)}</span><span>${esc(cz)}</span>` + (sv === null ? "" : `<span class="mem ${st}" title="${st === "strong" ? "pamatuješ" : st === "fading" ? "slábne" : "zapomenuto"}"><i style="width:${Math.round(sv * 100)}%"></i></span>`);
       li.addEventListener("click", () => speak(en));
       el.wordList.appendChild(li);
     });
     el.diary.hidden = false;
   }
-  $("#diaryBtn").addEventListener("click", openDiary);
+  $("#diaryBtn").addEventListener("click", () => openDiary("wd"));
   $("#diaryClose").addEventListener("click", () => { el.diary.hidden = true; });
 
   const soundBtn = $("#soundBtn");
@@ -344,6 +441,7 @@
 
   // ---------- start ----------
   el.room.classList.add("blurry");
+  scene = WALK.mount(el.room, window.ROOM1);
   updateCount(); paintSound();
-  run();
+  openDiary("ch");   // hra začíná v deníku: jedno klepnutí na Hrát
 })();

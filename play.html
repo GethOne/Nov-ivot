@@ -13,6 +13,7 @@
 <body>
 <div class="lang-wrap" id="app"></div>
 <script src="common.js"></script>
+<script src="memory.js"></script>
 <script src="lexicon.js"></script>
 <script src="puzzles.js"></script>
 <script src="battle.js"></script>
@@ -23,11 +24,25 @@
   // slova z deníku hry (pokud je na stejné adrese), jinak celý slovník
   let diary = [];
   try { diary = Object.keys((JSON.parse(localStorage.getItem("novyzivot.v1")) || {}).words || {}).map((k) => k.replace(/^to /, "")); } catch (e) { /* nic */ }
-  const all = LEXICON.words, known = all.filter((w) => diary.includes(w.id));
+  const all = LEXICON.words;
+  const memIds = () => Object.keys(MEM.all());
+  const knownNow = () => all.filter((w) => diary.includes(w.id) || memIds().includes(w.id));
+  let known = knownNow();
   let timer = 0;
 
+  function memBox() {
+    known = knownNow();
+    const s = MEM.summary(known.map((w) => w.id)), weak = s.fading + s.forgotten;
+    if (!s.total) return '<p class="soft small">Paměť slov: zatím prázdná. Po prvním boji se začne počítat zapomínání.</p>';
+    const bar = (n, c) => `<span style="display:inline-block;height:8px;width:${Math.max(2, Math.round(n / s.total * 100))}%;background:${c}"></span>`;
+    return `<div class="qcard" style="margin:10px 0"><b>🧠 Paměť slov</b>
+      <div style="display:flex;border-radius:4px;overflow:hidden;margin:8px 0;background:#1d2a3b">${bar(s.strong, "#5fd3a0")}${bar(s.fading, "#f2d675")}${bar(s.forgotten, "#f08a8a")}</div>
+      <span class="small soft">pamatuješ ${s.strong} · slábne ${s.fading} · zapomenuto ${s.forgotten}</span>
+      <div class="menu" style="margin-top:8px"><button class="choice" id="rv" ${weak ? "" : "disabled"}><b>🌫️ Rychlé opakování</b><small>${weak ? "Boj se Zapomněním, nejslabší slova jako první" : "Zatím nic neslábne. Vrať se později."}</small></button></div></div>`;
+  }
   function menu() {
     app.innerHTML = `<h1>Hádanky a boj</h1><p class="soft small">${known.length ? "Používám slova z tvého deníku (" + known.length + ") a doplňuji ostatní." : "Slova: ukázkový slovník (" + all.length + ")."}</p>
+      ${memBox()}
       <h2>⚔️ Boj slovy</h2>
       <div class="menu"><button class="choice" id="bt"><b>Souboj</b><small>Volíš útok: lehký, střední nebo těžký (skládání vět)</small></button></div>
       <div class="menu"><button class="choice" id="sb"><b>🔤 Rychlý Scrabble</b><small>Z písmen skládáš slova na čas, delší slovo zasáhne víc</small></button></div>
@@ -37,10 +52,18 @@
     document.getElementById("tm").onchange = (e) => { timer = e.target.checked ? 1.6 : 0; };
     document.getElementById("tm").checked = !!timer;
     const sn = document.getElementById("snd"); sn.checked = L.isSound(); sn.onchange = (e) => L.setSound(e.target.checked);
-    document.getElementById("bt").onclick = battle;
+    document.getElementById("bt").onclick = () => battle();
+    const rv = document.getElementById("rv"); if (rv) rv.onclick = () => battle(true);
     document.getElementById("sb").onclick = () => { app.innerHTML = '<button class="ghost small" id="sbBack">◀ Zpět</button><div id="sbx"></div>'; document.getElementById("sbBack").onclick = () => { if (window.__sc) window.__sc.stop(); menu(); };
-      window.__scrabbleResult = null; window.__sc = SCRABBLE.start(document.getElementById("sbx"), { words: all, known, secs: 30, onEnd: () => menu() }); };
+      window.__scrabbleResult = null; window.__sc = SCRABBLE.start(document.getElementById("sbx"), { words: all, known, secs: 30, onEnd: (r) => { (r.found || []).forEach((f) => { if (f.cs) MEM.review(f.en, true); }); menu(); } }); };
     app.querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => puzzle(b.dataset.k)));
+  }
+  // nejslabší slova na opakování (aspoň 4, dobírají se další známá)
+  function reviewWords() {
+    const ids = MEM.weakest(known.map((w) => w.id), 8);
+    let ws = ids.map((i) => all.find((w) => w.id === i)).filter(Boolean);
+    for (const w of known.concat(all)) { if (ws.length >= 4) break; if (!ws.includes(w)) ws.push(w); }
+    return ws;
   }
   function puzzle(k) {
     const Z = P[k];
@@ -52,13 +75,13 @@
     window.__ctx = ctx;
     Z.run(ctx);
   }
-  function battle() {
+  function battle(review) {
     app.innerHTML = `<div class="row"><button class="ghost small" id="bk">◀ Zpět</button></div><div id="bx"></div>`;
     document.getElementById("bk").onclick = () => { if (window.__battle) window.__battle.stop(); menu(); };
     window.__battle = BATTLE.start(document.getElementById("bx"), {
-      words: all, timer, hearts: 5,
-      foes: [{ name: "Zmatek", icon: "🌀", hp: 4 }, { name: "Strach", icon: "👻", hp: 5 }],
-      onEnd: (r) => { window.__result = r; document.getElementById("bx").insertAdjacentHTML("beforeend", '<button class="primary big" id="again">Znovu</button>'); document.getElementById("again").onclick = battle; }
+      words: review ? reviewWords() : all, timer, hearts: 5,
+      foes: review ? [{ name: "Zapomnění", icon: "🌫️", hp: Math.min(5, Math.max(3, reviewWords().length - 2)) }] : [{ name: "Zmatek", icon: "🌀", hp: 4 }, { name: "Strach", icon: "👻", hp: 5 }],
+      onEnd: (r) => { MEM.applyBattle(r); window.__result = r; document.getElementById("bx").insertAdjacentHTML("beforeend", '<button class="primary big" id="again">Znovu</button>'); document.getElementById("again").onclick = () => battle(review); }
     });
   }
   window.PUZZLE_ORDER = window.PUZZLE_ORDER || Object.keys(P);

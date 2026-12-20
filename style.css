@@ -82,3 +82,124 @@ header button { background: #1b2430; color: #e8edf2; border: 1px solid #2c3a4b;
 #choices button.got { background: #1f4a3a; border-color: #5fd3a0; }
 #choices button.more { margin-top: 6px; opacity: .9; }
 #choices button.more:disabled { opacity: .45; }
+
+/* Zapomínání */
+#line .known.fade { filter: blur(1.6px); opacity: .8; }
+#wordList li { position: relative; }
+.mem { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #1d2a3b; border-radius: 2px; }
+.mem i { display: block; height: 100%; border-radius: 2px; background: #5fd3a0; }
+.mem.fading i { background: #f2d675; } .mem.forgotten i { background: #f08a8a; }
+
+/* ===== Kostkovaná kresba: tmavý sešit, tuš, mlha ===== */
+:root { --paper: #0f1424; --grid: rgba(150,175,215,.09); --grid2: rgba(150,175,215,.17); --ink: #e6dcc0; --ink2: #b9ad8c; --amber: #f2c14e; --mist: #6fd6c8; --blood: #b4475a; }
+html, body { background: #070a12; }
+#app { background: var(--paper); }
+header button { background: rgba(15,20,36,.8); color: var(--ink); border-color: #34415e; }
+#stage { background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    linear-gradient(var(--grid2) 1px, transparent 1px), linear-gradient(90deg, var(--grid2) 1px, transparent 1px);
+  background-size: 18px 18px, 18px 18px, 90px 90px, 90px 90px; background-position: -1px -1px; overflow: hidden; }
+#stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse at 50% 45%, transparent 38%, rgba(3,5,12,.78) 100%); }
+#scene :is(rect, path, polygon, ellipse, circle, line):not([fill="transparent"]):not(.bg):not([stroke]):not(#glow):not([fill*="Glow"]) { stroke: #d9cfb0; stroke-opacity: .8; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; }
+#glow { animation: flicker 3.6s ease-in-out infinite; mix-blend-mode: screen; pointer-events: none; }
+@keyframes flicker { 0%,100% { opacity: .9; } 18% { opacity: .65; } 36% { opacity: 1; } 58% { opacity: .75; } 80% { opacity: .95; } }
+.sp { fill: #e9f4ee; opacity: 0; animation: rise 9s linear infinite; }
+.sp.s2 { animation-duration: 12s; animation-delay: -4s; } .sp.s3 { animation-duration: 15s; animation-delay: -9s; }
+@keyframes rise { 0% { transform: translateY(24px); opacity: 0; } 20% { opacity: .55; } 80% { opacity: .35; } 100% { transform: translateY(-70px); opacity: 0; } }
+.fog { position: absolute; left: -20%; width: 140%; height: 40%; pointer-events: none; z-index: 1; opacity: .5;
+  background: radial-gradient(ellipse at 30% 50%, rgba(111,214,200,.14), transparent 60%), radial-gradient(ellipse at 75% 60%, rgba(150,170,220,.12), transparent 55%); }
+.fog.f1 { bottom: -4%; animation: drift 26s ease-in-out infinite alternate; }
+.fog.f2 { top: 22%; opacity: .35; animation: drift 38s ease-in-out infinite alternate-reverse; }
+@keyframes drift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+#dark { background: #03050a; z-index: 3; }
+#gesture { z-index: 4; } #toast { z-index: 6; }
+
+#panel { background: linear-gradient(#10152a, #0c1020); border-top: 1px solid #2b3855; box-shadow: 0 -10px 24px rgba(0,0,0,.45);
+  background-image: linear-gradient(rgba(150,175,215,.07) 1px, transparent 1px); background-size: 100% 29px; }
+#who { color: var(--mist); letter-spacing: .12em; }
+#line { color: var(--ink); font-family: "Bradley Hand", "Segoe Print", "Noto Sans", system-ui, serif; font-size: 22px; line-height: 29px; }
+#line.inner { color: #b9c4d8; font-style: italic; }
+#line .known { color: var(--amber); }
+#line .unk { filter: blur(4.5px); opacity: .6; }
+#choices button { background: rgba(20,28,50,.9); color: var(--ink); border: 1px solid #3b4a6c; border-radius: 6px; font-family: inherit; }
+#choices button:active { background: #26355a; }
+#choices button.got { background: #17352f; border-color: var(--mist); }
+#hint { color: #7d8db0; }
+#toast { background: var(--amber); color: #1b1405; border-radius: 4px; }
+
+/* deník jako kniha */
+.overlay { background: rgba(3,5,10,.86); backdrop-filter: blur(2px); }
+.sheet.book { background-color: #11172b; border: 1px solid #3a4768; border-radius: 6px; box-shadow: 0 0 0 4px #0a0e1b, 0 18px 50px rgba(0,0,0,.7), inset 8px 0 0 #1a2340;
+  background-image: linear-gradient(rgba(150,175,215,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(150,175,215,.08) 1px, transparent 1px); background-size: 20px 20px; padding-left: 26px; }
+.ink { font-family: "Bradley Hand", "Segoe Print", Georgia, serif; font-size: 30px; color: var(--ink); letter-spacing: .02em; }
+.tabs { display: flex; gap: 6px; margin: 8px 0 14px; }
+.tabs button { flex: 1; background: transparent; color: var(--ink2); border: 0; border-bottom: 2px solid #2d3a5a; padding: 8px 4px; font-size: 16px; }
+.tabs button.on { color: var(--amber); border-bottom-color: var(--amber); }
+.play { width: 100%; background: var(--amber); color: #1b1405; border: 0; border-radius: 6px; padding: 16px; font-size: 22px; font-weight: 700; margin-bottom: 14px; box-shadow: 0 0 22px rgba(242,193,78,.28); }
+.play small { display: block; font-size: 13px; font-weight: 500; opacity: .75; }
+#chapterList { list-style: none; margin: 0; padding: 0; counter-reset: ch; }
+#chapterList li { position: relative; display: grid; grid-template-columns: 38px 1fr; gap: 4px 10px; padding: 12px 4px; border-bottom: 1px dashed #33425f; }
+#chapterList .no { font: 700 26px "Bradley Hand", "Segoe Print", Georgia, serif; color: var(--ink2); grid-row: span 2; }
+#chapterList .t { font-size: 18px; color: var(--ink); } #chapterList .d { font-size: 13px; color: #8b9ab8; }
+#chapterList li.open { cursor: pointer; } #chapterList li.open .t { color: var(--amber); }
+#chapterList li.done .no::after { content: " ✓"; color: var(--mist); font-size: 18px; }
+#chapterList li.locked { opacity: .5; }
+#chapterList li.locked .t::after { content: "  🔒"; font-size: 14px; }
+#chapterList li.locked:nth-child(n+5) .t, #chapterList li.locked:nth-child(n+5) .d { filter: blur(3px); }
+.sheet .sub { color: #8b9ab8; }
+#wordList li { border-bottom: 1px dashed #33425f; }
+#wordList .en { color: var(--amber); font-family: "Bradley Hand", "Segoe Print", Georgia, serif; font-size: 20px; }
+.sheet.paper { background: #d8ccab; background-image: linear-gradient(rgba(70,90,130,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(70,90,130,.18) 1px, transparent 1px); background-size: 20px 20px; color: #231c12; border-color: #8f805a; }
+.title h1 { font-family: "Bradley Hand", "Segoe Print", Georgia, serif; color: var(--ink); }
+
+/* Instaxové fotky v deníku */
+#chapterList { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; padding: 6px 2px 14px; }
+#chapterList li.instax { display: block; padding: 0; border: 0; }
+.instax { background: #ece4cf; padding: 8px 8px 6px; box-shadow: 0 6px 14px rgba(0,0,0,.55); border-radius: 2px; transform: rotate(-2.2deg); transition: transform .15s; cursor: pointer; }
+.instax.r { transform: rotate(1.8deg); }
+.instax:active { transform: scale(.97) rotate(0); }
+.instax .photo { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: radial-gradient(circle at 50% 40%, #2a3a5e, #0e1426 75%);
+  background-image: radial-gradient(circle at 50% 40%, #2c4066, #0c1122 78%), linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px); background-size: auto, 14px 14px, 14px 14px; }
+.instax .photo span { font-size: 54px; filter: drop-shadow(0 0 10px rgba(242,193,78,.45)) grayscale(.25); }
+.instax .cap { text-align: center; padding: 8px 2px 4px; color: #2a2318; font: 700 17px "Bradley Hand", "Segoe Print", Georgia, serif; min-height: 30px; }
+.instax .cap .no { opacity: .55; }
+.instax.locked { filter: brightness(.55) saturate(.5); }
+.instax.locked .photo span { filter: blur(5px) grayscale(1); opacity: .6; }
+.instax .lk, .instax .ok { position: absolute; right: 6px; bottom: 4px; font-size: 22px; }
+.instax .ok { color: var(--mist); font-size: 24px; text-shadow: 0 0 8px #000; }
+.instax.done .photo { box-shadow: inset 0 0 0 2px rgba(111,214,200,.5); }
+#intro .instax.big { width: 62%; margin: 6px auto 14px; }
+#intro .introtxt { font: 22px/1.45 "Bradley Hand", "Segoe Print", Georgia, serif; color: var(--ink); margin: 6px 4px; }
+#intro .back { background: none; border: 0; color: var(--ink2); padding: 12px 0; font-size: 15px; width: 100%; }
+#chapterList .no { font: inherit; color: inherit; grid-row: auto; }
+#chapterList[hidden], #intro[hidden], .play[hidden] { display: none !important; }
+
+/* Kostkovaná místnost */
+#room { cursor: pointer; touch-action: manipulation; }
+#me { transition: transform .14s linear; pointer-events: all; cursor: pointer; }
+.tgt { fill: none; stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 4 3; animation: tgt 1s linear infinite; pointer-events: none; }
+@keyframes tgt { to { stroke-dashoffset: -14; } }
+.mark { fill: var(--amber); pointer-events: none; animation: bob 1.4s ease-in-out infinite; filter: drop-shadow(0 0 4px rgba(242,193,78,.9)); }
+@keyframes bob { 0%,100% { transform: translateY(0); opacity: .95; } 50% { transform: translateY(-4px); opacity: .6; } }
+#choices .sent { flex: 1 1 100%; font-family: "Bradley Hand", "Segoe Print", Georgia, serif; font-size: 20px; line-height: 1.3; color: var(--ink); }
+#choices .sent small { display: block; color: #8b9ab8; font-family: system-ui, sans-serif; font-size: 13px; }
+#choices .opts { display: flex; flex-direction: column; gap: 8px; flex: 1 1 100%; }
+#choices .opts button { text-align: left; }
+#choices button small { display: block; font: 13px system-ui, sans-serif; color: #8b9ab8; min-height: 0; }
+#choices button.ghost { flex: 0 0 auto; background: transparent; border-style: dashed; color: var(--ink2); }
+#choices button[data-cz] { flex: 1 1 100%; text-align: left; }
+
+/* Kryt: potřeby přežití, popel místo prachu */
+#needs { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; z-index: 5; pointer-events: none; }
+#needs span { display: flex; align-items: center; gap: 4px; font-size: 16px; }
+#needs b { display: block; width: 62px; height: 7px; background: rgba(15,20,36,.85); border: 1px solid #3a4768; border-radius: 4px; overflow: hidden; }
+#needs i { display: block; height: 100%; background: #6fd6c8; transition: width .6s; }
+#needs .warm i { background: #f2c14e; }
+#needs .low i { background: #f08a8a; } #needs .low { animation: bob 1s infinite; }
+#needs[hidden] { display: none; }
+.sp { fill: #c9cfc4; }
+#choices .sent.note { color: var(--amber); font-style: italic; }
+header { position: relative; }
+header #needs { position: absolute; top: 50%; transform: translate(-50%, -50%); }
