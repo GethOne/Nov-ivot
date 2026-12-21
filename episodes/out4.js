@@ -4,7 +4,7 @@ window.OUT4 = {
   bg: "outside4.webp",
   place: "Sběrný dvůr",
   start: [1, 3],
-  entries: { out3: [1, 3] },
+  entries: { out3: [1, 3], out5: [7, 3] },
   tier: 3, respawn: 0,  // nebezpečnost místa a šance, že se nepřátelé vrátí (za výpravu)
   goal: 4,
   foes: [{ type: "boss", x: 6, y: 2, loot: ["key", "metal", "metal", "screws", "battery"] }, { type: "dog", x: 4, y: 4, loot: ["meat"] }],
@@ -19,6 +19,7 @@ window.OUT4 = {
   self: { say: "Hand.", word: "hand", cz: "ruka", sent: ["My hand is shaking.", "Třese se mi ruka."], props: [["afraid", "vystrašený"], ["strong", "silný"]] },
   objects: [
     { id: "west", kind: "road", x: 0, y: 3, w: 1, h: 1, block: false, go: "out3", img: "ico/arrow.webp", flip: true },
+    { id: "east", kind: "road", x: 8, y: 3, w: 1, h: 1, block: false, go: "out5", need: "out4", img: "ico/arrow.webp", wait: "Za dvorem vede silnice k městu. Nejdřív se rozhlédnu tady." },
     { id: "crane", kind: "crane", x: 0, y: -2, w: 4, h: 2, look: true, say: "Crane.", word: "crane", cz: "jeřáb", also: [["magnet", "magnet"]], sent: ["A crane with a magnet. It holds a car.", "Jeřáb s magnetem. Drží auto."], props: [["high", "vysoký"], ["yellow", "žlutý"]] },
     { id: "junk", kind: "junk", x: 4, y: -2, w: 5, h: 2, look: true, say: "Junk.", word: "junk", cz: "harampádí", also: [["mountain", "hora"]], sent: ["Mountains of junk.", "Hory harampádí."], props: [["big", "velký"], ["dirty", "špinavý"]] },
     { id: "throne", kind: "throne", x: 6, y: 0, w: 2, h: 2, look: true, say: "Throne.", word: "throne", cz: "trůn", also: [["king", "král"]], sent: ["A throne of junk. The king of the yard sits here.", "Trůn z harampádí. Sedí tu král dvora."], props: [["ugly", "ošklivý"], ["proud", "pyšný"]] },

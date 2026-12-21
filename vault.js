@@ -63,11 +63,11 @@ window.VAULT = {
       ]
     },
     {
-      id: "archiv", name: "Archiv", x: 154, y: 288, w: 134, h: 96, cat: "Čas a paměť", need: 6, parts: 5, requires: "dilna",
-      gives: "Staré záznamy trezoru. Odemyká vzpomínky v deníku.",
-      where: "Slova o čase a paměti jsou rozházená po celém světě.",
+      id: "archiv", name: "Počítačovna", x: 154, y: 288, w: 134, h: 96, cat: "Čas a paměť", need: 5, parts: 3, requires: "dilna",
+      gives: "Archiv a velký počítač trezoru: kurz angličtiny A1 (diskety), gramatika, staré zprávy a Prověrka A1 nanečisto.",
+      where: "Slova o čase a paměti: rok, den, noc, jméno, fotka… Většinu znám z bunkru.",
       words: [["year", "rok"], ["day", "den"], ["night", "noc"], ["before", "předtím"], ["after", "potom"], ["remember", "pamatovat si"], ["forget", "zapomenout"], ["photo", "fotka"], ["name", "jméno"], ["old", "starý"]],
-      lesson: "It is the year two thousand fifty one. I remember the year two thousand. Before and after. A photo. A name. I forget, and then I remember.",
+      lesson: "It is the year two thousand fifty one. I remember the year two thousand. Before and after. A photo. A name. An old computer: it remembers everything.",
       levels: [
         { name: "Dopisy", parts: 5, need: 13, cond: 70, words: [["letter", "dopis"], ["map", "mapa"], ["week", "týden"], ["month", "měsíc"], ["story", "příběh"]],
           gives: "Dopisy a mapy z doby před koncem.", lesson: "A letter from before. One month, one week. A map with a red mark. Every letter is a story." },
@@ -96,8 +96,24 @@ window.BESTIARY = [
   { id: "boss", hint: "Sběrný dvůr má svého pána.", name: "Šrotař", en: "junk king", img: "art/cu/boss.webp", kind: "pán sběrného dvora (boss)", where: "Sběrný dvůr, na trůnu",
     text: "Obrovský chlap v brnění ze šrotu. Pancíř ubere z každé rány, střílí hřebíky i na dálku. Psi byli jeho.",
     desc: "The junk king. He is big and slow. His armor is metal, but he has no helmet. Shoot the head.", words: "slow, armor, helmet, head" },
-  { id: "b4", hint: "Nad městem v noci bliká malé světlo. Létá." },
-  { id: "b5", hint: "Na silnici k městu někdo staví zátarasy." },
+  { id: "drone", hint: "Nad městem v noci bliká malé světlo. Létá.", name: "Dron", en: "drone", img: "art/cu/drone.webp", kind: "nebezpečný stroj", where: "Náměstí, nemocnice, věž",
+    text: "Malý létající stroj s červeným okem. Střílí laserem. Létá, takže se před ním nedá schovat za překážku.",
+    desc: "A small drone. It can fly. It has a red light: its eye. Shoot the eye.", words: "fly, red, light, eye" },
+  { id: "raider", hint: "Na silnici k městu někdo staví zátarasy.", name: "Nájezdník", en: "raider", img: "art/cu/raider.webp", kind: "nebezpečný člověk", where: "Brána, nádraží, cesty",
+    text: "Lidé Kapitána Rexe. Mají pistole a střílejí z dálky. Za autem nebo za lavičkou mě nevidí.",
+    desc: "A bad man with a gun. He is not strong. Shoot the head.", words: "bad, gun, strong, head" },
+  { id: "thug", hint: "Ve škole se někdo schovává. A někdo ho hledá.", name: "Rváč", en: "thug", img: "art/cu/thug.webp", kind: "nebezpečný člověk", where: "Škola",
+    text: "Nájezdník s tyčí. Rychlý a vzteklý, bojuje jen zblízka. Nejlepší je držet si ho od těla.",
+    desc: "He has a pipe. He is fast and angry. Stay far.", words: "angry, fast, far, stay" },
+  { id: "boar", hint: "Na farmě někdo žere brambory. V noci.", name: "Divoké prase", en: "wild pig", img: "art/cu/boar.webp", kind: "nebezpečné zvíře", where: "Farma",
+    text: "Velké, rychlé a vzteklé. Vydrží hodně ran. Z mrtvého je maso.",
+    desc: "A wild pig. It is big and angry. Weak spot: the eye.", words: "pig, big, angry, eye" },
+  { id: "captain", hint: "Na nádraží vládne muž v červeném klobouku.", name: "Kapitán Rex", en: "captain", img: "art/cu/captain.webp", kind: "šéf nájezdníků (boss)", where: "Nádraží",
+    text: "Šéf nájezdníků. Puška, pancíř pod kabátem a červený klobouk. Střílí z velké dálky.",
+    desc: "The captain. He has a rifle and a red hat. He is strong, but he is not fast.", words: "red, hat, strong, fast" },
+  { id: "guard", hint: "Rádiovou věž někdo hlídá. Něco velkého a starého.", name: "Strážce", en: "guard", img: "art/cu/guard.webp", kind: "strážný robot (finální boss sektoru A1)", where: "Rádiová věž",
+    text: "Starý obrovský robot, který hlídá věž. Pancíř ubere 2 z každé rány, kromě rány do hlavy. Je pomalý.",
+    desc: "A big old robot. It is slow. The battery is on its back.", words: "old, slow, battery, back" },
   { id: "b6", hint: "Hluboko pod trezorem, za sutinami." }
 ];
 

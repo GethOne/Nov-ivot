@@ -1,0 +1,50 @@
+# lide | Lidé a rodina | Paní Rose v paneláku má staré diskety. | npc:rose
+family | rodina | This is my family. | Tohle je moje rodina.
+mother | matka | My mother is a teacher. | Moje matka je učitelka.
+father | otec | My father works on a farm. | Můj otec pracuje na farmě.
+mom | máma | Mom, where are you? | Mami, kde jsi?
+dad | táta | My dad is tall. | Můj táta je vysoký.
+parent | rodič | Where are your parents? | Kde jsou tvoji rodiče?
+brother | bratr | I have a brother. | Mám bratra.
+sister | sestra | My sister is ten. | Mé sestře je deset.
+son | syn | Her son is a doctor. | Její syn je lékař.
+daughter | dcera | This is my daughter. | Tohle je moje dcera.
+child | dítě | The child is alone. | To dítě je samo.
+baby | miminko | The baby is sleeping. | Miminko spí.
+boy | chlapec | A small boy. | Malý chlapec.
+girl | dívka | A girl with a dog. | Dívka se psem.
+man | muž | A man with a gun. | Muž se zbraní.
+woman | žena | An old woman. | Stará žena.
+people | lidé | Where are the people? | Kde jsou lidé?
+person | člověk, osoba | One person. | Jeden člověk.
+adult | dospělý | He is an adult now. | Teď je dospělý.
+teenager | teenager, náctiletý | She is a teenager. | Je to náctiletá.
+husband | manžel | My husband was a driver. | Můj manžel byl řidič.
+wife | manželka | His wife is a nurse. | Jeho žena je zdravotní sestra.
+married | ženatý, vdaná | Are you married? | Jsi ženatý?
+grandfather | dědeček | My grandfather is ninety. | Mému dědečkovi je devadesát.
+grandmother | babička | My grandmother makes cake. | Babička peče dort.
+grandparent | prarodič | My grandparents live on a farm. | Moji prarodiče bydlí na farmě.
+aunt | teta | My aunt lives in the city. | Moje teta bydlí ve městě.
+uncle | strýc | My uncle has a farm. | Můj strýc má farmu.
+cousin | bratranec, sestřenice | Tom is my cousin. | Tom je můj bratranec.
+friend | kamarád, přítel | You are my friend. | Jsi můj kamarád.
+boyfriend | přítel (kluk) | Her boyfriend is nice. | Její přítel je milý.
+girlfriend | přítelkyně | His girlfriend is a singer. | Jeho přítelkyně je zpěvačka.
+partner | partner | This is my partner. | Tohle je můj partner.
+neighbor | soused | My neighbor is old. | Můj soused je starý.
+member | člen | He is a member of the group. | Je členem skupiny.
+group | skupina | A group of people. | Skupina lidí.
+name | jméno | What is your name? | Jak se jmenuješ?
+age | věk | What is your age? | Kolik ti je let?
+born | narozený | I was born in nineteen seventy. | Narodil jsem se v sedmdesátém.
+life | život | A new life. | Nový život.
+home | domov | Welcome home. | Vítej doma.
+meet | potkat | Nice to meet you. | Rád tě poznávám.
+introduce | představit | Let me introduce my friend. | Dovol, abych ti představil kamaráda.
+miss | chybět; zmeškat | I miss my family. | Chybí mi rodina.
+share | sdílet, dělit se | We share the food. | Dělíme se o jídlo.
+join | přidat se | Join us! | Přidej se k nám!
+together | spolu | We are together. | Jsme spolu.
+alone | sám | I am not alone. | Nejsem sám.
+present | dárek; současný | A present for you. | Dárek pro tebe.

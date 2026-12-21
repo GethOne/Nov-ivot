@@ -20,7 +20,11 @@
   let soundOn = saved.sound !== false;
   const done = new Set(saved.done || []);   // dokončené kapitoly
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
-  const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0 }, tripNo: 0 }, saved.world || {});
+  const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
+    disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false }, saved.world || {});
+  ["disks", "logsRead", "residents"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
+  ["lessons", "gramDone", "flags", "npc", "found"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
+  if (world.loc === "out") world.loc = "vault";   // venku se po načtení nezačíná: výprava se musí začít znovu ze šachty
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
@@ -97,7 +101,8 @@
       const p = player.play(); if (p && p.catch) p.catch(() => tts(text));
     } catch (er) { tts(text); }
   }
-  try { if (window.AUDIO_PACKS) setTimeout(() => window.AUDIO_PACKS.forEach((_, i) => loadPack(i).catch(() => {})), 300); } catch (er) { /* bez nahrávek */ }
+  // balíčky se stahují postupně jeden po druhém (aby mobil nestahoval všechno naráz); co chybí, hraje hlas prohlížeče
+  try { if (window.AUDIO_PACKS) { const nextPack = (i) => { if (i >= window.AUDIO_PACKS.length) return; loadPack(i).catch(() => {}).then(() => setTimeout(() => nextPack(i + 1), 400)); }; setTimeout(() => nextPack(0), 800); } } catch (er) { /* bez nahrávek */ }
 
 
   // ---------- pomocné ----------
@@ -114,7 +119,7 @@
   function renderEnglish(text) {
     return text.replace(/([A-Za-z']+)|([^A-Za-z']+)/g, (m, w, other) => {
       if (!w) return esc(other);
-      const lw = w.toLowerCase(), k = words.has(lw) || ALWAYS_KNOWN.has(lw);
+      const lw0 = w.toLowerCase(), lw = words.has(lw0) || ALWAYS_KNOWN.has(lw0) ? lw0 : (typeof baseForm === "function" && baseForm(lw0) && words.has(baseForm(lw0)) ? baseForm(lw0) : lw0), k = words.has(lw) || ALWAYS_KNOWN.has(lw);
       const st = k && window.MEM && !ALWAYS_KNOWN.has(lw) ? MEM.state(lw) : null; // zapomínání: slábnoucí a zapomenutá slova se opět rozmazávají
       return `<span class="${!k || st === "forgotten" ? "unk" : st === "fading" ? "known fade" : "known"}">${esc(w)}</span>`;
     });
@@ -495,7 +500,9 @@
     const ov = $("#inv"), box = $("#invBody"), out = mode === "out";
     const draw = () => {
       const lists = out ? [["Batoh", world.bag, "Co najdu, nesu domů. Když padnu, batoh je pryč."]] : [["Sklad", world.store, "Z přeložených předmětů můžu v dílně opravovat a vyrábět."], ["Batoh", world.bag, ""]];
+      if (out && Object.keys(world.store).some((id) => world.store[id] > 0 && IT[id] && !itemKnown(id) && IT[id].kind === "spec")) lists.push(["Doma ve skladu (zvláštní věci)", Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].kind === "spec")), "Klíče a zvláštní věci můžu přeložit i tady."]);
       let h = `<h2 class="ink">${out ? "Batoh" : "Sklad"}</h2>`;
+      h += `<p class="sub">Peníze: <b>${world.money || 0} $</b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0) ? ` · zápalné láhve: <b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0)}</b>` : ""}</p>`;
       if (!out) h += `<p class="sub">Materiál na opravy místností: <b>${matCount()}</b> (jen přeložené).</p>`;
       lists.forEach(([title, bag, note], li) => {
         const ids = Object.keys(bag).filter((id) => bag[id] > 0 && IT[id]);
@@ -521,6 +528,7 @@
   }
 
   // ---------- zkouška z gramatiky ----------
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function openGram(topic, title, onPass) {
     const T = window.GRAM[topic], q = $("#quiz"), box = $("#quizBody"); q.hidden = false;
     const qs = shuffle(T.q.slice()).slice(0, 3).map((x) => ({ t: "q", d: x }));
@@ -537,7 +545,7 @@
       if (i >= qs.length) return finish();
       const it = qs[i];
       if (it.t === "q") {
-        const [sent, right, wrong, cz] = it.d, full = sent.replace("___", right);
+        const [sent, right, wrong, cz] = it.d, full = cap(sent.includes("___") ? sent.replace("___", right) : right);
         box.innerHTML = head() + `<p class="gsent">${esc(sent).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p><p class="qhow">${esc(cz || "")}</p><div class="qopts"></div>`;
         shuffle([right, ...wrong]).forEach((o) => { const b = document.createElement("button"); b.className = "scrap"; b.textContent = o;
           b.onclick = () => { if (box.dataset.lock === "1") return; box.dataset.lock = "1"; const g = o === right; b.classList.add(g ? "right" : "wrong");
@@ -562,7 +570,7 @@
         box.innerHTML = head() + `<p class="qhow">Napiš chybějící slovo${base ? ` (základ: <b>${esc(base[1])}</b>)` : ""}:</p><p class="gsent">${esc(clean).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p>
           <input id="gIn" class="gin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="anglicky…"><button class="play" id="gChk">Zkontrolovat</button>`;
         const inp = $("#gIn"); setTimeout(() => inp.focus(), 100);
-        const chk = () => { const v = inp.value.trim().toLowerCase().replace(/[’]/g, "'"), g = v === right.toLowerCase(), full = clean.replace("___", right);
+        const chk = () => { const v = inp.value.trim().toLowerCase().replace(/[’]/g, "'"), g = v === right.toLowerCase(), full = cap(clean.replace("___", right));
           box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>${g ? "" : `<br><small>napsal jsem: ${esc(v || "…")}</small>`}`; $("#gChk").disabled = true; inp.disabled = true; next(g, full); };
         $("#gChk").onclick = chk; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") chk(); });
       }
@@ -572,7 +580,7 @@
       box.innerHTML = `<h2 class="ink">Zkouška</h2><p class="sub">${esc(T.name)}</p><p class="qscore">${ok} / ${qs.length}</p>
         <p class="qhow">${pass ? "Prošel jsem. Funguje to." : "Ještě ne. Zopakuju si pravidlo a zkusím to znovu."}</p>${pass ? "" : `<div class="rule">${T.rule}</div>`}
         <button class="play" id="gDone">${pass ? "Hotovo" : "Zkusit znovu"}</button>`;
-      $("#gDone").onclick = () => { if (pass) { q.hidden = true; gainXP(25); onPass && onPass(); } else openGram(topic, title, onPass); };
+      $("#gDone").onclick = () => { if (pass) { q.hidden = true; const first = !world.gramDone[topic]; world.gramDone[topic] = true; persist(); gainXP(first ? 25 : 5); onPass && onPass(); } else openGram(topic, title, onPass); };
     }
   }
 
@@ -581,17 +589,17 @@
   // oprava místnosti 30, vylepšení 40, výbava 25, zabitý nepřítel podle druhu a úrovně (FOES.xp).
   // Úroveň: celkem potřeba 30 * L * (L + 1) XP (60, 180, 360, 600…). Každá úroveň +1 život a jeden bonus na výběr.
   const xpTotal = (L) => 30 * L * (L + 1);
-  let pendingUp = 0;
+  let pendingUp = 0, holdUp = false;
   function flushLevelUp() { if (pendingUp) { const n = pendingUp; pendingUp = 0; setTimeout(() => levelUp(n), 1400); } }
   const PERKS = [
-    ["hp", "Tvrdá kůže", "+3 životy", "heart"], ["aim", "Pevná ruka", "+5 % k přesnosti", "aim"], ["ap", "Rychlé nohy", "+1 akční bod v boji", "turtle"]
+    ["hp", "Tvrdá kůže", "+3 životy", "heart"], ["aim", "Pevná ruka", "+5 % k přesnosti", "aim"], ["ap", "Rychlé nohy", "+1 akční bod v boji", "turtle"], ["melee", "Těžká ruka", "+1 poškození zbraní na blízko", "swords"]
   ];
   function gainXP(n) {
     if (!n) return;
     world.xp += n; let up = 0;
     while (world.xp >= xpTotal(world.plv)) { world.plv++; up++; }
     persist(); paintLevel();
-    if (up) { if (fightCtl) pendingUp += up; else setTimeout(() => levelUp(up), 900); }   // během boje se volba bonusu odloží
+    if (up) { if (fightCtl || holdUp) pendingUp += up; else setTimeout(() => levelUp(up), 900); }   // během boje se volba bonusu odloží
   }
   function paintLevel() { const b = $("#lvBtn"); if (!b) return; b.hidden = !world.hatch; b.querySelector("b").textContent = world.plv; }
   function levelUp(n) {
@@ -600,6 +608,7 @@
     box.innerHTML = `<h2 class="ink">Nová úroveň!</h2><p class="lvbig">${world.plv}</p><p class="sub">Angličtina mě posouvá. Životy +1. Vyber si jeden bonus:</p><div class="perks"></div>`;
     PERKS.forEach(([id, name, what, ico]) => {
       if (id === "ap" && world.perks.ap >= 3) return;
+      if (id === "melee" && (world.perks.melee || 0) >= 2) return;
       const b = document.createElement("button"); b.className = "perk";
       b.innerHTML = `<img src="art/ico/${ico}.webp" alt=""><b>${esc(name)}</b><small>${esc(what)}</small>`;
       b.onclick = () => { world.perks[id] = (world.perks[id] || 0) + 1; persist(); toast(`${name}: ${what}`); if (n > 1) levelUp(n - 1); else ov.hidden = true; };
@@ -609,7 +618,30 @@
     ov.hidden = false;
   }
   function charStats() {
-    return { maxhp: 12 + (world.plv - 1) + world.perks.hp * 3, ap: 8 + world.perks.ap, aim: world.perks.aim * 5 };
+    const lena = (world.residents || []).includes("lena") ? 2 : 0;
+    return { maxhp: 12 + (world.plv - 1) + world.perks.hp * 3 + lena, ap: 8 + world.perks.ap, aim: world.perks.aim * 5 };
+  }
+  // lidé, kteří bydlí v trezoru (pozvaní z pustiny): krátké rozhovory ve společenské místnosti
+  const RES_LINES = {
+    rose: [["Hello, dear! Would you like some tea?", "Ahoj, drahý! Dáš si čaj?"], ["When I was young, I was a teacher, too. Like my son.", "Když jsem byla mladá, byla jsem taky učitelka. Jako můj syn."],
+      ["Yesterday Mia caught a mouse. She was very proud.", "Včera Mia chytila myš. Byla moc pyšná."], ["My husband drove a bus. Every morning at six. He was never late.", "Můj manžel řídil autobus. Každé ráno v šest. Nikdy nepřišel pozdě."],
+      ["It is good to have neighbors again.", "Je dobré mít zase sousedy."]],
+    lena: [["Sit down. Breathe. Your heart is strong.", "Sedni si. Dýchej. Srdce máš silné."], ["Eat, sleep, walk. That is my medicine.", "Jez, spi, choď. To je můj lék."],
+      ["Anna was a good doctor. She was a good friend.", "Anna byla dobrá lékařka. Byla to dobrá kamarádka."], ["You look tired. Did you sleep last night?", "Vypadáš unaveně. Spal jsi v noci?"]]
+  };
+  function residentTalk(n, room) {
+    const N = NPCS[n], L = RES_LINES[n] || [["Hello.", "Ahoj."]]; let i = Math.floor(Math.random() * L.length);
+    const box = $("#roomBody");
+    const draw = () => {
+      const [en, cz] = L[i % L.length];
+      box.innerHTML = `<button class="scrap back" id="resBack">◀ Zpět</button><h2 class="ink">${esc(N.name)}</h2><div class="qimg gimg"><img src="${N.portrait}" alt=""></div>
+        <div class="lesson" id="resLine">${renderEnglish(en)}</div><details class="czt"><summary>Překlad</summary><p>${esc(cz)}</p></details>
+        <p class="sub small">${n === "lena" ? "Lena v ošetřovně: o 2 životy víc v každém boji." : "Rozmazané slovo klepnutím přečtu."}</p><button class="play" id="resNext">Další ▶</button>`;
+      speak(en);
+      const ln = $("#resLine"); const rr = () => { ln.innerHTML = renderEnglish(en); readable(ln, rr); }; readable(ln, rr);
+      $("#resNext").onclick = () => { i++; draw(); }; $("#resBack").onclick = () => openRoomPage(room);
+    };
+    draw();
   }
   function openChar() {
     const ov = $("#inv"), box = $("#invBody"), c = charStats(), cur = xpTotal(world.plv - 1 || 0) * (world.plv > 1 ? 1 : 0), nxt = xpTotal(world.plv);
@@ -656,13 +688,25 @@
   const GL = Object.assign({}, window.GLOSS || {});
   V.rooms.forEach((r) => wordsUpTo(r, 9).forEach(([en, cz]) => { if (!GL[en]) GL[en] = cz; }));
   Object.values(window.GEAR || {}).forEach((g) => g.words.forEach(([en, cz]) => { if (!GL[en]) GL[en] = cz; }));
+  if (window.A1) Object.entries(A1.words).forEach(([en, d]) => { if (!GL[en]) GL[en] = d[0]; });
+  // tvary slov v textu (dogs, walked, going, I'm…): ukáže základní slovo
+  function baseForm(w) {
+    if (GL[w]) return w;
+    const IRR = { went: "go", saw: "see", had: "have", came: "come", got: "get", ate: "eat", took: "take", gave: "give", made: "make", found: "find", said: "say", knew: "know", slept: "sleep", was: "be", were: "be", is: "be", are: "be", am: "be", has: "have", did: "do", does: "do", men: "man", women: "woman", children: "child", people: "person", feet: "foot", teeth: "tooth", mice: "mouse", better: "good", best: "good", "don't": "do", "doesn't": "do", "can't": "can", "won't": "will", "i'm": "i", "it's": "it", "i'll": "will", "let's": "let", "isn't": "be", "aren't": "be", "wasn't": "be", "didn't": "do", "i'd": "would", wore: "wear", bought: "buy", built: "build", began: "begin", brought: "bring", told: "tell", thought: "think", left: "leave", lost: "lose", met: "meet", paid: "pay", sold: "sell", sent: "send", spent: "spend", stood: "stand", sat: "sit", ran: "run", swam: "swim", wrote: "write", read: "read", heard: "hear", felt: "feel", kept: "keep", meant: "mean", taught: "teach", understood: "understand", woke: "wake", won: "win", drove: "drive", rode: "ride", flew: "fly", fell: "fall", grew: "grow", drew: "draw", broke: "break", chose: "choose", forgot: "forget", became: "become" };
+    if (IRR[w] && GL[IRR[w]]) return IRR[w];
+    const tries = [w.replace(/ies$/, "y"), w.replace(/es$/, ""), w.replace(/s$/, ""), w.replace(/ied$/, "y"), w.replace(/ed$/, ""), w.replace(/d$/, ""), w.replace(/([a-z])\1ed$/, "$1"), w.replace(/ing$/, ""), w.replace(/ing$/, "e"), w.replace(/([a-z])\1ing$/, "$1"), w.replace(/'s$/, ""), w.replace(/er$/, ""), w.replace(/est$/, ""), w.replace(/ly$/, "")];
+    for (const t of tries) if (t !== w && GL[t]) return t;
+    return null;
+  }
   function readable(node, rerender) {
     node.querySelectorAll(".unk, .fade").forEach((sp) => {
       sp.style.cursor = "pointer";
       sp.addEventListener("click", (ev) => {
         ev.stopPropagation(); const w = sp.textContent.toLowerCase(); speak(w);
         if (words.has(w)) { if (window.MEM) MEM.review(w, true); toast(`${w} = ${words.get(w)}`); rerender(); return; }
-        if (GL[w]) { addWord(w, GL[w]); rerender(); } else toast("Tohle slovo zatím nepřečtu.");
+        if (GL[w]) { addWord(w, GL[w]); rerender(); return; }
+        const b = baseForm(w);
+        if (b) { if (!words.has(b)) addWord(b, GL[b]); toast(`${w} → ${b} = ${GL[b]}`); rerender(); } else toast("Tohle slovo zatím nepřečtu.");
       });
     });
   }
@@ -756,6 +800,7 @@
       if (st === "locked") h += `<image href="art/ico/lock.webp" x="${r.x + r.w / 2 - 11}" y="${r.y + r.h / 2 - 11}" width="22" height="22" opacity=".85"/>`;
       if (st === "ready" || (st === "open" && canUp(r))) h += `<g transform="translate(${r.x + r.w - 16} ${r.y + 16})"><g class="mark"><image href="art/ico/${st === "ready" ? "sparkle" : "star"}.webp" x="-11" y="-11" width="22" height="22"/></g></g>`;
       if (st === "open" && r.words && cond(r) < 50) h += `<image href="art/ico/bulb.webp" x="${r.x + r.w - 26}" y="${r.y + 4}" width="20" height="20" class="blink"/>`;
+      if (r.id === "archiv" && st === "open") h += `<g transform="translate(${r.x + r.w / 2 + 30} ${r.y + 52})"><g class="${window.PC && PC.news() ? "mark" : ""}"><image href="art/ico/computer.webp" x="-13" y="-13" width="26" height="26"/></g></g>`;
       h += `<rect class="vhit" data-v="${r.id}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
     });
     h += `<text class="vlabel open" x="${sh.x + 2}" y="${sh.y + 38}" transform="rotate(90 ${sh.x + 2} ${sh.y + 38})">Šachta nahoru</text>`;
@@ -774,6 +819,8 @@
     else if (ready) t = `${ready.name}: mám dost dílů i slov. Můžu ji opravit.`;
     else if (up) t = `${up.name} se dá vylepšit. Mám díly, slova i kondici.`;
     else if (tired) t = `${tired.name}: světlo bliká. Slova odtud slábnou. Pomůže testík v místnosti.`;
+    else if (fixed("archiv") && window.PC && PC.news()) t = "V počítačovně bliká počítač: je tam nová zpráva.";
+    else if (fixed("dilna") && !fixed("archiv")) t = "V archivu za sutinami je velký počítač. Kdybych archiv opravil, můžu ho zapnout: kurz angličtiny a staré zprávy.";
     else if (fixed("dilna")) t = "Trezor žije. Na další opravy a vylepšení potřebuju díly a slova z povrchu.";
     else t = "Trezor. Na opravy potřebuju díly a slova z povrchu.";
     setPanel({ html: esc(t), inner: true, hint: "Klepni na místnost. Šachta vpravo vede na povrch. Proužek pod jménem místnosti je její kondice." });
@@ -859,8 +906,13 @@
         <p class="sub small">Nová slova najdu venku jako předměty. Kondici zvednu testíkem.</p></div>`;
     }
     if (r.id === "dilna") h = h.replace('<p class="sub">Rozmazané slovo', gearCards() + '<p class="sub">Rozmazané slovo');
+    if (r.id === "archiv") h = h.replace('<div class="cond">', `<button class="play pcbtn" id="rpPc"><img class="ico" src="art/ico/computer.webp" alt=""> Zapnout počítač<small>Kurz A1, gramatika, zprávy${window.PC && PC.news() ? " · nová zpráva!" : ""}</small></button><div class="cond">`);
+    if (r.id === "spolecenska" && (world.residents || []).length) h = h.replace('<p class="sub">Rozmazané slovo', `<h3 class="ghead">Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div><p class="sub">Rozmazané slovo`);
     box.innerHTML = h; pg.hidden = false; pg.scrollTop = 0; box.parentElement.scrollTop = 0;
     box.querySelectorAll(".gcard").forEach((c) => c.onclick = () => openGear(c.dataset.g));
+    box.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => doCraft(b.dataset.c));
+    const pcb = $("#rpPc"); if (pcb) pcb.onclick = () => { world.flags.pc_on = true; persist(); PC.open("kurz"); };
+    box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => residentTalk(b.dataset.res, r));
     box.querySelectorAll(".lesson").forEach((ls) => readable(ls, () => openRoomPage(r)));
     $("#roomClose").onclick = () => { pg.hidden = true; vaultIdle(); };
     const ul = box.querySelector(".rwords");
@@ -882,63 +934,115 @@
 
   // ---------- šachta: výběr výpravy ----------
   function showTrips() {
-    setPanel({ html: esc("Šachta. Žebřík vede nahoru na povrch. Kam půjdu?"), inner: true, hint: "" });
-    V.trips.forEach((t) => {
-      const b = document.createElement("button"); b.className = "trip";
-      const d = world.trips[t.id] && world.trips[t.id].done;
-      b.innerHTML = `${esc(t.name)}${d ? ' <img class="ico" src="art/ico/check.webp" alt="">' : ""}<small>${esc(t.d)}</small>`;
-      b.disabled = !!t.locked;
-      b.addEventListener("click", (ev) => { ev.stopPropagation(); startTrip(t.id); });
-      el.choices.appendChild(b);
-    });
+    const known0 = MAPNODES.filter((n) => n.id !== "out1" && world.trips[n.id] && world.trips[n.id].looked);
+    setPanel({ html: esc("Šachta. Žebřík vede nahoru na povrch. Kam půjdu?"), inner: true, hint: known0.length ? "Mapa kraje: na místa, kde už jsem byl, můžu jít rovnou. Cestou mě může někdo přepadnout." : "" });
+    const b = document.createElement("button"); b.className = "trip";
+    b.innerHTML = `Povrch u poklopu${world.trips.out1 && world.trips.out1.done ? ' <img class="ico" src="art/ico/check.webp" alt="">' : ""}<small>Pustina u poklopu. Silnice vede na východ.</small>`;
+    b.addEventListener("click", (ev) => { ev.stopPropagation(); startTrip("out1"); });
+    el.choices.appendChild(b);
+    const known = MAPNODES.filter((n) => n.id !== "out1" && world.trips[n.id] && world.trips[n.id].looked);
+    if (known.length) {
+      const m = document.createElement("button"); m.className = "trip";
+      m.innerHTML = `<img class="ico" src="art/ico/map.webp" alt=""> Mapa kraje: Sektor A1<small>${known.length} míst, kam můžu jít rovnou</small>`;
+      m.addEventListener("click", (ev) => { ev.stopPropagation(); openMap(true); });
+      el.choices.appendChild(m);
+    }
   }
-  function startTrip(id) {
-    if (id !== "out1") return;
+  function startTrip(id, viaMap) {
     world.tripNo = (world.tripNo || 0) + 1; tripWords0 = words.size; tripParts0 = 0; tripSnap = JSON.stringify({ trips: world.trips });
+    Object.keys(world.flags).forEach((f) => { if (/_today$/.test(f)) delete world.flags[f]; });
     if (!world.comic) playComic(() => { world.comic = true; persist(); goScreen("out1"); });
+    else if (viaMap) travel(id, "out1");
     else fadeSwap(() => goScreen("out1"));
   }
 
-  // ---------- povrch: obrazovky propojené cestami ----------
-  let tripWords0 = 0, tripParts0 = 0, tripSnap = null, fightCtl = null;
-  const SCREENS = () => ({ out1: window.OUT1, out2: window.OUT2, out3: window.OUT3, out4: window.OUT4 });
+  // ---------- povrch: obrazovky propojené cestami (Sektor A1) ----------
+  let tripWords0 = 0, tripParts0 = 0, tripSnap = null, fightCtl = null, curScreen = null;
+  const SCREENS = () => { const o = {}; for (let i = 0; i <= 13; i++) if (window["OUT" + i]) o["out" + i] = window["OUT" + i]; return o; };
   const goalMet = (id) => { const t = world.trips[id], R = SCREENS()[id]; return !!(t && R && t.looked.length >= R.goal); };
+  const flag = (f) => !!world.flags[f];
+  function syncFlags() {   // stálé příznaky z trezoru (pro rozhovory)
+    V.rooms.forEach((r) => { if (fixed(r.id)) world.flags["room_" + r.id] = true; });
+    if (have("key") || (world.bag.key || 0) > 0) world.flags.has_key = true;
+  }
+  const npcGone = (id) => { const n = (world.npc || {})[id]; return !!(n && (n.gone || n.dead)); };
+  function visibleObjs(R) {
+    return R.objects.filter((o) => (!o.when || flag(o.when)) && (!o.unless || !flag(o.unless)) && !(o.npc && npcGone(o.npc)));
+  }
+  function itemName(id) { return id.startsWith("disk:") ? "disketa" : id.startsWith("$") ? id.slice(1) + " $" : IT[id] ? (itemKnown(id) ? IT[id].cz : IT[id].en.toUpperCase()) : id; }
+  // zvláštní kořist: "$5" = dolary, "disk:jidlo" = disketa do počítače, "weapon:rifle" = zbraň do dílny
+  function takeSpecial(ids) {
+    const rest = [], said = [];
+    ids.forEach((id) => {
+      if (id.startsWith("$")) { const n = +id.slice(1); world.money = (world.money || 0) + n; said.push(n + " $"); }
+      else if (id.startsWith("disk:")) { gotDisk(id.slice(5)); said.push("disketa"); }
+      else if (id.startsWith("weapon:")) { gotWeapon(id.slice(7)); said.push(GEAR[id.slice(7)].name.toLowerCase()); }
+      else rest.push(id);
+    });
+    return { rest, said };
+  }
+  function gotDisk(id) {
+    world.disks = world.disks || [];
+    if (world.disks.includes(id)) return;
+    world.disks.push(id); persist(); gainXP(15);
+    const d = (window.A1 && A1.disks.find((x) => x.id === id)) || { name: id };
+    setTimeout(() => toast(`Disketa: ${d.name}. Doma ji najdu v počítači.`), 700);
+  }
+  function gotWeapon(id) {
+    world.found = world.found || {};
+    if (world.found[id]) return;
+    world.found[id] = true; persist();
+    setTimeout(() => toast(`${GEAR[id].name}: najdu ji doma v dílně. Opravím ji angličtinou.`), 900);
+  }
+  function hasWeapon() { return Object.keys(GEAR).some((id) => GEAR[id].wpn && gearLv(id) > 0); }
   function goScreen(id, from) {
     const R = SCREENS()[id]; if (!R) return;
+    curScreen = id; syncFlags();
     mode = "out"; world.loc = "out"; persist(); setPlace(R.place);
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !R || R.road;
     const t = world.trips[id] || (world.trips[id] = { looked: [], taken: [], done: false });
     if (!R.start0) R.start0 = R.start;
     R.start = (from && R.entries && R.entries[from]) || R.start0;
     R.taken = t.taken.slice(); R.seen = (world.seen[id] || []).slice();
-    const nParts = R.objects.filter((o) => o.part).length;
-    R.idle = () => `${R.place}. Prozkoumáno ${t.looked.length} z ${R.goal}, v batohu ${Object.values(world.bag).reduce((a, b) => a + b, 0)} věcí. ` + (t.looked.length >= R.goal ? R.doneText : R.lookText);
+    R.idle = () => R.road ? "Cesta pustinou." : `${R.place}. Prozkoumáno ${Math.min(t.looked.length, R.goal)} z ${R.goal}, v batohu ${Object.values(world.bag).reduce((a, b) => a + b, 0)} věcí. ` + (t.looked.length >= R.goal ? R.doneText : R.lookText);
     if (scene) scene.stop();
     el.room.classList.remove("blurry"); el.dark.style.opacity = 0;
     const corpses = (t.corpses || []).map(corpseObj);
-    scene = WALK.mount(el.room, Object.assign({}, R, { objects: R.objects.concat(corpses) }));
+    const fresh = !t.cleared && R.foes;        // první příchod s nepřáteli: postavy, které se schovávají, se ukážou až po boji
+    const objs = visibleObjs(R).filter((o) => !(o.afterFight && fresh));
+    scene = WALK.mount(el.room, Object.assign({}, R, { objects: objs.concat(corpses) }));
     scene.begin(Object.assign(baseApi(), {
       onSeen(oid) { const a = world.seen[id] || (world.seen[id] = []); if (!a.includes(oid)) { a.push(oid); persist(); } },
       onLook(o) { if (!t.looked.includes(o.id)) { t.looked.push(o.id); persist(); if (t.looked.length === R.goal) { setTimeout(() => toast(R.goalToast || "Vím dost."), 1600); gainXP(20); } } },
       pick(o, ids) {
-        t.taken.push(o.id); bagAdd(ids);
-        const names = ids.map((id) => itemKnown(id) ? IT[id].cz : IT[id].en.toUpperCase());
-        const unk = ids.some((id) => !itemKnown(id));
-        setPanel({ html: esc("Do batohu: " + names.join(", ") + "."), inner: true, hint: unk ? "Anglický název neznám. Přeložím ho v batohu (vlevo nahoře)." : "Doma to vyložím do skladu." });
-        toast("+ " + names.join(", ")); speak(IT[ids[0]].en);
+        t.taken.push(o.id);
+        const { rest, said } = takeSpecial(ids); bagAdd(rest);
+        const names = rest.map((i) => itemName(i)).concat(said);
+        const unk = rest.some((i) => !itemKnown(i));
+        setPanel({ html: esc((rest.length ? "Do batohu: " : "Mám: ") + names.join(", ") + "."), inner: true, hint: unk ? "Anglický název neznám. Přeložím ho v batohu (vlevo nahoře)." : rest.length ? "Doma to vyložím do skladu." : "" });
+        toast("+ " + names.join(", ")); if (rest[0] && IT[rest[0]]) speak(IT[rest[0]].en); persist(); updateParts();
       },
       search(o) {
         const c = (t.corpses || []).find((x) => x.id === o.id); if (c) c.searched = true;
-        const ids = o.loot || []; bagAdd(ids);
-        setPanel({ html: esc(ids.length ? "Prohledal jsem ho. Do batohu: " + ids.map((id) => itemKnown(id) ? IT[id].cz : IT[id].en.toUpperCase()).join(", ") + "." : "Nic tu není."), inner: true, hint: ids.some((id) => !itemKnown(id)) ? "Neznámý název přeložím v batohu." : "" });
-        persist();
+        const { rest, said } = takeSpecial(o.loot || []); bagAdd(rest);
+        const names = rest.map((i) => itemName(i)).concat(said);
+        setPanel({ html: esc(names.length ? "Prohledal jsem ho. Mám: " + names.join(", ") + "." : "Nic tu není."), inner: true, hint: rest.some((i) => !itemKnown(i)) ? "Neznámý název přeložím v batohu." : "" });
+        persist(); updateParts();
       },
       onBeast(bid) { if (!world.beasts.includes(bid)) { world.beasts.push(bid); persist(); const b = BESTIARY.find((x) => x.id === bid); setTimeout(() => toast(`Nová stránka v bestiáři: ${b ? b.name : bid}`), 2400); } },
-      idleExtra(objs) { testButton(objs, R.self, R.place); },
+      idleExtra(objs) { if (!R.road) testButton(objs, R.self, R.place); },
+      talk(o) { talkTo(o.npc, R, t, o); },
+      finale(o) { finale(R, t, o); },
       go(o) {
         if (o.need && !goalMet(o.need)) { setPanel({ html: esc(o.wait || "Nejdřív se rozhlédnu tady."), inner: true, hint: "Klepni jinam" }); return; }
+        if (o.gate && !flag("gate_open") && !npcGone(o.gate)) { setPanel({ html: esc(o.wait || "Tudy zatím neprojdu."), inner: true, hint: "Promluv s hlídačem (klepni na něj)." }); return; }
+        if (o.key && !have(o.key)) {
+          const owned = (world.store[o.key] || 0) + (world.bag[o.key] || 0) > 0;
+          setPanel({ html: esc(owned ? "Brána k věži je zamčená. Klíč s cedulkou TOWER mám, ale nevím, co je to za věc: neznám jeho anglické jméno." : (o.locked || "Zamčeno.")), inner: true, hint: owned ? "Přeložím ho v batohu nebo doma ve skladu (ikona batohu nahoře)." : "Klíč s cedulkou TOWER měl Šrotař na sběrném dvoře." }); return;
+        }
         const T2 = SCREENS()[o.go], t2 = world.trips[o.go];
-        if (T2 && T2.foes && !(t2 && t2.cleared) && !gearLv("pistol")) { setPanel({ html: esc(o.noGun || "Odtamtud je slyšet vrčení. Bez zbraně tam nepůjdu."), inner: true, hint: "Zbraň najdu v dílně." }); return; }
-        if (!SCREENS()[o.go]) { setPanel({ html: esc(o.wait || "Tudy se dá jít dál. Tam půjdu příště."), inner: true, hint: "Klepni jinam" }); return; }
+        if (T2 && T2.foes && !(t2 && t2.cleared) && !hasWeapon()) { setPanel({ html: esc(o.noGun || "Odtamtud jde nebezpečí. Bez zbraně tam nepůjdu."), inner: true, hint: "Zbraň najdu v dílně v trezoru." }); return; }
+        if (!T2) { setPanel({ html: esc(o.wait || "Tudy se dá jít dál. Tam půjdu příště."), inner: true, hint: "Klepni jinam" }); return; }
         fadeSwap(() => goScreen(o.go, id));
       },
       leave() {
@@ -946,6 +1050,7 @@
         tripEnd();
       }
     }));
+    if (R.road) return;
     const wave = pickWave(R, t);
     if (wave) setTimeout(() => R.boss && !t.cleared ? bossTalk(R, t, wave) : startFight(R, t, wave), 500);
   }
@@ -969,7 +1074,13 @@
   // tělo poraženého nepřítele: dá se prozkoumat a prohledat (lupa)
   const CORPSE = { dog: ["Dog.", "dog", "pes", "The dog is dead.", "Pes je mrtvý.", "Mrtvý pes. Má něco u sebe?"],
     rat: ["Rat.", "rat", "krysa", "The rat is dead.", "Krysa je mrtvá.", "Mrtvá krysa. Něco se jí leskne v zubech?"],
-    boss: ["The junk king.", "king", "král", "The king is dead.", "Král je mrtvý.", "Šrotař. Má plné kapsy."] };
+    boss: ["The junk king.", "king", "král", "The king is dead.", "Král je mrtvý.", "Šrotař. Má plné kapsy."],
+    boar: ["A pig.", "pig", "prase", "The pig is dead.", "Prase je mrtvé.", "Mrtvé divoké prase. Bude z něj maso."],
+    raider: ["A raider.", "man", "muž", "The man is dead.", "Ten muž je mrtvý.", "Mrtvý nájezdník. Co má v kapsách?"],
+    thug: ["A man.", "man", "muž", "The man is dead.", "Ten muž je mrtvý.", "Mrtvý rváč. Co má u sebe?"],
+    drone: ["A drone.", "machine", "stroj", "The machine is dead.", "Stroj je mrtvý.", "Rozbitý dron. Uvnitř jsou díly."],
+    captain: ["The captain.", "captain", "kapitán", "The captain is dead.", "Kapitán je mrtvý.", "Kapitán Rex. Jeho puška leží vedle."],
+    guard: ["The guard.", "robot", "robot", "The robot is dead.", "Robot je mrtvý.", "Strážce. Uvnitř je velká baterie."] };
   function corpseObj(c) {
     const f = FOES[c.type], t = CORPSE[c.type] || CORPSE.dog;
     return { id: c.id, kind: c.type, x: c.x, y: c.y, w: 1, h: 1, block: false, corpse: true, searched: !!c.searched, img: f.img.replace(/^art\//, ""), loot: c.loot,
@@ -980,7 +1091,6 @@
     if (!scene) return;
     scene.kit.S.fight = { tap() {} };                // během řeči se nechodí
     const B = R.boss, k = scene.kit; let i = 0;
-    // nepřátelé stojí na mapě už během řeči (boj je pak nahradí živými)
     const pre = k.mk("g", { id: "pretalk" }); k.svg.insertBefore(pre, k.me);
     (wave || R.foes).forEach((f) => { const d = FOES[f.type], w = d.w || 60, h = d.h || 48;
       k.mk("image", { href: d.img, x: f.x * k.C + k.C / 2 - w / 2, y: k.WALL + f.y * k.C + k.C + 2 - h, width: w, height: h }, pre); });
@@ -998,22 +1108,35 @@
     line();
   }
   // ---------- boj ----------
-  function startFight(R, t, wave) {
+  function startFight(R, t, wave, opts) {
     if (!scene || !window.FIGHT) return;
+    opts = opts || {};
     setDetail(null);
     const again = !!t.cleared;
     fightCtl = FIGHT.start(scene, {
-      foes: wave || R.foes, stats: fightStats(), intro: again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro,
+      foes: wave || R.foes, stats: fightStats(), intro: opts.intro || (again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro),
       api: Object.assign(baseApi(), {
         beep,
+        useBomb() { if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
         onSee(type) { const f = FOES[type]; if (f && f.beast && !world.beasts.includes(f.beast)) { world.beasts.push(f.beast); persist(); toast(`Nová stránka v bestiáři: ${f.name}`); } },
         onKill(f) {
-          const L = (window.LOOT || {})[f.type] || [[]], c = { id: "c" + world.tripNo + "_" + f.id, type: f.type, x: f.x, y: f.y, loot: f.loot || L[f.id % L.length], searched: false };
-          (t.corpses = t.corpses || []).push(c); persist();
+          const L = (window.LOOT || {})[f.type] || [[]], c = { id: "c" + world.tripNo + "_" + f.id + "_" + Date.now() % 10000, type: f.type, x: f.x, y: f.y, loot: f.loot || L[f.id % L.length], searched: false };
+          (t.corpses = t.corpses || []).push(c);
+          if (f.npc) { world.npc[f.npc] = Object.assign(world.npc[f.npc] || {}, { dead: true }); }
+          if (f.type === "captain") world.flags.captain_dead = true;
+          if (f.type === "guard") world.flags.guard_dead = true;
+          persist();
           if (scene) scene.addObj(corpseObj(c));
           gainXP((FOES[f.type].xp || 5) * (f.lv || 1));
         },
-        onWin(hp) { fightCtl = null; flushLevelUp(); t.cleared = true; t.wave = false; persist(); toast(R.boss ? `${R.boss.name} padl. Dvůr je můj.` : "Je po boji. Prohledej těla."); speak("Quiet."); setTimeout(() => { if (scene) scene.idle(); }, 900); },
+        onWin(hp, wid) {
+          fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
+          if (!opts.npcFight) { t.cleared = true; t.wave = false; }
+          persist();
+          if (opts.onWin) return opts.onWin();
+          toast(R.boss ? (R.bossWin || `${R.boss.name} padl.`) : "Je po boji. Prohledej těla."); speak("Quiet.");
+          setTimeout(() => { if (!scene) return; R.objects.filter((o) => o.afterFight && (!o.when || flag(o.when)) && (!o.unless || !flag(o.unless)) && !(o.npc && npcGone(o.npc))).forEach((o) => { if (!scene.kit.objs.some((x) => x.id === o.id)) scene.addObj(Object.assign({}, o)); }); scene.idle(); }, 900);
+        },
         onLose() { fightCtl = null; loseTrip(); flushLevelUp(); }
       })
     });
@@ -1023,6 +1146,7 @@
     world.bag = {};
     persist(); updateParts();
     if (scene) { scene.stop(); scene = null; }
+    const mb = $("#mapBtn"); if (mb) mb.hidden = true;
     el.dark.style.transition = "opacity .8s ease"; el.dark.style.opacity = 1;
     setPanel({ html: esc("Tma."), inner: true, hint: "" });
     setTimeout(() => {
@@ -1030,15 +1154,200 @@
       enterRoom();
     }, 1600);
   }
+  // statistiky do boje: životy, AP, zbroj, všechny opravené zbraně a zápalné láhve
   function fightStats() {
-    const pl = gearLv("pistol"), vl = gearLv("vest"), fl = gearLv("flashlight");
+    const vl = gearLv("vest"), fl = gearLv("flashlight"), c = charStats();
+    const light = Math.round((GEAR.flashlight.stats.aim[fl] || 0) * gearRel("flashlight") / 100);
+    const weapons = Object.keys(GEAR).filter((id) => GEAR[id].wpn && gearLv(id) > 0).map((id) => {
+      const g = GEAR[id], L = gearLv(id), s = g.stats, w = g.wpn;
+      return { id, name: g.name, icon: g.icon, melee: !!w.melee, ap: w.ap, apAim: w.apAim, range: w.range, fall: w.fall, sound: w.sound,
+        dmg: s.dmg[L] + (w.melee ? (world.perks.melee || 0) : 0), mag: s.mag ? s.mag[L] : 0, aim: (s.aim ? s.aim[L] : 0) + (w.melee ? 0 : light), stun: s.stun ? s.stun[L] : 0,
+        jam: w.melee ? 0 : (1 - gearRel(id) / 100) * 0.4 };
+    });
     return {
-      hp: charStats().maxhp, maxhp: charStats().maxhp, ap: charStats().ap, dmg: GEAR.pistol.stats.dmg[pl] || 1, mag: GEAR.pistol.stats.mag[pl] || 4,
-      jam: pl ? (1 - gearRel("pistol") / 100) * 0.5 : 0.5,
-      aim: Math.round((GEAR.flashlight.stats.aim[fl] || 0) * gearRel("flashlight") / 100) + (GEAR.pistol.stats.aim[pl] || 0) + charStats().aim,
+      hp: c.maxhp, maxhp: c.maxhp, ap: c.ap, aim: c.aim, weapons, pref: world.pref,
+      bombs: (world.store.firebomb || 0) + (world.bag.firebomb || 0),
       armor: GEAR.vest.stats.armor[vl] || 0, armorRel: gearRel("vest") / 100,
       crit: (type) => { const f = FOES[type]; return !!(f && f.weak && f.weak.every((w) => words.has(w))); }
     };
+  }
+
+  // ---------- rozhovory s lidmi (npc.js) ----------
+  function talkTo(id, R, t, o) {
+    if (!window.NPC || !window.NPCS[id]) return;
+    syncFlags();
+    NPC.talk(id, Object.assign(baseApi(), {
+      world, persist, gainXP, bagAdd: (ids) => bagAdd(ids), itemName, gotDisk, gotWeapon,
+      lineEl: () => el.line, readable,
+      setPanel: (p) => { setPanel(p); if (p.whoHtml) el.who.innerHTML = p.who; },
+      invite(nid) { world.residents = world.residents || []; if (!world.residents.includes(nid)) world.residents.push(nid); persist(); setTimeout(() => toast(`${NPCS[nid].name} půjde do trezoru. Najdu ji ve společenské místnosti.`), 800); },
+      fight(nid, types) {
+        setDetail(null);
+        const n = scene && scene.kit.objs.find((x) => x.npc === nid);
+        const base = n ? [n.x, n.y] : [6, 3];
+        if (n) scene.removeObj(n.id);
+        // volná místa kolem postavy (nejbližší první), ne na hráči
+        const k = scene.kit, spots = [], seen = new Set([k.key(base[0], base[1])]), q = [base];
+        while (q.length && spots.length < 6) { const [x, y] = q.shift(); if ((x !== k.pos.x || y !== k.pos.y) && (k.free(x, y) || (x === base[0] && y === base[1]))) spots.push([x, y]);
+          [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy, kk = k.key(nx, ny); if (nx >= 0 && ny >= 0 && nx < 9 && ny < 8 && !seen.has(kk)) { seen.add(kk); q.push([nx, ny]); } }); }
+        if (spots.length > 1) spots.splice(1, 0, spots.splice(Math.min(3, spots.length - 1), 1)[0]);
+        const lv = (R.tier || 1) + Math.floor((world.plv - 1) / 3);
+        const foes = (types || ["raider"]).map((ty, i) => { const [x, y] = spots[i] || spots[0]; return scaleFoe({ type: ty, x: Math.max(0, Math.min(8, x)), y: Math.max(0, Math.min(7, y)), npc: i === 0 ? nid : null, loot: i === 0 ? ["$8", "bottle"] : null }, Math.max(1, lv - 2)); });
+        startFight(R, t, foes, { npcFight: true, intro: `${NPCS[nid].name} sahá po zbrani!`, onWin: () => { toast("Je po boji."); setTimeout(() => scene && scene.idle(), 900); } });
+      },
+      trade(nid, back) { openTrade(nid, back); },
+      done(nid) {
+        setDetail(null);
+        const st = world.npc[nid];
+        if (st && st.gone && scene) scene.removeObj(o.id);
+        if (scene) scene.idle();
+      }
+    }));
+  }
+
+  // ---------- obchod (Mira): ceny se říkají anglicky, zaplatit musím správnou částku ----------
+  const NUMW = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+  function openTrade(nid, back) {
+    const N = NPCS[nid], ov = $("#inv"), box = $("#invBody");
+    const price = (id, p) => id === "disk_obleceni" && flag("mira_discount") ? 12 : p;
+    const draw = (mode) => {
+      let h = `<h2 class="ink">${esc(N.name)}: obchod</h2><p class="sub">Mám <b>${world.money || 0} $</b>. Mira řekne cenu anglicky a já musím zaplatit správně.</p>
+        <div class="tabs"><button data-m="buy" class="${mode === "buy" ? "on" : ""}">Koupit</button><button data-m="sell" class="${mode === "sell" ? "on" : ""}">Prodat</button></div>`;
+      if (mode === "buy") {
+        h += `<div class="items">` + N.shop.filter(([id]) => !(id.startsWith("disk_") && (world.disks || []).includes(id.slice(5)))).map(([id, p]) => {
+          const isDisk = id.startsWith("disk_"), it = isDisk ? { icon: "art/ico/disk1.webp", cz: "disketa: oblečení a barvy", en: "disk" } : IT[id];
+          return `<div class="item" data-b="${id}" data-p="${price(id, p)}"><img src="${it.icon}" alt=""><span>${esc(isDisk ? "DISK · disketa" : itemLabel(id))}</span><small>? $</small></div>`; }).join("") + `</div>`;
+      } else {
+        const ids = Object.keys(world.bag).filter((id) => world.bag[id] > 0 && N.buys[id]);
+        h += ids.length ? `<p class="sub small">Prodávám jen z batohu. Mira platí málo.</p><div class="items">` + ids.map((id) => `<div class="item" data-s="${id}"><img src="${IT[id].icon}" alt=""><b>×${world.bag[id]}</b><span>${esc(itemLabel(id))}</span><small>${N.buys[id]} $</small></div>`).join("") + `</div>` : `<p class="sub">V batohu nemám nic, co by Mira koupila. Kov, dráty, sklo, maso…</p>`;
+      }
+      h += `<button class="play" id="trBack">Zpátky k rozhovoru</button>`;
+      box.innerHTML = h;
+      box.querySelectorAll(".tabs button").forEach((b) => b.onclick = () => draw(b.dataset.m));
+      box.querySelectorAll("[data-b]").forEach((d) => d.onclick = () => buy(d.dataset.b, +d.dataset.p));
+      box.querySelectorAll("[data-s]").forEach((d) => d.onclick = () => { const id = d.dataset.s; world.bag[id]--; if (!world.bag[id]) delete world.bag[id]; world.money = (world.money || 0) + N.buys[id]; persist(); speak("Thank you."); beep(990, 80); draw("sell"); });
+      $("#trBack").onclick = () => { ov.hidden = true; back && back(); };
+    };
+    const buy = (id, p) => {
+      const say = p <= 20 ? `That is ${NUMW[p]} dollars.` : `That is ${p} dollars.`;
+      speak(say);
+      const opts = shuffle([p, p + (p > 5 ? 10 : 3), Math.max(1, p - (p > 4 ? 3 : 1))].filter((v, i, a) => a.indexOf(v) === i));
+      box.innerHTML = `<h2 class="ink">Kolik?</h2><p class="gsent">${renderEnglish(say)}</p><button class="qlisten" id="trAgain"><img class="ico" src="art/ico/headphones.webp" alt=""></button>
+        <p class="qhow">Mám ${world.money || 0} $. Kolik zaplatím?</p><div class="qopts"></div>`;
+      const rr = () => { box.querySelector(".gsent").innerHTML = renderEnglish(say); readable(box.querySelector(".gsent"), rr); }; readable(box.querySelector(".gsent"), rr);
+      $("#trAgain").onclick = () => speak(say);
+      opts.forEach((v) => { const b = document.createElement("button"); b.className = "scrap"; b.textContent = v + " $";
+        b.onclick = () => {
+          if (v !== p) { b.classList.add("wrong"); b.disabled = true; beep(180, 120); speak("No. Listen again."); return; }
+          if ((world.money || 0) < p) { b.classList.add("wrong"); speak("You don't have the money."); toast("Nemám dost peněz."); setTimeout(() => draw("buy"), 1200); return; }
+          world.money -= p; b.classList.add("right"); beep(990, 90); speak("Thank you.");
+          if (id.startsWith("disk_")) gotDisk(id.slice(5)); else { bagAdd([id]); }
+          persist(); updateParts(); setTimeout(() => draw("buy"), 800);
+        };
+        box.querySelector(".qopts").appendChild(b); });
+    };
+    draw("buy"); ov.hidden = false;
+    $("#invClose").onclick = () => { ov.hidden = true; back && back(); };
+  }
+
+  // ---------- mapa kraje: Sektor A1 (cestování s přepadením) ----------
+  const MAPNODES = [
+    { id: "out1", name: "Poklop", x: 110, y: 905, l: "b" }, { id: "out2", name: "Benzínka", x: 250, y: 860, l: "t" }, { id: "out3", name: "Zastávka", x: 372, y: 800, l: "r" },
+    { id: "out4", name: "Sběrný dvůr", x: 470, y: 700, l: "l" }, { id: "out5", name: "Brána", x: 560, y: 600, l: "r" }, { id: "out6", name: "Náměstí", x: 640, y: 505, l: "l" },
+    { id: "out7", name: "Supermarket", x: 760, y: 470, l: "r" }, { id: "out8", name: "Panelák", x: 610, y: 400, l: "l" }, { id: "out10", name: "Nemocnice", x: 690, y: 640, l: "b" },
+    { id: "out9", name: "Škola", x: 800, y: 360, l: "r" }, { id: "out11", name: "Farma", x: 900, y: 270, l: "t" }, { id: "out12", name: "Nádraží", x: 800, y: 180, l: "r" }, { id: "out13", name: "Rádiová věž", x: 660, y: 120, l: "l" }
+  ];
+  function openMap(fromVault) {
+    const ov = $("#map"), box = $("#mapBody");
+    const here = fromVault ? null : curScreen;
+    let h = `<h2 class="ink">Mapa kraje</h2><p class="sub">Sektor A1. ${fromVault ? "Kam vyrazím?" : "Kam půjdu?"} Na místa, kde už jsem byl, se dá jít rovnou. Cestou se může někdo objevit.</p>
+      <div class="wmap"><img src="art/worldmap.webp" alt="">`;
+    MAPNODES.forEach((n) => {
+      const t = world.trips[n.id], seen = n.id === "out1" || (t && t.looked), cur = n.id === here;
+      if (!seen) return;
+      h += `<button class="mpin l${n.l}${cur ? " here" : ""}" data-n="${n.id}" style="left:${(n.x / 10.8).toFixed(1)}%;top:${(n.y / 12).toFixed(1)}%"><i></i><span>${esc(n.name)}</span></button>`;
+    });
+    h += `</div><p class="sub small">${world.a1done ? "Sektor A1 je hotový. Cesta na sever do sektoru A2 se otevře v další kapitole." : "Za řekou na severu začíná Sektor A2. Zatím tam nevede cesta."}</p>`;
+    if (!fromVault && here !== "out1") h += `<button class="play" id="mapHome"><img class="ico" src="art/ico/ladder.webp" alt=""> Domů k poklopu<small>a pak dolů do trezoru</small></button>`;
+    box.innerHTML = h; ov.hidden = false;
+    box.querySelectorAll(".mpin").forEach((b) => b.onclick = () => {
+      const id = b.dataset.n; if (id === here) return;
+      ov.hidden = true;
+      if (fromVault) startTrip(id, true); else travel(id, here);
+    });
+    const hb = $("#mapHome"); if (hb) hb.onclick = () => { ov.hidden = true; travel("out1", here); };
+    $("#mapClose").onclick = () => { ov.hidden = true; };
+  }
+  // cesta: podle nebezpečnosti cíle hrozí přepadení na cestě (boj na obrazovce Cesta pustinou), pak dorazím
+  const AMBUSH = { 2: [["dog", "dog"], ["rat", "rat", "rat"]], 3: [["dog", "dog", "dog"], ["raider", "dog"]], 4: [["boar", "boar"], ["thug", "raider"], ["drone", "drone"]], 5: [["raider", "raider", "thug"], ["drone", "raider", "boar"]] };
+  function travel(to, from) {
+    const R = SCREENS()[to]; if (!R) return;
+    const tier = Math.max(1, Math.min(5, R.tier || 1)), risk = tier >= 3 ? 0.3 : tier === 2 ? 0.15 : 0;
+    if (!hasWeapon() || Math.random() >= risk) return fadeSwap(() => goScreen(to, null));
+    const pack = AMBUSH[Math.max(2, tier)][Math.floor(Math.random() * AMBUSH[Math.max(2, tier)].length)];
+    const spots = [[6, 2], [7, 5], [5, 6], [6, 4]];
+    const lv = Math.max(1, tier - 1 + Math.floor((world.plv - 1) / 2));
+    fadeSwap(() => {
+      goScreen("out0");
+      const R0 = window.OUT0, t0 = world.trips.out0;
+      t0.corpses = []; t0.cleared = false;
+      const foes = pack.map((ty, i) => scaleFoe({ type: ty, x: spots[i][0], y: spots[i][1] }, lv));
+      setTimeout(() => startFight(R0, t0, foes, { npcFight: true, intro: "Přepadení na cestě!", onWin: () => {
+        toast("Cesta je volná.");
+        setTimeout(() => { if (!scene) return; scene.idle(); const b = document.createElement("button"); b.className = "fix"; b.innerHTML = `Pokračovat: ${esc(R.place)} ▶`;
+          b.onclick = (ev) => { ev.stopPropagation(); fadeSwap(() => goScreen(to, null)); }; el.choices.appendChild(b); }, 900);
+      } }), 500);
+    });
+  }
+
+  // ---------- konec sektoru A1: rádio na věži, Prověrka A1, zpráva na Sever ----------
+  function finale(R, t, o) {
+    if (!flag("guard_dead")) { setPanel({ html: esc("Rádio. Strážce mě k němu nepustí."), inner: true, hint: "" }); return; }
+    if (world.a1done) { setPanel({ html: renderEnglish("NORTH: We hear you, Seven. See you in Sector A2."), inner: true, hint: "Sektor A1 je hotový." }); speak("We hear you, Seven."); return; }
+    setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
+    setPanel({ who: "Rádio", html: renderEnglish("IDENTIFY YOURSELF. PROVE YOUR ENGLISH."), hint: "Rádio se zapne jen tomu, kdo umí A1. Prověrka: slova, poslech, gramatika, čtení a psaní. Projdu s 80 %." });
+    speak("Identify yourself. Prove your English.");
+    const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Prověrka A1 ▶";
+    b.onclick = (ev) => { ev.stopPropagation(); PC.exam({ practice: false, onEnd: (pass) => { if (pass) sendNorth(); else { setPanel({ html: esc("Rádio mlčí. Ještě ne. Doma v počítači si můžu prověrku zkusit nanečisto a doučit, co chybí."), inner: true, hint: "Prověrku můžu zkoušet znovu, kolikrát chci." }); } } }); };
+    el.choices.appendChild(b);
+  }
+  function sendNorth() {
+    const target = ["Hello", "North.", "My", "name", "is", "Seven.", "I", "am", "from", "Vault", "7."];
+    const tiles = shuffle(target.slice()); const pick = [];
+    setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
+    const paint = () => {
+      setPanel({ who: "Rádio", html: `<span class="gline">${pick.map((k) => esc(tiles[k])).join(" ") || "…"}</span>`, hint: "Slož zprávu pro Sever: pozdrav, jméno (Seven) a odkud jsem (Vault 7)." });
+      tiles.forEach((w, k) => { if (pick.includes(k)) return; const b = document.createElement("button"); b.className = "tile"; b.textContent = w; b.onclick = (ev) => { ev.stopPropagation(); pick.push(k); speak(w.replace(/\.$/, "")); paint(); }; el.choices.appendChild(b); });
+      if (pick.length) { const u = document.createElement("button"); u.className = "ghost"; u.textContent = "Zpět"; u.onclick = (ev) => { ev.stopPropagation(); pick.pop(); paint(); }; el.choices.appendChild(u); }
+      if (pick.length === target.length) {
+        const said = pick.map((k) => tiles[k]).join(" ");
+        if (said === target.join(" ")) { setTimeout(northAnswers, 500); }
+        else { el.hint.textContent = "Tak to nezní dobře. Začni pozdravem: Hello North. Pak: My name is… a I am from…"; const r = document.createElement("button"); r.className = "fix"; r.textContent = "Zkusit znovu"; r.onclick = (ev) => { ev.stopPropagation(); pick.length = 0; paint(); }; el.choices.appendChild(r); }
+      }
+    };
+    paint();
+  }
+  function northAnswers() {
+    holdUp = true; world.a1done = true; world.flags.a1done = true; persist(); gainXP(300);
+    speak("Hello North. My name is Seven. I am from Vault 7.");
+    const L = (window.LOGS || []).find((l) => l.id === "north");
+    let i = 0;
+    const next = () => {
+      if (i >= L.text.length) {
+        setDetail(null);
+        setPanel({ html: `<div class="title"><h1>Sektor A1</h1><p>Hotovo. Umím angličtinu na úrovni A1.</p></div>`, hint: "Sever mě slyší. Cesta do sektoru A2 se otevře v další kapitole. Pustina A1 zůstává: můžu se vracet, opakovat a dosbírat, co chybí." });
+        const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Pokračovat ▶"; b.onclick = (ev) => { ev.stopPropagation(); holdUp = false; flushLevelUp(); if (scene) scene.idle(); }; el.choices.appendChild(b);
+        return;
+      }
+      const s = L.text[i++];
+      setTimeout(() => {
+        setPanel({ who: "Sever", html: renderEnglish(s), hint: L.cz });
+        const rr = () => { el.line.innerHTML = renderEnglish(s); readable(el.line, rr); }; readable(el.line, rr);
+        speak(s);
+        const b = document.createElement("button"); b.innerHTML = "Dál ▶"; b.onclick = (ev) => { ev.stopPropagation(); next(); }; el.choices.appendChild(b);
+      }, 400);
+    };
+    setTimeout(next, 2600);
   }
 
   // ---------- výbava: angličtina ji boostuje ----------
@@ -1049,20 +1358,44 @@
     const ws = gearWords(id, L);
     return Math.round(100 * ws.reduce((a, [en]) => { if (!words.has(en)) return a; const v = window.MEM ? MEM.strength(en) : 1; return a + Math.min(1, v === null || v === undefined ? 1 : v); }, 0) / ws.length);
   }
+  const isFound = (id) => GEAR[id].get === "dilna" || GEAR[id].wpn === undefined || !!world.found[id] || gearLv(id) > 0;
   function gearEffect(id) {
-    const L = gearLv(id), rel = gearRel(id);
-    if (id === "pistol") return L ? `Poškození ${GEAR.pistol.stats.dmg[L]}, zásobník ${GEAR.pistol.stats.mag[L]}${GEAR.pistol.stats.aim[L] ? ", přesnost +" + GEAR.pistol.stats.aim[L] + " %" : ""}. Zasekne se asi v ${Math.round((100 - rel) / 2)} % výstřelů.` : "Rozbitá. Bez ní nemůžu na nebezpečná místa.";
+    const g = GEAR[id], L = gearLv(id), rel = gearRel(id), s = g.stats, w = g.wpn;
+    if (w) {
+      if (!L) return id === "pistol" ? "Rozbitá. Bez zbraně nemůžu na nebezpečná místa." : "Zatím nepoužitelná.";
+      const parts = [`Poškození ${s.dmg[L]}`, `útok ${w.ap} AP`];
+      if (w.melee) parts.push("jen na sousední čtverec"); else parts.push(`zásobník ${s.mag[L]}`, `dostřel ${w.range}`);
+      if (s.aim && s.aim[L]) parts.push(`přesnost +${s.aim[L]} %`);
+      if (s.stun && s.stun[L]) parts.push(`omráčí v ${s.stun[L]} %`);
+      return parts.join(", ") + "." + (w.melee ? "" : ` Zasekne se asi v ${Math.round((100 - rel) * 0.4)} % výstřelů.`);
+    }
     if (id === "vest") return L ? `Ubere ${GEAR.vest.stats.armor[L]} z každé rány (aspoň 1 vždy projde). Vydrží v ${rel} % případů.` : "Bez plátů nechrání.";
-    return L ? `Oslní nepřítele: +${Math.round(GEAR.flashlight.stats.aim[L] * rel / 100)} % k přesnosti.` : "Bez baterie a vypínače nesvítí.";
+    return L ? `Oslní nepřítele: +${Math.round(GEAR.flashlight.stats.aim[L] * rel / 100)} % k přesnosti střelby.` : "Bez baterie a vypínače nesvítí.";
   }
   function gearCards() {
     if (!fixed("dilna")) return "";
-    return `<h3 class="ghead">Výbava</h3><p class="sub small">Angličtina ji opravuje i drží v kondici: čím líp znám její slova, tím je spolehlivější.</p><div class="gcards">` +
-      Object.keys(GEAR).map((id) => { const g = GEAR[id], L = gearLv(id), rel = gearRel(id);
-        return `<button class="gcard${L ? "" : " broken"}" data-g="${id}"><img src="${g.icon}" alt=""><b>${esc(g.name)}</b><small>${L ? "Úroveň " + ROMAN[L] : "rozbitá"}</small>${L ? `<span class="gbar"><i class="${rel < 50 ? "low" : rel < 75 ? "mid" : "hi"}" style="width:${rel}%"></i></span>` : ""}</button>`; }).join("") + `</div>`;
+    const card = (id) => { const g = GEAR[id], L = gearLv(id), rel = gearRel(id), f = isFound(id);
+      if (!f) return `<button class="gcard broken missing" data-g="${id}"><img src="${g.icon}" alt=""><b>???</b><small>nenalezeno</small></button>`;
+      return `<button class="gcard${L ? "" : " broken"}" data-g="${id}"><img src="${g.icon}" alt=""><b>${esc(g.name)}</b><small>${L ? "Úroveň " + ROMAN[L] : "rozbitá"}</small>${L ? `<span class="gbar"><i class="${rel < 50 ? "low" : rel < 75 ? "mid" : "hi"}" style="width:${rel}%"></i></span>` : ""}</button>`; };
+    const wp = Object.keys(GEAR).filter((id) => GEAR[id].wpn), ot = Object.keys(GEAR).filter((id) => !GEAR[id].wpn);
+    let h = `<h3 class="ghead">Zbraně</h3><p class="sub small">Angličtina je opravuje i drží v kondici: čím líp znám jejich slova, tím jsou spolehlivější. V boji se přepínají zdarma.</p><div class="gcards">` + wp.map(card).join("") + `</div>
+      <h3 class="ghead">Výbava</h3><div class="gcards">` + ot.map(card).join("") + `</div>`;
+    h += `<h3 class="ghead">Výroba</h3><div class="crafts">` + (window.CRAFT || []).map((c) => { const ok = hasItems(c.from) && lvl(V.rooms.find((r) => r.id === "dilna")) >= c.dilna;
+      return `<div class="craft"><img src="${IT[c.id].icon}" alt=""><div><b>${esc(IT[c.id].cz)}</b><small>${Object.entries(c.from).map(([i, n]) => `${n}× ${esc(itemKnown(i) ? IT[i].cz : IT[i].en.toUpperCase())} (${have(i)})`).join(" + ")} · mám ${(world.store[c.id] || 0)}</small></div><button class="fix" data-c="${c.id}"${ok ? "" : " disabled"}>Vyrobit</button></div>`; }).join("") + `</div>`;
+    return h;
+  }
+  function doCraft(cid) {
+    const c = (window.CRAFT || []).find((x) => x.id === cid); if (!c || !hasItems(c.from)) return;
+    useItems(c.from); world.store[cid] = (world.store[cid] || 0) + 1; (c.learn || []).forEach(([en, cz]) => { if (!words.has(en)) addWord(en, cz); });
+    persist(); updateParts(); beep(660, 90); toast(`Vyrobeno: ${IT[cid].cz}`);
+    openRoomPage(V.rooms.find((r) => r.id === "dilna"));
   }
   function openGear(id) {
     const g = GEAR[id], L = gearLv(id), rel = gearRel(id), nx = g.levels[L] || null, pg = $("#roomPage"), box = $("#roomBody");
+    if (!isFound(id)) {
+      box.innerHTML = `<h2 class="ink">???</h2><p class="lvtag">${esc(g.slot)}</p><div class="qimg gimg"><img src="${g.icon}" alt="" style="filter:grayscale(1) opacity(.5)"></div><p class="sub">Tuhle zbraň zatím nemám.</p><div class="caption">${esc(g.get)}</div>`;
+      pg.hidden = false; $("#roomClose").onclick = () => openRoomPage(V.rooms.find((r) => r.id === "dilna")); return;
+    }
     const dl = lvl(V.rooms.find((r) => r.id === "dilna"));
     let h = `<h2 class="ink">${esc(g.name)}</h2><p class="lvtag">${esc(g.slot)} · ${L ? "Úroveň " + ROMAN[L] + " · " + esc(g.levels[L - 1].name) : "rozbitá"}</p>
       <div class="qimg gimg"><img src="${g.img}" alt=""></div><p class="sub">${esc(L ? gearEffect(id) : g.found)}</p>`;
@@ -1102,7 +1435,8 @@
   }
   function tripEnd() {
     const first = !(world.trips.out1 && world.trips.out1.done);
-    world.trips.out1.done = true;
+    world.trips.out1 = world.trips.out1 || { looked: [], taken: [] }; world.trips.out1.done = true;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = true;
     const pend = Object.keys(SCREENS()).filter((id) => goalMet(id) && !world.trips[id].journal);
     pend.forEach((id) => { world.trips[id].journal = true; }); persist();
     if (scene) scene.stop();
@@ -1223,6 +1557,10 @@
   const soundBtn = $("#soundBtn");
   function paintSound() { soundBtn.innerHTML = `<img class="ico" src="art/ico/${soundOn ? "sound" : "mute"}.webp" alt="">`; }
   soundBtn.addEventListener("click", () => { soundOn = !soundOn; persist(); paintSound(); if (!soundOn) { try { if (player) player.pause(); speechSynthesis.cancel(); } catch (e) {} } });
+
+  // ---------- počítač, mapa ----------
+  if (window.PC) PC.init({ world, words, addWord, speak, esc, toast, renderEnglish, readable, openQuiz, openGram, gainXP, persist, beep, shuffle, audioKey, soundOn: () => soundOn, onPcClose: () => { if (mode === "vault") { renderVault(); } } });
+  const mapBtn = $("#mapBtn"); if (mapBtn) mapBtn.addEventListener("click", (e) => { e.stopPropagation(); if (fightCtl) return toast("Během boje ne."); openMap(false); });
 
   // ---------- start ----------
   updateCount(); paintSound(); updateParts();

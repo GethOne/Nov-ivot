@@ -1,0 +1,75 @@
+# popis | Popis: jaké to je | V policejním autě u brány. | screen:out5
+big | velký | A big dog. | Velký pes.
+small | malý | A small room. | Malá místnost.
+little | malý; trochu | A little girl. | Malá holčička.
+large | velký, rozsáhlý | A large building. | Velká budova.
+long | dlouhý | A long road. | Dlouhá silnice.
+short | krátký | A short way. | Krátká cesta.
+tall | vysoký | A tall man. | Vysoký muž.
+high | vysoký (výška) | A high tower. | Vysoká věž.
+old | starý | An old map. | Stará mapa.
+new | nový | A new day. | Nový den.
+young | mladý | A young woman. | Mladá žena.
+good | dobrý | Good news. | Dobré zprávy.
+bad | špatný | Bad weather. | Špatné počasí.
+better | lepší | Today is better. | Dnes je to lepší.
+best | nejlepší | My best friend. | Můj nejlepší kamarád.
+great | skvělý; velký | Great! | Skvělé!
+nice | hezký, milý | A nice day. | Hezký den.
+beautiful | krásný | A beautiful flower. | Krásná květina.
+pretty | hezký | A pretty girl. | Hezká holka.
+cool | skvělý; chladný | Cool! | Super!
+amazing | úžasný | It is amazing! | To je úžasné!
+awesome | úžasný | Awesome! | Paráda!
+fantastic | fantastický | A fantastic idea. | Fantastický nápad.
+wonderful | nádherný | A wonderful day. | Nádherný den.
+perfect | dokonalý | It is perfect. | Je to dokonalé.
+terrible | hrozný | A terrible night. | Hrozná noc.
+easy | snadný | It is easy. | Je to snadné.
+difficult | obtížný | It is difficult. | Je to těžké.
+hard | těžký; tvrdý | Hard work. | Těžká práce.
+fast | rychlý | A fast dog. | Rychlý pes.
+quick | rychlý | A quick look. | Rychlý pohled.
+quickly | rychle | Come quickly! | Pojď rychle!
+slow | pomalý | A slow robot. | Pomalý robot.
+quiet | tichý | A quiet night. | Tichá noc.
+busy | zaneprázdněný, rušný | I am busy. | Mám moc práce.
+dangerous | nebezpečný | A dangerous road. | Nebezpečná silnice.
+dark | tmavý | A dark room. | Tmavá místnost.
+dirty | špinavý | Dirty water. | Špinavá voda.
+full | plný | The bag is full. | Taška je plná.
+rich | bohatý | A rich man. | Bohatý muž.
+poor | chudý | A poor family. | Chudá rodina.
+real | skutečný | Is it real? | Je to skutečné?
+true | pravdivý | It is true. | Je to pravda.
+false | nepravdivý | True or false? | Pravda, nebo lež?
+right | správný | You are right. | Máš pravdu.
+wrong | špatný | Wrong way! | Špatná cesta!
+important | důležitý | It is important. | Je to důležité.
+interesting | zajímavý | An interesting book. | Zajímavá kniha.
+exciting | vzrušující | An exciting day. | Vzrušující den.
+boring | nudný | A boring lesson. | Nudná lekce.
+funny | vtipný | A funny story. | Vtipný příběh.
+friendly | přátelský | A friendly dog. | Přátelský pes.
+smart | chytrý | A smart girl. | Chytrá holka.
+useful | užitečný | A useful tool. | Užitečný nástroj.
+possible | možný | Is it possible? | Je to možné?
+special | zvláštní, výjimečný | A special day. | Výjimečný den.
+modern | moderní | A modern building. | Moderní budova.
+common | běžný | A common name. | Běžné jméno.
+similar | podobný | They look similar. | Vypadají podobně.
+main | hlavní | The main street. | Hlavní ulice.
+personal | osobní | A personal letter. | Osobní dopis.
+positive | pozitivní | Be positive. | Buď pozitivní.
+negative | negativní | A negative answer. | Záporná odpověď.
+final | konečný, poslední | The final test. | Závěrečný test.
+complete | úplný; dokončit | A complete map. | Úplná mapa.
+ready | připravený | Are you ready? | Jsi připravený?
+sure | jistý | Are you sure? | Jsi si jistý?
+kind | laskavý | You are kind. | Jsi laskavý.
+describe | popsat | Describe the man. | Popiš toho muže.
+description | popis | A short description. | Krátký popis.
+compare | porovnat | Compare the two maps. | Porovnej obě mapy.
+difference | rozdíl | What is the difference? | Jaký je v tom rozdíl?
+detail | detail, podrobnost | Look at the details. | Podívej se na podrobnosti.
+different | jiný, odlišný | A different world. | Jiný svět.

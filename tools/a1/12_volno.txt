@@ -1,0 +1,51 @@
+# volno | Volný čas | V kiosku na nádraží mezi časopisy. | screen:out12
+hobby | koníček | My hobby is music. | Můj koníček je hudba.
+free | volný | Are you free tonight? | Máš dnes večer volno?
+fun | zábava | It is fun! | Je to zábava!
+game | hra | A board game. | Desková hra.
+play | hrát (si) | Children play in the park. | Děti si hrají v parku.
+sport | sport | Do you like sport? | Máš rád sport?
+football | fotbal | A football game. | Fotbalový zápas.
+basketball | basketbal | He plays basketball. | Hraje basketbal.
+baseball | baseball | A baseball bat. | Baseballová pálka.
+tennis | tenis | Tennis is fast. | Tenis je rychlý.
+ball | míč | Throw the ball. | Hoď míč.
+team | tým | We are a team. | Jsme tým.
+match | zápas | We win the match. | Vyhráváme zápas.
+win | vyhrát | I want to win. | Chci vyhrát.
+swim | plavat | I can swim. | Umím plavat.
+swimming | plavání | Swimming is good. | Plavání je dobré.
+pool | bazén | An empty pool. | Prázdný bazén.
+gym | posilovna, tělocvična | The school gym. | Školní tělocvična.
+club | klub | A sports club. | Sportovní klub.
+music | hudba | I hear music. | Slyším hudbu.
+song | píseň | A sad song. | Smutná píseň.
+sing | zpívat | She sings. | Zpívá.
+guitar | kytara | An old guitar. | Stará kytara.
+piano | klavír | She plays the piano. | Hraje na klavír.
+band | kapela | A rock band. | Rocková kapela.
+concert | koncert | A concert in the park. | Koncert v parku.
+dance | tancovat; tanec | Let us dance. | Pojďme tancovat.
+dancing | tancování | I like dancing. | Rád tancuju.
+party | večírek | A birthday party. | Narozeninová oslava.
+festival | festival | A music festival. | Hudební festival.
+event | událost | A big event. | Velká událost.
+movie | film | A good movie. | Dobrý film.
+theater | divadlo | We go to the theater. | Jdeme do divadla.
+art | umění | Art is important. | Umění je důležité.
+painting | obraz, malování | A beautiful painting. | Krásný obraz.
+draw | kreslit | I draw a map. | Kreslím mapu.
+picture | obrázek | Draw a picture. | Nakresli obrázek.
+camera | fotoaparát | An old camera. | Starý fotoaparát.
+magazine | časopis | An old magazine. | Starý časopis.
+newspaper | noviny | A newspaper from two thousand thirty. | Noviny z roku 2030.
+story | příběh | Tell me a story. | Vyprávěj mi příběh.
+book | kniha | I read a book. | Čtu knihu.
+vacation | dovolená | A vacation by the sea. | Dovolená u moře.
+beach | pláž | A sunny beach. | Slunná pláž.
+enjoy | užívat si | Enjoy your meal! | Dobrou chuť!
+watch | dívat se; hodinky | We watch a movie. | Díváme se na film.
+relax | odpočívat | Relax and listen. | Odpočívej a poslouchej.
+favorite | oblíbený | My favorite song. | Moje oblíbená píseň.
+popular | oblíbený, populární | A popular game. | Oblíbená hra.
+famous | slavný | A famous singer. | Slavný zpěvák.

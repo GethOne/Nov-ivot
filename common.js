@@ -116,7 +116,7 @@
       const p = player.play(); if (p && p.catch) p.catch(() => tts(text));
     } catch (er) { tts(text); }
   }
-  try { if (root.AUDIO_PACKS) setTimeout(() => root.AUDIO_PACKS.forEach((_, i) => loadPack(i).catch(() => {})), 300); } catch (er) { /* bez nahrávek */ }
+  try { if (root.AUDIO_PACKS) { const nextPack = (i) => { if (i >= root.AUDIO_PACKS.length) return; loadPack(i).catch(() => {}).then(() => setTimeout(() => nextPack(i + 1), 400)); }; setTimeout(() => nextPack(0), 800); } } catch (er) { /* bez nahrávek */ }
 
 
   function buzz(kind) {

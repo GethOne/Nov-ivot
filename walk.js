@@ -33,7 +33,9 @@
     const objs = room.objects.filter((o) => !(o.part && taken.has(o.id))).map((o) => Object.assign({ seen: false, picked: taken.has(o.id) }, o));
     // předměty k sebrání (díly): samostatné obrázky, po sebrání zmizí
     const sprites = {};
+    const tallImg = (o) => mk("image", { href: ART + o.img, x: o.x * C + C / 2 - 24, y: WALL + o.y * C + C + 4 - 76, width: 48, height: 76, class: "npcimg" }, scene);
     objs.filter((o) => o.img).forEach((o) => {
+      if (o.tall) { sprites[o.id] = tallImg(o); return; }
       const im = mk("image", { href: ART + o.img, x: o.x * C - 4, y: WALL + o.y * C - 10, width: C + 8, height: C + 8, class: o.go ? "exitimg" : o.corpse ? "corpse" : "pickup" }, scene);
       if (o.flip) im.setAttribute("transform", `translate(${2 * o.x * C + C} 0) scale(-1 1)`);
       sprites[o.id] = im;
@@ -45,14 +47,14 @@
     const canSearch = (o) => o.corpse && !o.searched;
     function drawMark(o, seen) {
       if (marks[o.id]) marks[o.id].remove();
-      const p = px(o), x = p.x + p.w - 13, y = o.y < 0 ? p.y + 24 : Math.max(WALL + 8, p.y - 2);
+      const p = px(o), x = p.x + p.w - 13, y = o.tall ? Math.max(8, p.y - 38) : o.y < 0 ? p.y + 24 : Math.max(WALL + 8, p.y - 2);
       const g = mk("g", { transform: `translate(${x} ${y})` }, svg);
       if (seen && (canPick(o) || canSearch(o))) mk("image", { href: ART + "ico/" + (canPick(o) ? "hand" : "search") + ".webp", x: -8, y: -8, width: 16, height: 16, class: "seenmark act" }, mk("g", { class: "mark" }, g));
       else if (seen) mk("image", { href: ART + "ico/check.webp", x: -7, y: -7, width: 14, height: 14, class: "seenmark" }, g);
       else mk("image", { href: ART + "ico/sparkle.webp", x: -9, y: -9, width: 18, height: 18 }, mk("g", { class: "mark" }, g));
       marks[o.id] = g;
     }
-    objs.filter((o) => o.say || o.dialogue || o.notebook || o.keypad || o.go || o.corpse).forEach((o) => { if (seen0.has(o.id)) o.seen = true; drawMark(o, o.seen); });
+    objs.filter((o) => o.say || o.dialogue || o.notebook || o.keypad || o.go || o.corpse || o.npc).forEach((o) => { if (seen0.has(o.id)) o.seen = true; drawMark(o, o.seen); });
     // stopy cesty, cíl, hráč
     const pathg = mk("g", { id: "pathg" }, svg);
     const me = mk("g", { id: "me" }, svg), hop = mk("g", { class: "hop" }, me), flip = mk("g", {}, hop);
@@ -123,7 +125,7 @@
       const o = e.target.closest && e.target.closest("#me") ? { self: true } : objAt(tx, ty);
       if (o && o.self) { S.walking++; face("front", 0, false); view = "front"; return interact(room.self); }
       if (acts) { closeActs(); return; }
-      if (o && (o.say || o.dialogue || o.notebook || o.keypad || o.go || o.exit || o.corpse)) {
+      if (o && (o.say || o.dialogue || o.notebook || o.keypad || o.go || o.exit || o.corpse || o.npc)) {
         const near = adjacent(o);
         if (near.some((t) => t[0] === pos.x && t[1] === pos.y)) { S.walking++; turnTo(o); return interact(o); }
         const path = bfs(pos, near); if (!path) return;
@@ -169,6 +171,13 @@
       mark(o); a.pick && a.pick(o, items);
     }
     function doSearch(o) { o.searched = true; mark(o); A().search && A().search(o); }
+    function removeObj(id) {
+      const i = objs.findIndex((o) => o.id === id); if (i < 0) return;
+      const o = objs[i]; objs.splice(i, 1);
+      if (sprites[id]) { sprites[id].classList.add("taken"); const sp = sprites[id]; setTimeout(() => sp.remove(), 600); delete sprites[id]; }
+      if (marks[id]) { marks[id].remove(); delete marks[id]; }
+      if (o.block !== false && !o.part && o.y >= 0) for (let a = 0; a < o.w; a++) for (let b = 0; b < o.h; b++) blocked.delete(key(o.x + a, o.y + b));
+    }
     function addObj(o) {
       o = Object.assign({ seen: false }, o); objs.push(o);
       if (o.img) sprites[o.id] = mk("image", { href: ART + o.img, x: o.x * C - 6, y: WALL + o.y * C - 6, width: C + 12, height: C + 12, class: o.corpse ? "corpse" : "pickup" }, scene);
@@ -179,6 +188,8 @@
       if (!A()) return;
       if (o.needs && !S.done.has(o.needs)) { S.busy = true; return A().setPanel({ html: A().esc(o.blockedText || "Ještě ne."), inner: true, hint: "Klepni jinam" }); }
       S.busy = true; mark(o);
+      if (o.npc) return A().talk && A().talk(o);
+      if (o.finale && A().finale) return A().finale(o);
       if (canPick(o) || canSearch(o)) return showActs(o);
       if (o.exit) return A().leave && A().leave(o);
       if (o.go) return A().go && A().go(o);
@@ -280,7 +291,7 @@
         me.style.transition = "none"; place(pos.x, pos.y);
         svg.classList.add("interactive"); idle();
       },
-      addObj, closeActs: () => closeActs(),
+      addObj, removeObj, closeActs: () => closeActs(), mark: (o) => mark(o),
       stop() { closeActs(); S.stopped = true; S.api = null; S.walking++; pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
       done: () => S.done,
       state: S, pos,

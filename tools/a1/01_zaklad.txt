@@ -1,0 +1,152 @@
+# zaklad | Základ: malá slova | Je v počítači od začátku. | start
+a | člen (nějaký) | I have a key. | Mám klíč.
+an | člen před samohláskou | It is an old map. | Je to stará mapa.
+the | člen (ten, ta, to) | The door is open. | Dveře jsou otevřené.
+i | já | I am here. | Jsem tady.
+you | ty, vy | You are not alone. | Nejsi sám.
+he | on | He is a doctor. | Je to lékař.
+she | ona | She is my friend. | Je to moje kamarádka.
+it | ono, to | It is cold. | Je zima.
+we | my | We are safe. | Jsme v bezpečí.
+they | oni | They are hungry. | Mají hlad.
+me | mě, mi | Help me, please. | Pomoz mi, prosím.
+him | ho, mu | I can see him. | Vidím ho.
+her | ji, její | I know her. Her name is Anna. | Znám ji. Jmenuje se Anna.
+us | nás, nám | Follow us. | Pojď za námi.
+them | je, jim | I can see them. | Vidím je.
+my | můj | My hand is cold. | Mám studenou ruku.
+your | tvůj, váš | Is this your bag? | Je to tvoje taška?
+his | jeho | His dog is black. | Jeho pes je černý.
+its | jeho (věci, zvířete) | The dog eats its food. | Pes jí svoje jídlo.
+our | náš | This is our home. | Tohle je náš domov.
+their | jejich | Their house is old. | Jejich dům je starý.
+yourself | (ty) sám, sebe | Look at yourself. | Podívej se na sebe.
+be | být | I want to be strong. | Chci být silný.
+have | mít | I have a map. | Mám mapu.
+do | dělat | What do you do? | Co děláš?
+this | tento, tohle | This is my diary. | Tohle je můj deník.
+that | tamten, to | That is a big dog. | To je velký pes.
+here | tady, sem | Come here. | Pojď sem.
+there | tam | There is a box. | Je tam bedna.
+what | co | What is this? | Co je to?
+who | kdo | Who are you? | Kdo jsi?
+where | kde | Where is the key? | Kde je klíč?
+when | kdy | When does the bus come? | Kdy přijede autobus?
+why | proč | Why are you sad? | Proč jsi smutný?
+how | jak | How are you? | Jak se máš?
+which | který | Which door? | Které dveře?
+and | a | Bread and water. | Chleba a voda.
+but | ale | I am tired, but I go on. | Jsem unavený, ale jdu dál.
+or | nebo | Left or right? | Doleva, nebo doprava?
+because | protože | I eat because I am hungry. | Jím, protože mám hlad.
+so | takže, tak | It is dark, so I take a light. | Je tma, tak beru světlo.
+if | jestli, když | If you are cold, take a coat. | Jestli je ti zima, vezmi si kabát.
+than | než | A dog is bigger than a rat. | Pes je větší než krysa.
+as | jako | He works as a doctor. | Pracuje jako lékař.
+however | však | It is cold. However, the sun is out. | Je zima. Slunce však svítí.
+yes | ano | Yes, I can. | Ano, můžu.
+no | ne, žádný | No, thank you. | Ne, děkuju.
+not | ne (zápor) | I am not afraid. | Nebojím se.
+ok | v pořádku, dobře | I am OK. | Jsem v pořádku.
+hello | ahoj, dobrý den | Hello! Is anyone here? | Haló! Je tu někdo?
+hi | ahoj | Hi, I am Seven. | Ahoj, jsem Sedmička.
+hey | hej | Hey! Stop! | Hej! Stůj!
+bye | ahoj (na rozloučenou) | Bye! See you tomorrow. | Ahoj! Uvidíme se zítra.
+goodbye | na shledanou | Goodbye, my friend. | Sbohem, příteli.
+please | prosím | Water, please. | Vodu, prosím.
+thank | děkovat | Thank you for the food. | Děkuju za jídlo.
+thanks | díky | Thanks for the help! | Díky za pomoc!
+sorry | promiň, je mi líto | Sorry, I do not understand. | Promiň, nerozumím.
+welcome | vítej | Welcome to our town. | Vítej v našem městě.
+oh | ach, jé | Oh no! | Ach ne!
+yeah | jo | Yeah, I know. | Jo, já vím.
+dear | milý | Dear Anna. | Milá Anno.
+well | no; dobře | Well, I do not know. | No, nevím.
+in | v, do | The key is in the box. | Klíč je v bedně.
+on | na | The cup is on the table. | Hrnek je na stole.
+at | u, v (místo, čas) | I am at home. | Jsem doma.
+to | k, do | I go to the town. | Jdu do města.
+from | z, od | I am from the vault. | Jsem z trezoru.
+of | (2. pád), z | A cup of tea. | Hrnek čaje.
+for | pro, na | This is for you. | Tohle je pro tebe.
+with | s | I go with my dog. | Jdu se svým psem.
+without | bez | Tea without sugar. | Čaj bez cukru.
+about | o; asi | A story about a dog. | Příběh o psovi.
+above | nad | A light above the door. | Světlo nad dveřmi.
+below | pod, níž | The vault is below the ground. | Trezor je pod zemí.
+under | pod | The cat is under the bed. | Kočka je pod postelí.
+behind | za | He is behind the car. | Je za autem.
+between | mezi | The cafe is between the shop and the bank. | Kavárna je mezi obchodem a bankou.
+next to | vedle | The cafe is next to the bank. | Kavárna je vedle banky.
+near | blízko | Is it near? | Je to blízko?
+across | přes, naproti | Walk across the road. | Přejdi přes silnici.
+around | kolem | Look around. | Rozhlédni se kolem.
+into | do (dovnitř) | Go into the house. | Jdi do domu.
+through | skrz, přes | I look through the window. | Dívám se oknem.
+over | přes, nad | A bridge over the river. | Most přes řeku.
+up | nahoru | Go up the ladder. | Vylez nahoru po žebříku.
+down | dolů | Sit down, please. | Sedni si, prosím.
+out | ven | Get out! | Ven!
+off | vypnutý, pryč | Turn off the light. | Zhasni světlo.
+by | u; podle | A house by the river. | Dům u řeky.
+until | až do | Wait until night. | Počkej do noci.
+during | během | It is hot during the day. | Přes den je horko.
+away | pryč | Go away! | Jdi pryč!
+back | zpátky; záda | Come back! | Vrať se!
+all | všichni, všechno | All the people are gone. | Všichni lidé jsou pryč.
+both | oba | Both doors are closed. | Oboje dveře jsou zavřené.
+each | každý | Each room has a light. | Každá místnost má světlo.
+every | každý | Every day I learn. | Každý den se učím.
+some | nějaký, trochu | I have some water. | Mám trochu vody.
+any | nějaký (v otázce), žádný | Do you have any food? | Máš nějaké jídlo?
+many | mnoho (počitatelné) | There are many cars. | Je tu mnoho aut.
+much | mnoho (nepočitatelné) | There is not much water. | Vody moc není.
+more | víc | I need more food. | Potřebuju víc jídla.
+most | nejvíc, většina | Most people are gone. | Většina lidí je pryč.
+few | pár, málo | A few people live here. | Žije tu pár lidí.
+lot | spousta (a lot of) | There is a lot of junk. | Je tu spousta harampádí.
+enough | dost | I have enough food. | Mám dost jídla.
+other | jiný, druhý | Try the other door. | Zkus druhé dveře.
+another | další, jiný | Another day, another road. | Další den, další cesta.
+same | stejný | It is the same street. | Je to stejná ulice.
+anyone | někdo (v otázce), kdokoli | Is anyone here? | Je tu někdo?
+anything | něco (v otázce), cokoli | Do you need anything? | Potřebuješ něco?
+someone | někdo | Someone is here. | Někdo tu je.
+somebody | někdo | Somebody, help me! | Pomozte mi někdo!
+something | něco | I see something. | Něco vidím.
+everybody | všichni | Everybody is afraid. | Všichni se bojí.
+everyone | všichni, každý | Everyone needs water. | Každý potřebuje vodu.
+everything | všechno | Everything is broken. | Všechno je rozbité.
+nobody | nikdo | Nobody answers. | Nikdo neodpovídá.
+no one | nikdo | No one is here. | Nikdo tu není.
+nothing | nic | There is nothing here. | Nic tu není.
+very | velmi | It is very cold. | Je velká zima.
+too | taky; příliš | It is too far. | Je to moc daleko.
+also | také | I am also hungry. | Mám taky hlad.
+only | jen | There is only one bed. | Je tu jen jedna postel.
+just | jen; právě | Just a moment. | Jen chvilku.
+even | dokonce | Even the dogs are quiet. | Dokonce i psi jsou zticha.
+still | pořád, ještě | It is still dark. | Pořád je tma.
+again | znovu | Say it again, please. | Řekni to znovu, prosím.
+quite | docela | It is quite far. | Je to docela daleko.
+really | opravdu | Really? | Opravdu?
+maybe | možná | Maybe tomorrow. | Možná zítra.
+probably | asi, pravděpodobně | It is probably a dog. | Je to asi pes.
+else | jiný, ještě (něco) | Something else? | Ještě něco?
+own | vlastní | I have my own room. | Mám vlastní pokoj.
+let | nechat | Let me help you. | Nech mě ti pomoct.
+will | budu (budoucnost) | I will come back. | Vrátím se.
+would | by (podmínka) | I would like water. | Dal bych si vodu.
+could | mohl by | Could you help me? | Mohl bys mi pomoct?
+should | měl by | You should rest. | Měl bys odpočívat.
+must | muset | I must go now. | Teď musím jít.
+can | moct, umět | I can swim. | Umím plavat.
+cannot | nemoct | I cannot open it. | Nemůžu to otevřít.
+have to | muset | I have to find water. | Musím najít vodu.
+kind | druh; laskavý | What kind of dog is it? | Jaký je to druh psa?
+thing | věc | What is that thing? | Co je to za věc?
+way | cesta; způsob | Which way is the town? | Kudy se jde do města?
+part | část | This is part of a map. | Tohle je část mapy.
+piece | kus | A piece of bread. | Kus chleba.
+example | příklad | Give me an example. | Dej mi příklad.
+outside | venku, ven | It is cold outside. | Venku je zima.

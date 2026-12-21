@@ -1,0 +1,37 @@
+# slovesa2 | Slovesa: co se děje | V pokladně na nádraží, kterou hlídají nájezdníci. | screen:out12
+add | přidat | Add some salt. | Přidej trochu soli.
+agree | souhlasit | I agree with you. | Souhlasím s tebou.
+become | stát se | He wants to become a doctor. | Chce se stát lékařem.
+believe | věřit | I believe you. | Věřím ti.
+change | změnit | Things change. | Věci se mění.
+check | zkontrolovat | Check the gun. | Zkontroluj zbraň.
+choose | vybrat si | Choose a door. | Vyber si dveře.
+create | vytvořit | We create a new town. | Vytváříme nové město.
+cut | řezat, stříhat | Cut the rope. | Přeřízni lano.
+decide | rozhodnout se | You decide. | Rozhodni se.
+discuss | probírat, diskutovat | We discuss the plan. | Probíráme plán.
+follow | následovat | Follow me. | Pojď za mnou.
+guess | hádat | Guess my name. | Hádej, jak se jmenuju.
+happen | stát se (událost) | What happened? | Co se stalo?
+imagine | představit si | Imagine a green world. | Představ si zelený svět.
+improve | zlepšit | I want to improve my English. | Chci se zlepšit v angličtině.
+include | zahrnovat | The price includes food. | Cena zahrnuje jídlo.
+prefer | mít raději | I prefer tea. | Mám raději čaj.
+return | vrátit se | I will return. | Vrátím se.
+send | poslat | Send a message. | Pošli zprávu.
+happen | stát se | It happens. | To se stává.
+idea | nápad | Good idea! | Dobrý nápad!
+problem | problém | No problem. | Žádný problém.
+reason | důvod | Give me a reason. | Dej mi důvod.
+result | výsledek | The result is good. | Výsledek je dobrý.
+success | úspěch | It is a success! | Je to úspěch!
+situation | situace | A bad situation. | Špatná situace.
+action | akce, čin | Time for action. | Čas jednat.
+activity | činnost | A fun activity. | Zábavná činnost.
+change | změna | A big change. | Velká změna.
+rule | pravidlo | Our rules. | Naše pravidla.
+point | bod; ukázat | Point at the map. | Ukaž na mapu.
+fact | fakt | It is a fact. | Je to fakt.
+opinion | názor | In my opinion, it is good. | Podle mě je to dobré.
+advice | rada | Thanks for the advice. | Díky za radu.
+interest | zájem | Thank you for your interest. | Děkuju za zájem.

@@ -1,0 +1,29 @@
+# obleceni | Oblečení a barvy | Obchodnice Mira na náměstí má na prodej disketu. | npc:mira
+clothes | oblečení | I need warm clothes. | Potřebuju teplé oblečení.
+coat | kabát | A long coat. | Dlouhý kabát.
+jacket | bunda | A black jacket. | Černá bunda.
+sweater | svetr | A warm sweater. | Teplý svetr.
+shirt | košile | A white shirt. | Bílá košile.
+t-shirt | tričko | A red T-shirt. | Červené tričko.
+dress | šaty; obléct se | A blue dress. | Modré šaty.
+skirt | sukně | A short skirt. | Krátká sukně.
+pants | kalhoty | My pants are dirty. | Mám špinavé kalhoty.
+jeans | džíny | Old jeans. | Staré džíny.
+shoe | bota | Where is my shoe? | Kde je moje bota?
+boot | vysoká bota | Strong boots. | Pevné boty.
+hat | klobouk, čepice | A hat for the sun. | Klobouk proti slunci.
+wear | mít na sobě, nosit | I wear a coat. | Nosím kabát.
+style | styl | I like her style. | Líbí se mi její styl.
+color | barva | What color is it? | Jakou to má barvu?
+red | červený | A red light. | Červené světlo.
+blue | modrý | The sky is blue. | Obloha je modrá.
+green | zelený | Green grass. | Zelená tráva.
+yellow | žlutý | A yellow bus. | Žlutý autobus.
+orange | oranžový; pomeranč | An orange sky. | Oranžová obloha.
+pink | růžový | A pink bag. | Růžová taška.
+purple | fialový | A purple flower. | Fialová květina.
+brown | hnědý | A brown dog. | Hnědý pes.
+black | černý | A black bird. | Černý pták.
+white | bílý | White snow. | Bílý sníh.
+gray | šedý | A gray city. | Šedé město.
+blond | blond, světlý | She has blond hair. | Má světlé vlasy.

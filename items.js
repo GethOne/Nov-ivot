@@ -20,8 +20,16 @@ window.ITEMS = {
   meat: { en: "meat", cz: "maso", kind: "food", icon: "art/out/meat.png" },
   pot: { en: "pot", cz: "hrnec", kind: "spec", icon: "art/out/pot.png" },
   key: { en: "key", cz: "klíč", kind: "spec", icon: "art/out/key.png", note: "Na cedulce je napsáno TOWER. Klíč od věže s červeným světlem?" },
-  collar: { en: "collar", cz: "obojek", kind: "spec", icon: "art/out/collar.png", note: "Na známce je napsáno MAX. Ten pes někomu patřil." }
+  collar: { en: "collar", cz: "obojek", kind: "spec", icon: "art/out/collar.png", note: "Na známce je napsáno MAX. Ten pes někomu patřil." },
+  water: { en: "water", cz: "voda", kind: "food", icon: "art/out/water.png" },
+  bottle: { en: "bottle", cz: "láhev", kind: "spec", icon: "art/out/bottle.png", note: "Prázdná láhev. V dílně z ní s olejem udělám zápalnou láhev." },
+  firebomb: { en: "fire bottle", cz: "zápalná láhev", kind: "spec", icon: "art/out/firebomb.png", note: "Zbraň na hod: v boji zasáhne cíl i čtverce kolem něj." },
+  cat: { en: "cat", cz: "kočka", kind: "spec", icon: "art/out/cat.png", note: "Mia. Malá černá kočka paní Rose." }
 };
 // co padne z nepřátel (po boji: Prohledat)
 // (nepřítel může mít kořist i přímo v zadání obrazovky: foes: [{ type, x, y, loot: [...] }])
-window.LOOT = { dog: [["meat"], ["collar"]], rat: [["scrap"]], boss: [["key", "metal", "metal", "screws", "battery"]] };
+window.LOOT = { dog: [["meat"], ["collar"]], rat: [["scrap"]], boss: [["key", "metal", "metal", "screws", "battery"]],
+  boar: [["meat"], ["meat", "$2"]], raider: [["$5", "screws"], ["$4", "bottle"], ["$6"]], thug: [["$3", "pipe"], ["$4"], ["$2", "rope"]],
+  drone: [["battery"], ["wire", "glass"], ["wire"]], captain: [["$30", "weapon:rifle"]], guard: [["battery", "metal", "metal", "wire"]] };
+// výroba v dílně: z čeho se co vyrobí (předměty musí být přeložené)
+window.CRAFT = [{ id: "firebomb", from: { bottle: 1, oil: 1 }, dilna: 1, learn: [["fire bottle", "zápalná láhev"]] }];

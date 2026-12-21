@@ -1,0 +1,68 @@
+# mesto | Město a cestování | Na náměstí visí informační tabule s disketou. | screen:out6
+city | město (velké) | A dead city. | Mrtvé město.
+town | město | A small town. | Malé město.
+capital | hlavní město | Prague is the capital. | Praha je hlavní město.
+country | země, venkov | A big country. | Velká země.
+world | svět | The world is quiet. | Svět je tichý.
+street | ulice | An empty street. | Prázdná ulice.
+road | silnice | The road goes east. | Silnice vede na východ.
+building | budova | A tall building. | Vysoká budova.
+shop | obchod | The shop is closed. | Obchod je zavřený.
+store | obchod | A store with food. | Obchod s jídlem.
+market | trh | The market is open. | Trh je otevřený.
+mall | nákupní centrum | A big mall. | Velké nákupní centrum.
+bank | banka | The bank is empty. | Banka je prázdná.
+cafe | kavárna | A small cafe. | Malá kavárna.
+restaurant | restaurace | An old restaurant. | Stará restaurace.
+bar | bar | A dark bar. | Tmavý bar.
+hotel | hotel | The hotel has no windows. | Hotel nemá okna.
+office | kancelář | The office is on the first floor. | Kancelář je v prvním patře.
+library | knihovna | The library has many books. | Knihovna má mnoho knih.
+museum | muzeum | A museum of history. | Muzeum historie.
+theater | divadlo | The theater is closed. | Divadlo je zavřené.
+park | park | Trees in the park. | Stromy v parku.
+center | centrum, střed | The town center. | Centrum města.
+area | oblast | A dangerous area. | Nebezpečná oblast.
+place | místo | A safe place. | Bezpečné místo.
+neighborhood | čtvrť, okolí | A quiet neighborhood. | Klidná čtvrť.
+local | místní | A local man. | Místní muž.
+address | adresa | What is your address? | Jaká je tvoje adresa?
+police | policie | Call the police! | Zavolej policii!
+policeman | policista | An old policeman. | Starý policista.
+car | auto | A red car. | Červené auto.
+bus | autobus | The last bus. | Poslední autobus.
+taxi | taxi | A yellow taxi. | Žluté taxi.
+truck | náklaďák | A big truck. | Velký náklaďák.
+bicycle | jízdní kolo | An old bicycle. | Staré kolo.
+bike | kolo | I ride a bike. | Jezdím na kole.
+train | vlak | The train is late. | Vlak má zpoždění.
+plane | letadlo | A plane in the sky. | Letadlo na obloze.
+boat | loď, člun | A boat on the river. | Člun na řece.
+airport | letiště | The airport is far. | Letiště je daleko.
+station | nádraží, stanice | The train station. | Vlakové nádraží.
+ticket | lístek | One ticket, please. | Jeden lístek, prosím.
+passport | pas | Show me your passport. | Ukaž mi pas.
+flight | let | The flight is at six. | Let je v šest.
+trip | výlet, cesta | A long trip. | Dlouhá cesta.
+travel | cestovat | I travel north. | Cestuju na sever.
+tourist | turista | A tourist with a camera. | Turista s fotoaparátem.
+visitor | návštěvník | A visitor at the door. | Návštěva u dveří.
+visit | navštívit | Visit me tomorrow. | Navštiv mě zítra.
+traffic | doprava, provoz | No traffic today. | Dnes žádný provoz.
+driver | řidič | The driver is gone. | Řidič je pryč.
+drive | řídit | I can drive a car. | Umím řídit auto.
+ride | jet (na kole, koni) | Ride a horse. | Jet na koni.
+arrive | přijet, dorazit | The train arrives at nine. | Vlak přijede v devět.
+left | levý, vlevo | Turn left. | Zahni doleva.
+right | pravý, vpravo; správný | Turn right. | Zahni doprava.
+north | sever | We go north. | Jdeme na sever.
+south | jih | The farm is south. | Farma je na jihu.
+east | východ | The sun is in the east. | Slunce je na východě.
+west | západ | Go west. | Jdi na západ.
+far | daleko | Is it far? | Je to daleko?
+front | přední část, vpředu | In front of the bank. | Před bankou.
+opposite | naproti; opak | The cafe is opposite the bank. | Kavárna je naproti bance.
+map | mapa | A map of the town. | Mapa města.
+line | čára, linka | Stand in a line. | Postav se do řady.
+sign | cedule | A road sign. | Silniční cedule.
+shopping | nakupování | I go shopping. | Jdu nakupovat.

@@ -224,7 +224,7 @@ shape(rect(x+250, y+140, 70, 44), INK, 3); line([(x+256, y+164), (x+272, y+164),
 x, y, w, h = interior('archiv', P['brown'], P['brown2'])
 blocks(x, y, w, h-40, P['brown'], (0.36, 0.25, 0.17), a=.3)
 lamp(x+290, y, P['yellow'], 150)
-for sxx in (x+20, x+130):
+for sxx in (x+20,):
     shape(rect(sxx, y+20, 100, h-60), P['brown2'], 3.4)
     for sy in range(y+70, y+h-40, 50):
         line([(sxx, sy), (sxx+100, sy)], 3)
@@ -236,9 +236,17 @@ for sxx in (x+20, x+130):
                 shape(rect(xx, sy-40, 10, 40), rnd.choice((P['red'], P['blue'], P['olive'], P['yellow'])), 1.8); xx += 12
 cast(rect(x+250, y+h-100, 130, 60))
 shape(rect(x+250, y+h-100, 130, 14), P['brown2'], 3.2); shape(rect(x+258, y+h-86, 8, 46), P['brown2'], 2.2); shape(rect(x+364, y+h-86, 8, 46), P['brown2'], 2.2)
-shape(rect(x+280, y+h-130, 50, 30), P['steelD'], 3, tn=.3)
-for (rx_, ry_) in ((x+290, y+h-146), (x+322, y+h-146)): shape(ell(rx_, ry_, 14, 14, 16), P['steel'], 2.4); shape(ell(rx_, ry_, 4, 4, 8), INK, 1)
-glow(x+340, y+h-116, 40, P['white'], 5, .1)
+# počítač: skříň s cívkami a monitor s klávesnicí na stole
+shape(rect(x+136, y+30, 100, h-70), (0.50, 0.52, 0.56), 3.6, sh=dict(depth=.5, sp=5))
+for cy_ in (y+80, y+150):
+    shape(ell(x+186, cy_, 30, 30, 20), P['steel'], 3); shape(ell(x+186, cy_, 8, 8, 10), INK, 1.6)
+    for a_ in (0, 2.1, 4.2): line([(x+186, cy_), (x+186 + 26*math.cos(a_), cy_ + 26*math.sin(a_))], 1.8)
+for k in range(4): shape(ell(x+156 + k*20, y+200, 5, 5, 8), (P['red'], P['yellow'], P['green'], P['red'])[k], 1.4)
+shape(rrect(x+262, y+h-196, 104, 80, 10), P['cream'], 3.4, tn=.25); shape(rect(x+272, y+h-186, 84, 56), (0.12, 0.20, 0.16), 2.6)
+glow(x+314, y+h-158, 60, P['yellow'], 5, .07)
+for k in range(3): line([(x+280, y+h-174 + k*12), (x+280 + (56, 40, 24)[k], y+h-174 + k*12)], 2.4, col=P['yellow'])
+shape([(x+300, y+h-116), (x+328, y+h-116), (x+334, y+h-104), (x+294, y+h-104)], P['steelD'], 2.4)
+shape(rrect(x+262, y+h-110, 100, 12, 4), P['cream'], 2.6)
 for k in range(3): shape(ell(x+290, y+h-48 - k*8, 26, 6, 16), P['steelD'], 2.2)
 
 # hrany místností a dveře mezi nimi

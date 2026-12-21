@@ -1,0 +1,63 @@
+# slovesa | Slovesa: každý den | Je v počítači od začátku. | start
+go | jít | I go home. | Jdu domů.
+come | přijít | Come with me. | Pojď se mnou.
+see | vidět | I see a light. | Vidím světlo.
+look | dívat se | Look at the map. | Podívej se na mapu.
+eat | jíst | I eat bread. | Jím chleba.
+drink | pít | I drink water. | Piju vodu.
+sleep | spát | I sleep in the vault. | Spím v trezoru.
+walk | jít pěšky | I walk to the town. | Jdu pěšky do města.
+run | běžet | Run! A dog! | Utíkej! Pes!
+sit | sedět, sednout si | Sit here. | Sedni si sem.
+stand | stát | Stand up. | Vstaň.
+open | otevřít | Open the door. | Otevři dveře.
+close | zavřít | Close the window. | Zavři okno.
+take | vzít | Take the key. | Vezmi si klíč.
+give | dát | Give me the bag. | Dej mi tašku.
+get | dostat, získat | I get water from the river. | Beru vodu z řeky.
+make | udělat, vyrobit | I make a fire. | Dělám oheň.
+put | dát, položit | Put it on the table. | Polož to na stůl.
+help | pomoct | Can you help me? | Můžeš mi pomoct?
+want | chtít | I want to go home. | Chci jít domů.
+need | potřebovat | I need water. | Potřebuju vodu.
+like | mít rád | I like coffee. | Mám rád kávu.
+love | milovat | I love my family. | Miluju svou rodinu.
+know | vědět, znát | I do not know. | Nevím.
+think | myslet | I think it is a dog. | Myslím, že je to pes.
+say | říct | Say your name. | Řekni své jméno.
+tell | říct (někomu), vyprávět | Tell me a story. | Vyprávěj mi příběh.
+speak | mluvit (jazykem) | Do you speak English? | Mluvíš anglicky?
+talk | mluvit, povídat si | Let us talk. | Pojďme si promluvit.
+listen | poslouchat | Listen to me. | Poslouchej mě.
+hear | slyšet | I hear a dog. | Slyším psa.
+find | najít | I find a key. | Najdu klíč.
+lose | ztratit; prohrát | Do not lose the key. | Neztrať klíč.
+live | žít, bydlet | I live in a vault. | Bydlím v trezoru.
+work | pracovat; fungovat | The radio does not work. | Rádio nefunguje.
+stop | zastavit | Stop! | Stůj!
+start | začít | Start the engine. | Nastartuj motor.
+wait | čekat | Wait for me. | Počkej na mě.
+call | volat | Call the doctor. | Zavolej lékaře.
+ask | zeptat se | Ask her. | Zeptej se jí.
+answer | odpovědět; odpověď | Answer me! | Odpověz mi!
+try | zkusit | Try again. | Zkus to znovu.
+use | použít | Use the key. | Použij klíč.
+wash | mýt | I wash my hands. | Myju si ruce.
+cook | vařit | I cook rice. | Vařím rýži.
+clean | čistit; čistý | Clean the gun. | Vyčisti zbraň.
+feel | cítit (se) | I feel tired. | Cítím se unavený.
+remember | pamatovat si | I remember the year two thousand. | Pamatuju si rok dva tisíce.
+forget | zapomenout | Do not forget me. | Nezapomeň na mě.
+understand | rozumět | I do not understand. | Nerozumím.
+keep | nechat si, držet | Keep the change. | Drobné si nech.
+leave | odejít; nechat | Leave me alone. | Nech mě být.
+bring | přinést | Bring me water. | Přines mi vodu.
+carry | nést | I carry a heavy bag. | Nesu těžkou tašku.
+turn | otočit; odbočit | Turn left. | Zahni doleva.
+move | pohnout se; stěhovat | Do not move! | Ani hnout!
+show | ukázat | Show me the map. | Ukaž mi mapu.
+wake | probudit (se) | Wake up! | Probuď se!
+die | zemřít | The plant will die without water. | Bez vody rostlina uschne.
+mean | znamenat | What does it mean? | Co to znamená?
+hope | doufat; naděje | I hope you are OK. | Doufám, že jsi v pořádku.
+lie | lhát; ležet; lež | Do not lie to me. | Nelži mi.

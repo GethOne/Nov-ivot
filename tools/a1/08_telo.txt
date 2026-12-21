@@ -1,0 +1,39 @@
+# telo | Tělo, zdraví a pocity | Doktorka Lena v nemocnici má disketu. | npc:lena
+body | tělo | My body is tired. | Moje tělo je unavené.
+head | hlava | My head hurts. | Bolí mě hlava.
+face | obličej | A friendly face. | Přátelský obličej.
+eye | oko | Close your eyes. | Zavři oči.
+ear | ucho | My ear is cold. | Je mi zima na ucho.
+nose | nos | A red nose. | Červený nos.
+mouth | ústa | Open your mouth. | Otevři ústa.
+tooth | zub | My tooth hurts. | Bolí mě zub.
+hair | vlasy | Long hair. | Dlouhé vlasy.
+arm | paže | My arm has a scar. | Mám jizvu na paži.
+hand | ruka | Give me your hand. | Podej mi ruku.
+leg | noha | My leg hurts. | Bolí mě noha.
+foot | chodidlo, noha | My foot is wet. | Mám mokrou nohu.
+health | zdraví | Health is important. | Zdraví je důležité.
+healthy | zdravý | You are healthy. | Jsi zdravý.
+sick | nemocný | I feel sick. | Je mi špatně.
+doctor | lékař | Where is the doctor? | Kde je lékař?
+nurse | zdravotní sestra | The nurse is kind. | Sestra je laskavá.
+hospital | nemocnice | An old hospital. | Stará nemocnice.
+exercise | cvičení; cvičit | Exercise every day. | Cvič každý den.
+relax | odpočinout si | Relax. You are safe. | Uvolni se. Jsi v bezpečí.
+feeling | pocit | A strange feeling. | Zvláštní pocit.
+happy | šťastný | I am happy today. | Dnes jsem šťastný.
+sad | smutný | Why are you sad? | Proč jsi smutný?
+angry | naštvaný | He is angry. | Je naštvaný.
+afraid | vystrašený | Do not be afraid. | Neboj se.
+tired | unavený | I am very tired. | Jsem moc unavený.
+bored | znuděný | The boy is bored. | Kluk se nudí.
+excited | nadšený | The children are excited. | Děti jsou nadšené.
+interested | zaujatý (mít zájem) | I am interested in history. | Zajímám se o historii.
+fine | v pořádku | I am fine, thanks. | Mám se dobře, díky.
+hate | nenávidět | I hate rats. | Nesnáším krysy.
+laugh | smát se | She laughs. | Směje se.
+cold | studený; zima | I am cold. | Je mi zima.
+hot | horký | It is hot. | Je horko.
+warm | teplý | A warm bed. | Teplá postel.
+strong | silný | You are strong. | Jsi silný.
+fat | tlustý | A fat cat. | Tlustá kočka.

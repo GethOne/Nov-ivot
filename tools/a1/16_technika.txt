@@ -1,0 +1,42 @@
+# technika | Komunikace a technika | V řídicí kabině u generátoru na věži. | screen:out13
+computer | počítač | An old computer. | Starý počítač.
+phone | telefon | The phone does not work. | Telefon nefunguje.
+telephone | telefon | An old telephone. | Starý telefon.
+radio | rádio | The radio is on. | Rádio hraje.
+television | televize | A broken television. | Rozbitá televize.
+tv | televize | Turn on the TV. | Zapni televizi.
+video | video | A video message. | Video zpráva.
+cd | CD | An old CD. | Staré CD.
+dvd | DVD | A DVD player. | DVD přehrávač.
+internet | internet | No internet. | Žádný internet.
+online | online, na internetu | Are you online? | Jsi online?
+email | e-mail | Send me an email. | Pošli mi e-mail.
+website | webová stránka | A website about the town. | Web o městě.
+blog | blog | Her blog is old. | Její blog je starý.
+message | zpráva | A message from Anna. | Zpráva od Anny.
+text | text; esemeska | Read the text. | Přečti si text.
+letter | dopis | A letter from my mother. | Dopis od mámy.
+post | pošta; příspěvek | Send it by post. | Pošli to poštou.
+news | zprávy, novinky | Good news! | Dobré zprávy!
+information | informace | I need information. | Potřebuju informace.
+note | poznámka | A note on the door. | Vzkaz na dveřích.
+list | seznam | A list of names. | Seznam jmen.
+chart | graf, tabulka | Look at the chart. | Podívej se na graf.
+program | program | A computer program. | Počítačový program.
+product | výrobek | A new product. | Nový výrobek.
+model | model | An old model. | Starý model.
+design | návrh; navrhnout | A new design. | Nový návrh.
+type | psát (na klávesnici); typ | Type your name. | Napiš své jméno.
+title | název | The title of the book. | Název knihy.
+topic | téma | What is the topic? | Jaké je téma?
+article | článek | An article in the newspaper. | Článek v novinách.
+report | zpráva, hlášení | Write a report. | Napiš hlášení.
+section | oddíl | Section five. | Oddíl pět.
+statement | prohlášení | A short statement. | Krátké prohlášení.
+dialogue | dialog | A dialogue between two people. | Rozhovor dvou lidí.
+conversation | rozhovor | A long conversation. | Dlouhý rozhovor.
+phrase | fráze | A useful phrase. | Užitečná fráze.
+meaning | význam | What is the meaning? | Jaký je význam?
+culture | kultura | A different culture. | Jiná kultura.
+sound | zvuk | A strange sound. | Zvláštní zvuk.
+call | hovor; volat | A phone call. | Telefonát.

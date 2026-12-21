@@ -1,0 +1,37 @@
+# priroda | Příroda, zvířata a počasí | Farmář dá disketu tomu, komu věří. | npc:farmer
+animal | zvíře | A wild animal. | Divoké zvíře.
+dog | pes | A wild dog. | Divoký pes.
+cat | kočka | A black cat. | Černá kočka.
+bird | pták | A bird in the sky. | Pták na obloze.
+fish | ryba | A fish in the river. | Ryba v řece.
+horse | kůň | A white horse. | Bílý kůň.
+cow | kráva | The cow gives milk. | Kráva dává mléko.
+pig | prase | A big pig. | Velké prase.
+sheep | ovce | Ten sheep. | Deset ovcí.
+chicken | slepice, kuře | The chicken has an egg. | Slepice má vejce.
+mouse | myš | A small mouse. | Malá myš.
+snake | had | A snake in the grass. | Had v trávě.
+lion | lev | A lion in the old zoo. | Lev ve staré zoo.
+elephant | slon | An elephant is big. | Slon je velký.
+farm | farma | A farm in the south. | Farma na jihu.
+tree | strom | A dead tree. | Mrtvý strom.
+flower | květina | A small flower. | Malá kytka.
+plant | rostlina | Water the plant. | Zalij rostlinu.
+grow | růst; pěstovat | We grow potatoes. | Pěstujeme brambory.
+garden | zahrada | A garden with vegetables. | Zahrada se zeleninou.
+river | řeka | The river is clean. | Řeka je čistá.
+ocean | oceán | The ocean is far. | Oceán je daleko.
+island | ostrov | A small island. | Malý ostrov.
+mountain | hora | A high mountain. | Vysoká hora.
+land | země, půda | Good land. | Dobrá půda.
+air | vzduch | Fresh air. | Čerstvý vzduch.
+sun | slunce | The sun is hot. | Slunce pálí.
+star | hvězda | Look at the stars. | Podívej se na hvězdy.
+space | vesmír; místo | Stars in space. | Hvězdy ve vesmíru.
+weather | počasí | Bad weather. | Špatné počasí.
+rain | déšť; pršet | It rains. | Prší.
+snow | sníh; sněžit | It snows in winter. | V zimě sněží.
+natural | přírodní | Natural water. | Přírodní voda.
+climb | lézt, šplhat | Climb the tree. | Vylez na strom.
+fly | létat | Birds fly. | Ptáci létají.
+fall | podzim | Leaves in the fall. | Listí na podzim.

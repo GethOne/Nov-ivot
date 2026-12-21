@@ -1,0 +1,48 @@
+# domov | Domov a věci | V paneláku na polici leží disketa. | screen:out8
+house | dům | An old house. | Starý dům.
+apartment | byt | Her apartment is small. | Její byt je malý.
+room | pokoj, místnost | This is my room. | Tohle je můj pokoj.
+kitchen | kuchyně | The kitchen is clean. | Kuchyně je čistá.
+bedroom | ložnice | The bedroom is dark. | Ložnice je tmavá.
+bathroom | koupelna | Where is the bathroom? | Kde je koupelna?
+toilet | záchod | The toilet is broken. | Záchod je rozbitý.
+bath | vana, koupel | A hot bath. | Horká koupel.
+shower | sprcha | I need a shower. | Potřebuju sprchu.
+door | dveře | Close the door. | Zavři dveře.
+window | okno | The window is broken. | Okno je rozbité.
+wall | zeď | A photo on the wall. | Fotka na zdi.
+floor | podlaha; patro | The floor is cold. | Podlaha je studená.
+upstairs | nahoře, nahoru | My bedroom is upstairs. | Ložnice je nahoře.
+downstairs | dole, dolů | The kitchen is downstairs. | Kuchyně je dole.
+garden | zahrada | A small garden. | Malá zahrádka.
+yard | dvůr | The dog is in the yard. | Pes je na dvoře.
+table | stůl | Sit at the table. | Sedni si ke stolu.
+chair | židle | A chair. | Židle.
+bed | postel | My bed. | Moje postel.
+desk | psací stůl | A desk with a lamp. | Stůl s lampou.
+clock | hodiny | The clock is slow. | Hodiny jdou pozadu.
+key | klíč | Where is the key? | Kde je klíč?
+box | krabice, bedna | An empty box. | Prázdná bedna.
+bag | taška | My bag is heavy. | Taška je těžká.
+bottle | láhev | A bottle of water. | Láhev vody.
+cup | hrnek | A cup of tea. | Hrnek čaje.
+glass | sklenice; sklo | A glass of water. | Sklenice vody.
+dish | mísa, jídlo | Wash the dishes. | Umyj nádobí.
+picture | obrázek | A picture on the wall. | Obrázek na zdi.
+photo | fotka | An old photo. | Stará fotka.
+photograph | fotografie | A photograph of my son. | Fotografie mého syna.
+umbrella | deštník | Take an umbrella. | Vezmi si deštník.
+paper | papír | A piece of paper. | Kus papíru.
+light | světlo; lehký | Turn on the light. | Rozsviť světlo.
+fire | oheň | Sit by the fire. | Sedni si k ohni.
+machine | stroj | An old machine. | Starý stroj.
+object | předmět | What is this object? | Co je to za předmět?
+own | vlastní | My own house. | Můj vlastní dům.
+wash | mýt | Wash the cup. | Umyj hrnek.
+fill | naplnit | Fill the bottle. | Naplň láhev.
+break | rozbít | Do not break the glass. | Nerozbij sklenici.
+build | stavět | We build a new house. | Stavíme nový dům.
+paint | malovat; barva | We paint the wall. | Malujeme zeď.
+fall | spadnout; podzim | Do not fall! | Nespadni!
+keep | nechat si | Keep it. | Nech si to.
+card | karta, přání | A birthday card. | Přání k narozeninám.

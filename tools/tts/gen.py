@@ -8,18 +8,19 @@ os.makedirs(AUD, exist_ok=True)
 texts = json.load(open(os.path.join(HERE, 'texts.json')))
 H = lambda k: hashlib.md5(k.encode()).hexdigest()[:10]
 VOICE = os.environ.get('VOICE', 'af_heart')
+NP = 10
 if sys.argv[1:2] == ['index']:
     # balíčky: všechny nahrávky slepené do 4 souborů (méně souborů na webu); manifest: klíč -> [balíček, posun, délka]
     have = sorted(k for k in texts if os.path.exists(os.path.join(AUD, H(k) + '.mp3')))
-    packs = [bytearray() for _ in range(4)]; man = {}
+    packs = [bytearray() for _ in range(NP)]; man = {}
     for k in have:
-        h = H(k); i = int(h[0], 16) % 4; b = open(os.path.join(AUD, h + '.mp3'), 'rb').read()
+        h = H(k); i = int(h[:2], 16) % NP; b = open(os.path.join(AUD, h + '.mp3'), 'rb').read()
         man[k] = [i, len(packs[i]), len(b)]; packs[i] += b
     ver = hashlib.md5(b''.join(bytes(p) for p in packs)).hexdigest()[:8]
     os.makedirs(os.path.join(ROOT, 'audiopack'), exist_ok=True)
     for i, p in enumerate(packs): open(os.path.join(ROOT, 'audiopack', 'p%d.mp3' % i), 'wb').write(p)
     js = ('// Nahrané výslovnosti (Kokoro, %s), slepené do balíčků audiopack/p0-3.mp3 (slepené mp3). Klíč: malá písmena bez interpunkce.\n'
-          'window.AUDIO_PACKS = %s;\nwindow.AUDIO = %s;\n') % (VOICE, json.dumps(['audiopack/p%d.mp3?v=%s' % (i, ver) for i in range(4)]), json.dumps(man, separators=(',', ':')))
+          'window.AUDIO_PACKS = %s;\nwindow.AUDIO = %s;\n') % (VOICE, json.dumps(['audiopack/p%d.mp3?v=%s' % (i, ver) for i in range(NP)]), json.dumps(man, separators=(',', ':')))
     open(os.path.join(ROOT, 'audiopack', 'index.js'), 'w').write(js)
     print(len(have), 'z', len(texts), [len(p) for p in packs]); sys.exit()
 shard, n = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)

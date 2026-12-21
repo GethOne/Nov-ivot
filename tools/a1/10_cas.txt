@@ -1,0 +1,70 @@
+# cas | Čas a kalendář | Robot ve škole ti dá disketu, když s ním vydržíš mluvit. | npc:robot
+time | čas | What time is it? | Kolik je hodin?
+o'clock | hodin (celá hodina) | It is seven o'clock. | Je sedm hodin.
+hour | hodina | One hour. | Jedna hodina.
+minute | minuta | Wait a minute. | Počkej minutku.
+moment | okamžik, chvíle | One moment, please. | Moment, prosím.
+day | den | A long day. | Dlouhý den.
+night | noc | It is night. | Je noc.
+morning | ráno | Good morning! | Dobré ráno!
+afternoon | odpoledne | In the afternoon. | Odpoledne.
+evening | večer | Good evening. | Dobrý večer.
+midnight | půlnoc | At midnight. | O půlnoci.
+today | dnes | Today is Monday. | Dnes je pondělí.
+tomorrow | zítra | See you tomorrow. | Uvidíme se zítra.
+yesterday | včera | Yesterday it was cold. | Včera byla zima.
+tonight | dnes večer | Tonight we sleep here. | Dnes v noci spíme tady.
+week | týden | One week. | Jeden týden.
+weekend | víkend | On the weekend. | O víkendu.
+month | měsíc | Next month. | Příští měsíc.
+year | rok | It is the year two thousand fifty one. | Je rok dva tisíce padesát jedna.
+date | datum | What is the date today? | Jaké je dnes datum?
+birthday | narozeniny | Happy birthday! | Všechno nejlepší k narozeninám!
+monday | pondělí | On Monday. | V pondělí.
+tuesday | úterý | On Tuesday. | V úterý.
+wednesday | středa | On Wednesday. | Ve středu.
+thursday | čtvrtek | On Thursday. | Ve čtvrtek.
+friday | pátek | On Friday. | V pátek.
+saturday | sobota | On Saturday. | V sobotu.
+sunday | neděle | On Sunday. | V neděli.
+january | leden | In January. | V lednu.
+february | únor | In February. | V únoru.
+march | březen | In March. | V březnu.
+april | duben | In April. | V dubnu.
+may | květen; smět | In May. | V květnu.
+june | červen | In June. | V červnu.
+july | červenec | In July. | V červenci.
+august | srpen | In August. | V srpnu.
+september | září | In September. | V září.
+october | říjen | In October. | V říjnu.
+november | listopad | In November. | V listopadu.
+december | prosinec | In December. | V prosinci.
+spring | jaro; pružina | In spring. | Na jaře.
+summer | léto | Hot summer. | Horké léto.
+winter | zima (roční období) | Cold winter. | Studená zima.
+period | období | A long period. | Dlouhé období.
+early | brzy, časný | Get up early. | Vstaň brzy.
+late | pozdě | It is late. | Je pozdě.
+later | později | See you later. | Uvidíme se později.
+soon | brzy (za chvíli) | Help comes soon. | Pomoc přijde brzy.
+now | teď | Come now. | Pojď teď.
+then | pak, tehdy | And then? | A pak?
+ago | před (časem) | Ten years ago. | Před deseti lety.
+before | předtím, před | Before the war. | Před válkou.
+after | potom, po | After dinner. | Po večeři.
+next | příští, další | Next week. | Příští týden.
+last | poslední; minulý | The last bus. | Poslední autobus.
+past | minulost; minulý | The past is gone. | Minulost je pryč.
+future | budoucnost | The future is ours. | Budoucnost je naše.
+always | vždy | I always remember. | Vždycky si vzpomenu.
+usually | obvykle | I usually eat at six. | Obvykle jím v šest.
+often | často | It often rains. | Často prší.
+sometimes | někdy | Sometimes I am sad. | Někdy jsem smutný.
+never | nikdy | Never give up. | Nikdy to nevzdávej.
+ever | někdy (vůbec) | Do you ever sleep? | Spíš vůbec někdy?
+routine | denní režim | My morning routine. | Můj ranní režim.
+begin | začít | The lesson begins at nine. | Lekce začíná v devět.
+beginning | začátek | The beginning of the story. | Začátek příběhu.
+end | konec | The end of the road. | Konec cesty.
+finish | dokončit | Finish your food. | Dojez jídlo.
+stay | zůstat | Stay here tonight. | Zůstaň tu dnes v noci.

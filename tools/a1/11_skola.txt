@@ -1,0 +1,67 @@
+# skola | Škola a práce | Ve škole v učitelském stole. | screen:out9
+school | škola | An empty school. | Prázdná škola.
+class | třída (lidé); hodina | The class starts at eight. | Hodina začíná v osm.
+classroom | učebna | A dark classroom. | Tmavá učebna.
+student | student | A good student. | Dobrý student.
+teacher | učitel | My teacher is kind. | Můj učitel je laskavý.
+lesson | lekce | Lesson one. | Lekce jedna.
+homework | domácí úkol | Do your homework. | Udělej si úkol.
+exam | zkouška | A hard exam. | Těžká zkouška.
+test | test | A short test. | Krátký test.
+book | kniha | An old book. | Stará kniha.
+dictionary | slovník | A small dictionary. | Malý slovník.
+pen | pero | Give me a pen. | Dej mi pero.
+pencil | tužka | A red pencil. | Červená tužka.
+page | stránka | Open page ten. | Otevři stranu deset.
+word | slovo | A new word. | Nové slovo.
+sentence | věta | Read the sentence. | Přečti větu.
+paragraph | odstavec | A short paragraph. | Krátký odstavec.
+question | otázka | I have a question. | Mám otázku.
+answer | odpověď | The right answer. | Správná odpověď.
+language | jazyk | English is a language. | Angličtina je jazyk.
+spell | hláskovat | Spell your name. | Vyhláskuj své jméno.
+spelling | pravopis | My spelling is bad. | Můj pravopis je špatný.
+read | číst | I can read now. | Už umím číst.
+reading | čtení | Reading is fun. | Čtení je zábava.
+write | psát | Write your name. | Napiš své jméno.
+writing | psaní | Writing is hard. | Psaní je těžké.
+learn | učit se | I learn English. | Učím se anglicky.
+study | studovat | I study every day. | Studuju každý den.
+teach | učit (někoho) | Teach me, please. | Nauč mě to, prosím.
+explain | vysvětlit | Can you explain it? | Můžeš to vysvětlit?
+repeat | opakovat | Repeat after me. | Opakuj po mně.
+practice | cvičit, trénovat | Practice every day. | Cvič každý den.
+correct | správný | The correct answer. | Správná odpověď.
+mistake | chyba | It is a mistake. | To je chyba.
+college | vysoká škola | My sister is at college. | Sestra je na vysoké škole.
+university | univerzita | A big university. | Velká univerzita.
+science | věda | I like science. | Mám rád vědu.
+scientist | vědec | Anna is a scientist. | Anna je vědkyně.
+history | dějiny | The history of the town. | Dějiny města.
+geography | zeměpis | A geography lesson. | Hodina zeměpisu.
+subject | předmět (ve škole) | My favorite subject. | Můj oblíbený předmět.
+course | kurz | An English course. | Kurz angličtiny.
+job | práce (místo) | I need a job. | Potřebuju práci.
+work | práce; pracovat | Hard work. | Těžká práce.
+worker | pracovník | A factory worker. | Dělník v továrně.
+office | kancelář | She works in an office. | Pracuje v kanceláři.
+company | firma | A big company. | Velká firma.
+business | podnikání, obchod | My own business. | Moje vlastní podnikání.
+career | kariéra | A long career. | Dlouhá kariéra.
+customer | zákazník | The first customer. | První zákazník.
+waiter | číšník | The waiter brings coffee. | Číšník nese kávu.
+farmer | farmář | The farmer has a gun. | Farmář má zbraň.
+writer | spisovatel | A famous writer. | Slavný spisovatel.
+artist | umělec | She is an artist. | Je to umělkyně.
+actor | herec | A young actor. | Mladý herec.
+actress | herečka | A famous actress. | Slavná herečka.
+singer | zpěvák | A good singer. | Dobrý zpěvák.
+dancer | tanečník | A beautiful dancer. | Krásná tanečnice.
+player | hráč | A football player. | Fotbalový hráč.
+reader | čtenář | A good reader. | Dobrý čtenář.
+skill | dovednost | A useful skill. | Užitečná dovednost.
+project | projekt | Project New Life. | Projekt Nový život.
+plan | plán; plánovat | I have a plan. | Mám plán.
+meeting | schůzka | A meeting at ten. | Schůzka v deset.
+interview | pohovor, rozhovor | A job interview. | Pracovní pohovor.
+form | formulář | Fill in the form. | Vyplň formulář.

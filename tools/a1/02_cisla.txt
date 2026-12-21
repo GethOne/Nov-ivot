@@ -1,0 +1,60 @@
+# cisla | Čísla a peníze | Je v počítači od začátku. | start
+one | jedna | I have one bed. | Mám jednu postel.
+two | dva | Two dogs. | Dva psi.
+three | tři | Three rats. | Tři krysy.
+four | čtyři | Four walls. | Čtyři zdi.
+five | pět | Five fingers. | Pět prstů.
+six | šest | Six bullets. | Šest nábojů.
+seven | sedm | I am patient seven. | Jsem pacient číslo sedm.
+eight | osm | Eight hours. | Osm hodin.
+nine | devět | Nine days. | Devět dní.
+ten | deset | Ten dollars, please. | Deset dolarů, prosím.
+eleven | jedenáct | Eleven people. | Jedenáct lidí.
+twelve | dvanáct | It is twelve o'clock. | Je dvanáct hodin.
+thirteen | třináct | Thirteen steps. | Třináct schodů.
+fourteen | čtrnáct | Fourteen days. | Čtrnáct dní.
+fifteen | patnáct | Fifteen minutes. | Patnáct minut.
+sixteen | šestnáct | She is sixteen. | Je jí šestnáct.
+seventeen | sedmnáct | Seventeen cans. | Sedmnáct konzerv.
+eighteen | osmnáct | He is eighteen. | Je mu osmnáct.
+nineteen | devatenáct | Nineteen dollars. | Devatenáct dolarů.
+twenty | dvacet | Twenty years. | Dvacet let.
+thirty | třicet | Thirty minutes. | Třicet minut.
+forty | čtyřicet | Forty steps up. | Čtyřicet schodů nahoru.
+fifty | padesát | Fifty cents. | Padesát centů.
+sixty | šedesát | Sixty minutes is one hour. | Šedesát minut je jedna hodina.
+seventy | sedmdesát | She is seventy. | Je jí sedmdesát.
+eighty | osmdesát | Eighty dollars is too much. | Osmdesát dolarů je moc.
+ninety | devadesát | Ninety people. | Devadesát lidí.
+hundred | sto | A hundred meters. | Sto metrů.
+thousand | tisíc | The year two thousand. | Rok dva tisíce.
+million | milion | A million stars. | Milion hvězd.
+first | první | This is my first day. | Tohle je můj první den.
+second | druhý; vteřina | The second door. | Druhé dveře.
+third | třetí | The third floor. | Třetí patro.
+fourth | čtvrtý | The fourth house. | Čtvrtý dům.
+fifth | pátý | On the fifth day. | Pátý den.
+half | polovina, půl | Half a bread. | Půlka chleba.
+quarter | čtvrt | A quarter past six. | Čtvrt na sedm.
+once | jednou | Once a week. | Jednou týdně.
+twice | dvakrát | Twice a day. | Dvakrát denně.
+number | číslo | What is your number? | Jaké máš číslo?
+money | peníze | I have no money. | Nemám peníze.
+dollar | dolar | Ten dollars. | Deset dolarů.
+euro | euro | Five euros. | Pět eur.
+cent | cent | Fifty cents. | Padesát centů.
+pound | libra | One pound. | Jedna libra.
+price | cena | What is the price? | Jaká je cena?
+cost | stát (o ceně) | How much does it cost? | Kolik to stojí?
+bill | účet | The bill, please. | Účet, prosím.
+pay | platit | I pay ten dollars. | Platím deset dolarů.
+buy | koupit | I want to buy water. | Chci koupit vodu.
+sell | prodat | Do you sell food? | Prodáváš jídlo?
+spend | utratit; strávit | I spend all my money. | Utratím všechny peníze.
+cheap | levný | It is cheap. | Je to levné.
+expensive | drahý | That is too expensive. | To je moc drahé.
+meter | metr | It is ten meters away. | Je to deset metrů odsud.
+mile | míle | The town is one mile away. | Město je míli odsud.
+extra | navíc | I have extra bullets. | Mám náboje navíc.
+free | zdarma; volný | The water is free. | Voda je zdarma.
+pair | pár | A pair of shoes. | Pár bot.

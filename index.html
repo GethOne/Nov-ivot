@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nový život</title>
-<meta name="claude:search" content="Textová hra v češtině na učení angličtiny. Hráč se probudí z kómatu v nemocničním pokoji, neumí anglicky, klepá na předměty, poslouchá sestru Annu a sbírá slovíčka do deníku. Tmavý, klidný vzhled pro mobil; připomíná příběhové jazykové hry a vizuální novely.">
+<meta name="claude:search" content="Hra v češtině na učení angličtiny, kreslená jako komiksový deník. Hráč se probudí v bunkru v roce 2051, opravuje podzemní trezor, chodí do pustiny, mluví s lidmi, obchoduje a bojuje v tahovém boji. Na počítači v trezoru prochází kurz slovní zásoby a gramatiky úrovně A1. Připomíná Fallout a příběhové jazykové hry.">
 
 <link rel="icon" href="art/ico/book.webp">
 <link rel="stylesheet" href="style.css">
@@ -16,6 +16,7 @@
     <button id="soundBtn" aria-label="Zvuk"><img class="ico" src="art/ico/sound.webp" alt=""></button>
     <div id="place">Probuzení</div>
     <button id="lvBtn" hidden aria-label="Postava"><img class="ico" src="art/ico/star.webp" alt=""><b>1</b></button>
+    <button id="mapBtn" hidden aria-label="Mapa kraje"><img class="ico" src="art/ico/map.webp" alt=""></button>
     <button id="invBtn" hidden aria-label="Batoh a sklad"><img class="ico" src="art/ico/backpack.webp" alt=""></button>
     <span id="parts" hidden title="Materiál na opravy (ve skladu)"><img class="ico" src="art/ico/gear.webp" alt=""><b>0</b></span>
     <button id="diaryBtn" aria-label="Deník"><img class="ico" src="art/ico/book.webp" alt=""> <span id="count">0</span></button>
@@ -64,6 +65,14 @@
     <div class="sheet paper">
       <button class="close" id="roomClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
       <div id="roomBody"></div>
+    </div>
+  </div>
+
+  <!-- mapa kraje: sektor A1 -->
+  <div id="map" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="mapClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="mapBody"></div>
     </div>
   </div>
 
@@ -118,9 +127,25 @@
 <script src="episodes/out2.js"></script>
 <script src="episodes/out3.js"></script>
 <script src="episodes/out4.js"></script>
+<script src="episodes/out0.js"></script>
+<script src="episodes/out5.js"></script>
+<script src="episodes/out6.js"></script>
+<script src="episodes/out7.js"></script>
+<script src="episodes/out8.js"></script>
+<script src="episodes/out9.js"></script>
+<script src="episodes/out10.js"></script>
+<script src="episodes/out11.js"></script>
+<script src="episodes/out12.js"></script>
+<script src="episodes/out13.js"></script>
 <script src="vault.js"></script>
 <script src="items.js"></script>
 <script src="gram.js"></script>
+<script src="gram2.js"></script>
+<script src="a1.js"></script>
+<script src="story.js"></script>
+<script src="npcs.js"></script>
+<script src="npc.js"></script>
+<script src="pc.js"></script>
 <script src="gear.js"></script>
 <script src="fight.js"></script>
 <script src="audiopack/index.js"></script>

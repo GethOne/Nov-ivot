@@ -1,0 +1,49 @@
+# jidlo | Jídlo a pití | Disketa leží v kanceláři supermarketu. | screen:out7
+food | jídlo | We need food. | Potřebujeme jídlo.
+meal | jídlo (chod) | A hot meal. | Teplé jídlo.
+breakfast | snídaně | Breakfast is ready. | Snídaně je hotová.
+lunch | oběd | Lunch at twelve. | Oběd ve dvanáct.
+dinner | večeře | Dinner for two. | Večeře pro dva.
+bread | chléb | Fresh bread. | Čerstvý chléb.
+butter | máslo | Bread and butter. | Chleba s máslem.
+cheese | sýr | A piece of cheese. | Kus sýra.
+egg | vejce | Two eggs. | Dvě vejce.
+meat | maso | No meat today. | Dnes žádné maso.
+chicken | kuře | Chicken and rice. | Kuře s rýží.
+fish | ryba | A fish from the river. | Ryba z řeky.
+rice | rýže | A bowl of rice. | Miska rýže.
+soup | polévka | Hot soup. | Horká polévka.
+salad | salát | A green salad. | Zelený salát.
+sandwich | sendvič | A cheese sandwich. | Sýrový sendvič.
+fruit | ovoce | Fruit is healthy. | Ovoce je zdravé.
+vegetable | zelenina | Fresh vegetables. | Čerstvá zelenina.
+apple | jablko | A red apple. | Červené jablko.
+banana | banán | A yellow banana. | Žlutý banán.
+carrot | mrkev | Carrots from the garden. | Mrkev ze zahrady.
+potato | brambora | Potato soup. | Bramborová polévka.
+tomato | rajče | A big tomato. | Velké rajče.
+onion | cibule | An onion. | Cibule.
+salt | sůl | A little salt. | Trochu soli.
+pepper | pepř | Salt and pepper. | Sůl a pepř.
+sugar | cukr | Tea with sugar. | Čaj s cukrem.
+cake | dort, koláč | A birthday cake. | Narozeninový dort.
+chocolate | čokoláda | I love chocolate. | Miluju čokoládu.
+cream | smetana; krém | Coffee with cream. | Káva se smetanou.
+ice | led | Ice on the road. | Led na silnici.
+ice cream | zmrzlina | Ice cream in summer. | Zmrzlina v létě.
+water | voda | Clean water. | Čistá voda.
+milk | mléko | A glass of milk. | Sklenice mléka.
+juice | džus | Orange juice. | Pomerančový džus.
+coffee | káva | Black coffee. | Černá káva.
+tea | čaj | Hot tea. | Horký čaj.
+beer | pivo | A cold beer. | Studené pivo.
+wine | víno | Red wine. | Červené víno.
+hungry | hladový | I am hungry. | Mám hlad.
+thirsty | žíznivý | I am thirsty. | Mám žízeň.
+delicious | výborný (chuť) | The soup is delicious. | Polévka je výborná.
+cooking | vaření | I like cooking. | Rád vařím.
+menu | jídelní lístek | The menu, please. | Jídelní lístek, prosím.
+diet | strava, dieta | A healthy diet. | Zdravá strava.
+order | objednat; pořadí | I want to order soup. | Chci si objednat polévku.
+prepare | připravit | I prepare dinner. | Připravuju večeři.
+supermarket | supermarket | An empty supermarket. | Prázdný supermarket.
