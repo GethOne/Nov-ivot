@@ -3,6 +3,7 @@ window.OUT0 = {
   bg: "outside0.webp",
   place: "Cesta pustinou",
   start: [1, 4],
+  cols: 7, rows: 7,
   entries: {},
   tier: 3, respawn: 0, goal: 99, road: true,
   lookText: "Cesta pustinou.",

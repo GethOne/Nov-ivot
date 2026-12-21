@@ -20,15 +20,20 @@
     const wpn = () => W[wi];
     const foes = cfg.foes.map((f, i) => {
       const d = FOES[f.type], g = k.mk("g", { class: "foe" + (d.fly ? " flying" : "") }, lay);
-      const w = d.w || 60, h = d.h || 48, bw = d.boss ? 44 : 24;
-      const fl = k.mk("g", {}, g); const im = k.mk("image", { href: d.img, x: -w / 2, y: 4 - h - (d.fly ? 14 : 0), width: w, height: h }, fl);
-      const bar = k.mk("g", { transform: `translate(${-bw / 2} ${-h - 2 - (d.fly ? 14 : 0)})` }, g); k.mk("rect", { width: bw, height: d.boss ? 5 : 4, class: "hpbg" }, bar);
-      const fill = k.mk("rect", { width: bw, height: d.boss ? 5 : 4, class: "hpfill" }, bar);
-      const chance = k.mk("text", { y: -h - 6 - (d.fly ? 14 : 0), class: "chance" }, g);
-      if (d.boss) { g.classList.add("bossfoe"); const nm = k.mk("text", { y: -h - 16, class: "bossname" }, g); nm.textContent = d.name; }
+      const w = d.w || 60, h = d.h || 48, bw = d.boss ? 44 : 26;
+      const flyOff = d.fly ? 14 : 0;
+      k.mk("ellipse", { cx: 0, cy: 1, rx: d.fly ? 13 : 16, ry: 4.5, fill: "rgba(8,8,12,.55)" }, g);
+      const fl = k.mk("g", { class: "foe-body" }, g); const im = k.mk("image", { href: d.img, x: -w / 2, y: 4 - h - flyOff, width: w, height: h }, fl);
+      const bar = k.mk("g", { transform: `translate(${-bw / 2} ${-h - 4 - flyOff})` }, g);
+      k.mk("rect", { width: bw, height: d.boss ? 5.5 : 4.5, class: "hpbg" }, bar);
+      const fill = k.mk("rect", { width: bw, height: d.boss ? 5.5 : 4.5, class: "hpfill" }, bar);
+      const chG = k.mk("g", { transform: `translate(0 ${-h - 14 - flyOff})`, display: "none" }, g);
+      k.mk("rect", { x: -14, y: -8, width: 28, height: 11.5, class: "chance-bg" }, chG);
+      const chance = k.mk("text", { y: 1, class: "chance" }, chG);
+      if (d.boss) { g.classList.add("bossfoe"); const nm = k.mk("text", { y: -h - 24, class: "bossname" }, g); nm.textContent = d.name; }
       const lv = f.lv || 1;
       if (lv > 1) { const t2 = k.mk("text", { x: bw / 2 + 4, y: -h + 2, class: "foelv" }, g); t2.textContent = "úr. " + lv; }
-      return { id: i, type: f.type, d, lv, x: f.x, y: f.y, hp: f.hp || d.hp, maxhp: f.hp || d.hp, dmg: f.dmg || d.dmg, rdmg: f.rdmg || d.rdmg, spd: d.spd, bw, loot: f.loot, npc: f.npc, g, fl, im, fill, chance, alive: true, stun: 0 };
+      return { id: i, type: f.type, d, lv, x: f.x, y: f.y, hp: f.hp || d.hp, maxhp: f.hp || d.hp, dmg: f.dmg || d.dmg, rdmg: f.rdmg || d.rdmg, spd: d.spd, bw, loot: f.loot, npc: f.npc, g, fl, im, fill, chance, chG, alive: true, stun: 0 };
     });
     const fk = (f) => k.key(f.x, f.y);
     foes.forEach((f) => k.blocked.add(fk(f)));
@@ -82,7 +87,16 @@
       Object.keys(reach).forEach((kk) => { if (!reach[kk]) return; const [x, y] = kk.split(",").map(Number); k.mk("rect", { x: x * k.C + 2, y: k.WALL + y * k.C + 2, width: k.C - 4, height: k.C - 4, class: "mvtile" }, rng); });
     }
     const atkCost = () => throwing ? THROW : wpn().ap;
-    function paintChances() { live().forEach((f) => { const c = chance(f); f.chance.textContent = phase === "player" && ap >= atkCost() ? (c ? c + " %" : "×") : ""; f.chance.classList.toggle("far", !c); f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : ""); }); }
+    function paintChances() {
+      live().forEach((f) => {
+        const show = phase === "player" && ap >= atkCost();
+        const c = chance(f);
+        if (f.chG) f.chG.setAttribute("display", show ? "" : "none");
+        f.chance.textContent = show ? (c ? c + " %" : "×") : "";
+        f.chance.classList.toggle("far", !c);
+        f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
+      });
+    }
     function status() {
       const full = Math.max(0, Math.min(10, Math.ceil(10 * hp / st.maxhp)));
       const hearts = `<span class="fhp">${"♥".repeat(full)}<i>${"♥".repeat(10 - full)}</i></span>`;
@@ -167,7 +181,7 @@
       f.hp -= dmg; f.im.classList.add("hit"); setTimeout(() => f.im.classList.remove("hit"), 300);
       floater(f.x, f.y, (crit ? "do hlavy! " : part === "legs" ? "kulhá! " : blocked ? "pancíř! " : "") + "−" + dmg, "dmg"); placeFoe(f);
       if (f.hp <= 0) {
-        f.alive = false; k.blocked.delete(fk(f)); f.g.classList.add("dead"); f.chance.textContent = "";
+        f.alive = false; k.blocked.delete(fk(f)); f.g.classList.add("dead"); f.chance.textContent = ""; if (f.chG) f.chG.setAttribute("display", "none");
         setTimeout(() => { f.g.remove(); A.onKill && A.onKill(f); }, 900);
         return true;
       }
@@ -185,6 +199,8 @@
         }
       }
       const hit = Math.random() * 100 < p;
+      const [px, py] = center(k.pos.x, k.pos.y), [tx, ty] = center(f.x, f.y);
+      if (k.rig) k.rig.playAttack(w.id, px, py + k.C / 2 - 4, tx, ty + k.C / 2 - 4, fx);
       A.beep && A.beep(w.melee ? 140 : 90, 90); floater(k.pos.x, k.pos.y, w.sound || "BANG!", "bang");
       setTimeout(() => {
         if (!hit) { floater(f.x, f.y, "vedle", "miss"); A.setPanel({ html: "Vedle.<br>" + status(), inner: true, hint: "" }); return setTimeout(() => playerPanel(), 900); }
@@ -201,11 +217,12 @@
     }
     function throwAt(f, p) {
       ap -= THROW; bombs--; A.useBomb && A.useBomb(); rng.innerHTML = ""; turnToward(f);
-      A.beep && A.beep(400, 80); floater(k.pos.x, k.pos.y, "HOP!", "bang");
-      setTimeout(() => {
-        let tx = f.x, ty = f.y;
-        if (Math.random() * 100 >= p) { const dd = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; tx += dd[0]; ty += dd[1]; floater(tx, ty, "vedle!", "miss"); }
-        const [cx, cy] = center(tx, ty); const boom = k.mk("circle", { cx, cy, r: 6, class: "boom" }, fx); setTimeout(() => boom.remove(), 900);
+      let tx = f.x, ty = f.y, missed = false;
+      if (Math.random() * 100 >= p) { const dd = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; tx += dd[0]; ty += dd[1]; missed = true; }
+      const [px, py] = center(k.pos.x, k.pos.y), [cx, cy] = center(tx, ty);
+      A.beep && A.beep(400, 80); floater(k.pos.x, k.pos.y, "PFF!", "bang");
+      const onBoom = () => {
+        if (missed) floater(tx, ty, "vedle!", "miss");
         A.beep && A.beep(70, 260); floater(tx, ty, "BUM!", "bang");
         let n = 0;
         live().forEach((o) => { if (Math.abs(o.x - tx) + Math.abs(o.y - ty) <= 1) { n++; hurt(o, BOMB_DMG, "body", false, 0); } });
@@ -213,9 +230,11 @@
         if (!live().length) return setTimeout(win, 1100);
         A.setPanel({ html: A.esc(n ? `Oheň zasáhl ${n}.` : "Láhev minula.") + "<br>" + status(), inner: true, hint: "" });
         setTimeout(() => playerPanel(), 1000);
-      }, 400);
+      };
+      if (k.rig) k.rig.playThrow(px, py + k.C / 2 - 4, cx, cy, fx, onBoom);
+      else setTimeout(() => { const boom = k.mk("circle", { cx, cy, r: 6, class: "boom" }, fx); setTimeout(() => boom.remove(), 900); onBoom(); }, 400);
     }
-    function reload() { const w = wpn(); ap -= RELOAD; mags[w.id] = w.mag; A.speak("Load."); A.setPanel({ html: "Přebito.<br>" + status(), inner: true, hint: "" }); rng.innerHTML = ""; setTimeout(() => playerPanel(), 700); }
+    function reload() { const w = wpn(); ap -= RELOAD; mags[w.id] = w.mag; A.speak("Load."); floater(k.pos.x, k.pos.y, "KLIK-KLAK", "saved"); A.setPanel({ html: "Přebito.<br>" + status(), inner: true, hint: "" }); rng.innerHTML = ""; setTimeout(() => playerPanel(), 700); }
     // nepřítel vidí hráče přes překážky? (pro střelbu nepřátel: stejná přímka)
     function foeSees(f) { return f.d.fly || !covered(f); }
     function endTurn() {
@@ -245,7 +264,12 @@
             if (f.d.range && md2 <= f.d.range && foeSees(f) && s < f.spd) return setTimeout(() => rangedHit(f, next), 200);
             return setTimeout(next, 250);
           }
+          const ox = f.x, oy = f.y;
           f.x = steps[s][0]; f.y = steps[s][1]; s++; placeFoe(f, true);
+          if (root.ANIM) {
+            root.ANIM.stepFoe(f.im, f.type, s);
+            if (!f.d.fly) { const [dx0, dy0] = center(ox, oy); root.ANIM.spawnDust(k.dustg || fx, dx0, dy0 + k.C / 2 - 4); }
+          }
           // střelec se zastaví, jakmile má výhled a je v dosahu
           if (f.d.range && Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y) <= f.d.range && foeSees(f)) { k.blocked.add(fk(f)); return setTimeout(() => rangedHit(f, next), 260); }
           setTimeout(step, 210);
@@ -256,6 +280,8 @@
     }
     function rangedHit(f, then) {
       f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
+      const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
+      if (root.ANIM) root.ANIM.foeShoot(f.type, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx);
       floater(f.x, f.y, f.d.rsfx || "PSST!", "bang"); A.beep && A.beep(300, 60);
       setTimeout(() => {
         if (Math.random() * 100 >= f.d.racc) { floater(k.pos.x, k.pos.y, "vedle", "miss"); A.setPanel({ html: A.esc(`${f.d.name} ${f.d.rverb || "střílí"}. Vedle.`) + "<br>" + status(), inner: true, hint: "" }); return setTimeout(then, 650); }
@@ -271,7 +297,10 @@
     function bite(f, then) {
       let dmg = f.dmg, saved = false;
       if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
-      hp -= dmg; f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), 350);
+      const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
+      if (root.ANIM) root.ANIM.foeMelee(f.im, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx, !!f.d.human);
+      else { f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), 350); }
+      hp -= dmg;
       k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
       floater(k.pos.x, k.pos.y, "−" + dmg, "ouch");
       A.beep && A.beep(150, 140);

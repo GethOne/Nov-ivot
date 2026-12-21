@@ -5,6 +5,7 @@ window.OUT1 = {
   bg: "outside1.webp",
   place: "Povrch",
   start: [2, 1],
+  cols: 9, rows: 7,
   goal: 5,
   entries: { out2: [7, 3] },
   lookText: "Rozhlédni se: město, kouř, obloha, stopy…",

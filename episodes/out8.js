@@ -3,6 +3,7 @@ window.OUT8 = {
   bg: "outside8.webp",
   place: "Byt paní Rose",
   start: [1, 6],
+  cols: 9, rows: 7,
   entries: { out6: [1, 6] },
   tier: 1, respawn: 0, goal: 5,
   lookText: "Rozhlédni se: fotky, hodiny, police, kuchyň, skříň…",

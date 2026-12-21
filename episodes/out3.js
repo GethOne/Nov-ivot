@@ -4,6 +4,7 @@ window.OUT3 = {
   bg: "outside3.webp",
   place: "Zastávka",
   start: [1, 3],
+  cols: 9, rows: 7,
   entries: { out2: [1, 3], out4: [7, 3] },
   tier: 2, respawn: 0.5,  // nebezpečnost místa a šance, že se nepřátelé vrátí (za výpravu)
   goal: 4,

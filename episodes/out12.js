@@ -3,6 +3,7 @@ window.OUT12 = {
   bg: "outside12.webp",
   place: "Nádraží",
   start: [1, 4],
+  cols: 9, rows: 7,
   entries: { out11: [1, 4], out13: [7, 4] },
   tier: 5, respawn: 0, goal: 4,
   foes: [{ type: "captain", x: 6, y: 2, loot: ["$30", "weapon:rifle", "battery"] }, { type: "raider", x: 4, y: 2, loot: ["$5", "bottle"] }, { type: "raider", x: 6, y: 5, loot: ["$5", "screws"] }],

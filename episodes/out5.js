@@ -4,6 +4,7 @@ window.OUT5 = {
   bg: "outside5.webp",
   place: "Brána",
   start: [1, 3],
+  cols: 9, rows: 7,
   entries: { out4: [1, 3], out6: [7, 4] },
   tier: 3, respawn: 0, goal: 4,
   lookText: "Rozhlédni se: cedule, zátaras, policejní auto, taxík…",
