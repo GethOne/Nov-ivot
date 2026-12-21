@@ -203,3 +203,4 @@ header button { background: rgba(15,20,36,.8); color: var(--ink); border-color: 
 #choices .sent.note { color: var(--amber); font-style: italic; }
 header { position: relative; }
 header #needs { position: absolute; top: 50%; transform: translate(-50%, -50%); }
+#choices .opts[style*="grid"] button { padding: 6px 0; font-size: 18px; min-height: 0; text-align: center; }

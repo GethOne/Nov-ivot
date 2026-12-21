@@ -6,118 +6,25 @@
 <title>Nový život</title>
 <meta name="claude:search" content="Textová hra v češtině na učení angličtiny. Hráč se probudí z kómatu v nemocničním pokoji, neumí anglicky, klepá na předměty, poslouchá sestru Annu a sbírá slovíčka do deníku. Tmavý, klidný vzhled pro mobil; připomíná příběhové jazykové hry a vizuální novely.">
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📖%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="art/ico/book.webp">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="comic.css">
 </head>
 <body>
 <div id="app">
   <header>
-    <button id="soundBtn" aria-label="Zvuk">🔊</button>
-    <button id="diaryBtn" aria-label="Deník">📖 <span id="count">0</span></button>
-  <div id="needs" hidden><span class="water">💧<b><i></i></b></span><span class="warm">🧥<b><i></i></b></span></div>
+    <button id="soundBtn" aria-label="Zvuk"><img class="ico" src="art/ico/sound.webp" alt=""></button>
+    <div id="place">Probuzení</div>
+    <button id="lvBtn" hidden aria-label="Postava"><img class="ico" src="art/ico/star.webp" alt=""><b>1</b></button>
+    <button id="invBtn" hidden aria-label="Batoh a sklad"><img class="ico" src="art/ico/backpack.webp" alt=""></button>
+    <span id="parts" hidden title="Materiál na opravy (ve skladu)"><img class="ico" src="art/ico/gear.webp" alt=""><b>0</b></span>
+    <button id="diaryBtn" aria-label="Deník"><img class="ico" src="art/ico/book.webp" alt=""> <span id="count">0</span></button>
+  <div id="needs" hidden><span class="water"><img class="ico" src="art/ico/drop.webp" alt=""><b><i></i></b></span><span class="warm"><img class="ico" src="art/ico/coat.webp" alt=""><b><i></i></b></span></div>
   </header>
 
   <main id="stage">
-    <svg id="room" viewBox="0 0 360 440" preserveAspectRatio="xMidYMid meet" aria-label="Nemocniční pokoj">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1c2b4a"/>
-          <stop offset="1" stop-color="#3c5f78"/>
-        </linearGradient>
-        <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="moonGlow"><stop offset="0" stop-color="#bff3ea" stop-opacity=".5"/><stop offset="1" stop-color="#bff3ea" stop-opacity="0"/></radialGradient>
-        <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="9" stroke="#d9cfb0" stroke-opacity=".18" stroke-width="1.2"/></pattern>
-        <filter id="ink" x="-2%" y="-2%" width="104%" height="104%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="w"/>
-          <feColorMatrix in="w" type="saturate" values="0.45" result="s"/>
-          <feComponentTransfer in="s"><feFuncR type="linear" slope=".82"/><feFuncG type="linear" slope=".86"/><feFuncB type="linear" slope=".95" intercept=".02"/></feComponentTransfer>
-        </filter>
-      </defs>
-      <!-- stěna a podlaha -->
-      <g id="scene" filter="url(#ink)">
-      <rect class="bg" x="0" y="0" width="360" height="440" fill="none"/>
-      <rect class="bg" x="0" y="335" width="360" height="105" fill="url(#hatch)"/>
-      <line class="bg" x1="0" y1="335" x2="360" y2="335" stroke="#d9cfb0" stroke-opacity=".55" stroke-width="1.5"/>
-
-      <!-- okno -->
-      <g id="window" class="hot" data-id="window">
-        <rect x="225" y="55" width="110" height="140" fill="url(#sky)" stroke="#d3dce6" stroke-width="5"/>
-        <line x1="280" y1="55" x2="280" y2="195" stroke="#d3dce6" stroke-width="4"/>
-        <line x1="225" y1="125" x2="335" y2="125" stroke="#d3dce6" stroke-width="4"/>
-        <circle cx="255" cy="90" r="30" fill="url(#moonGlow)"/>
-        <circle cx="255" cy="88" r="11" fill="#e9f4ee"/><circle cx="260" cy="85" r="9" fill="#2b4466" opacity=".55"/>
-        <circle cx="305" cy="75" r="1.4" fill="#e9f4ee"/><circle cx="318" cy="100" r="1.1" fill="#e9f4ee"/><circle cx="240" cy="150" r="1.2" fill="#e9f4ee"/><circle cx="300" cy="160" r="1.3" fill="#e9f4ee"/>
-        <rect x="225" y="55" width="110" height="140" fill="transparent"/>
-      </g>
-
-      <!-- lampa -->
-      <circle id="glow" cx="80" cy="82" r="78" fill="url(#lampGlow)"/>
-      <g id="lamp" class="hot" data-id="lamp">
-        <rect x="78" y="70" width="4" height="40" fill="#8b97a5"/>
-        <polygon points="55,70 105,70 92,42 68,42" fill="#e8d28a"/>
-        <circle cx="80" cy="76" r="5" fill="#fff3b0"/>
-        <rect x="45" y="35" width="70" height="85" fill="transparent"/>
-      </g>
-
-      <!-- Anna (skrytá, dokud nevstoupí) -->
-      <g id="anna" class="hidden">
-        <rect x="132" y="195" width="52" height="125" rx="14" fill="#3f9d9a"/>
-        <circle cx="158" cy="172" r="21" fill="#e8c4a8"/>
-        <path d="M137 170 Q140 148 158 148 Q177 148 179 170 Q170 160 158 160 Q146 160 137 170Z" fill="#5a3a2a"/>
-        <circle cx="151" cy="174" r="2" fill="#2a2a2a"/>
-        <circle cx="165" cy="174" r="2" fill="#2a2a2a"/>
-        <path d="M152 182 Q158 187 164 182" fill="none" stroke="#a5654f" stroke-width="2" stroke-linecap="round"/>
-        <rect x="120" y="205" width="14" height="60" rx="7" fill="#3f9d9a"/>
-        <rect x="182" y="205" width="14" height="60" rx="7" fill="#3f9d9a"/>
-      </g>
-
-      <!-- postel -->
-      <g id="bed" class="hot" data-id="bed">
-        <rect x="18" y="215" width="20" height="130" rx="4" fill="#4a5564"/>
-        <rect x="30" y="255" width="235" height="88" rx="10" fill="#6d82a0"/>
-        <rect x="30" y="255" width="235" height="16" rx="8" fill="#8196b3"/>
-        <ellipse cx="78" cy="250" rx="42" ry="17" fill="#e9eef3"/>
-        <circle cx="78" cy="244" r="15" fill="#e2b99b"/>
-        <path d="M63 240 Q66 226 80 227 Q93 228 93 241 Q85 234 78 234 Q70 234 63 240Z" fill="#4b3b30"/>
-        <rect x="10" y="205" width="270" height="150" fill="transparent"/>
-      </g>
-
-      <!-- ruka s hadičkou -->
-      <g id="hand" class="hot" data-id="hand">
-        <path d="M215 270 Q250 240 292 215 L292 120" fill="none" stroke="#cfe3ee" stroke-width="2"/>
-        <rect x="288" y="105" width="8" height="20" rx="2" fill="#cfe3ee"/>
-        <ellipse cx="200" cy="272" rx="24" ry="11" fill="#e2b99b"/>
-        <rect x="213" y="268" width="14" height="6" rx="2" fill="#f4f4f4"/>
-        <circle cx="200" cy="272" r="32" fill="transparent"/>
-      </g>
-
-      <!-- stolek -->
-      <rect x="272" y="305" width="76" height="9" rx="2" fill="#5b4a3a"/>
-      <rect x="278" y="314" width="5" height="40" fill="#4a3b2e"/>
-      <rect x="337" y="314" width="5" height="40" fill="#4a3b2e"/>
-
-      <g id="glass" class="hot" data-id="glass">
-        <path d="M283 276 L303 276 L300 304 L286 304Z" fill="rgba(170,210,245,.55)" stroke="#cfe3f5" stroke-width="1.5"/>
-        <path d="M285 288 L301 288 L300 304 L286 304Z" fill="rgba(130,180,235,.75)"/>
-        <rect x="276" y="268" width="34" height="40" fill="transparent"/>
-      </g>
-
-      <g id="notebook" class="hot" data-id="notebook">
-        <polygon points="314,303 342,303 340,292 316,292" fill="#8a4f3d"/>
-        <rect x="316" y="292" width="24" height="3" fill="#d7c9a8"/>
-        <rect x="308" y="280" width="40" height="30" fill="transparent"/>
-      </g>
-      </g>
-      <g id="specks" aria-hidden="true">
-        <circle class="sp" cx="60" cy="300" r="1.6"/><circle class="sp s2" cx="150" cy="250" r="1.2"/><circle class="sp s3" cx="240" cy="320" r="1.8"/>
-        <circle class="sp s2" cx="310" cy="230" r="1.3"/><circle class="sp" cx="110" cy="180" r="1.1"/><circle class="sp s3" cx="200" cy="120" r="1.5"/>
-        <circle class="sp s2" cx="30" cy="150" r="1.4"/><circle class="sp" cx="335" cy="330" r="1.2"/>
-      </g>
-    </svg>
-    <div class="fog f1"></div><div class="fog f2"></div>
-    <div id="gesture" aria-hidden="true"></div>
-    <div id="dark"></div>
+    <div id="roomBox"><svg id="room" viewBox="0 0 360 400" preserveAspectRatio="xMidYMid meet" aria-label="Bunkr"></svg><div id="dark"></div><div id="detail" hidden></div></div>
+        <div id="gesture" aria-hidden="true"></div>
     <div id="toast" aria-live="polite"></div>
   </main>
 
@@ -131,14 +38,19 @@
   <!-- deník: kapitoly (lekce) a slova -->
   <div id="diary" class="overlay" hidden>
     <div class="sheet book">
-      <button class="close" id="diaryClose" aria-label="Zavřít">✕</button>
+      <button class="close" id="diaryClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
       <h2 class="ink">Můj deník</h2>
       <p class="sub" style="margin:0">Listuju svými zápisky.</p>
-      <div class="tabs"><button id="tabCh" class="on">Kapitoly</button><button id="tabWd">Slova <span id="count2">0</span></button></div>
+      <div class="tabs"><button id="tabCh" class="on">Kapitoly</button><button id="tabWd">Slova <span id="count2">0</span></button><button id="tabBe">Bestiář</button></div>
       <section id="paneCh">
-        <button id="playBtn" class="play">▶ Hrát</button>
+        <button id="playBtn" class="play">Hrát</button>
         <ol id="chapterList"></ol>
         <div id="intro" hidden></div>
+      </section>
+      <section id="paneBe" hidden>
+        <p class="sub">Tvorové z povrchu. Stránka se zapíše, když tvora poprvé uvidím.</p>
+        <ol id="beastList"></ol>
+        <div id="beastPage" hidden></div>
       </section>
       <section id="paneWd" hidden>
         <p class="sub">Slova, která už znáš. Pruh dole ukazuje, jak silně je pamatuješ.</p>
@@ -147,17 +59,71 @@
     </div>
   </div>
 
+  <!-- opravená místnost trezoru: lekce, slova, údržba -->
+  <div id="roomPage" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="roomClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="roomBody"></div>
+    </div>
+  </div>
+
+  <!-- batoh a sklad -->
+  <div id="inv" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="invClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="invBody"></div>
+    </div>
+  </div>
+
+  <!-- testík: slova z obrazovky nebo z místnosti -->
+  <div id="quiz" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="quizClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="quizBody"></div>
+    </div>
+  </div>
+
+  <!-- komiks: cesta z trezoru na povrch (klepnutím se odkrývají panely) -->
+  <div id="comic" class="overlay" hidden>
+    <div class="cpage">
+      <div class="cp p1" data-word="up=nahoru" data-say="Up. Up. Up."><img src="art/comic/p1.webp" alt="">
+        <div class="cap c-tl">Žebřík. Čtyřicet dva příček.</div>
+        <div class="bub b-p1" data-en="Up. Up. Up."></div></div>
+      <div class="cp p2" data-say="Creak."><img src="art/comic/p2.webp" alt="">
+        <div class="sfx">CREAK!</div><div class="cap c-br">Poklop jde ztěžka.</div></div>
+      <div class="cp p3" data-word="light=světlo"><img src="art/comic/p3.webp" alt="">
+        <div class="cap c-tl">Světlo. Pálí.</div></div>
+      <div class="cp p4"><img src="art/comic/p4.webp" alt="">
+        <div class="cap c-tl">Tohle je svět v roce 2051?</div></div>
+      <div class="cp p5" data-word="hello=ahoj" data-say="Hello?"><img src="art/comic/p5.webp" alt="">
+        <div class="bub b-p5" data-en="Hello?"></div><div class="cap c-br">Nikdo neodpovídá.</div></div>
+    </div>
+    <p class="chint">Klepni pro další obrázek</p>
+    <button class="play" id="comicGo" hidden>Vyjít ven ▶</button>
+  </div>
+
   <!-- zápisník z nočního stolku -->
   <div id="notebookPage" class="overlay" hidden>
     <div class="sheet paper">
-      <button class="close" id="notebookClose" aria-label="Zavřít">✕</button>
+      <button class="close" id="notebookClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
       <div id="notebookText" class="hand"></div>
-      <div class="locked">🔒 Zbytek stránek je zatím nečitelný.</div>
+      <div class="locked"><img class="ico" src="art/ico/lock.webp" alt=""> Zbytek stránek je zatím nečitelný.</div>
     </div>
   </div>
 </div>
 
+<script src="ink.js"></script>
 <script src="episodes/ep1.js"></script>
+<script src="episodes/out1.js"></script>
+<script src="episodes/out2.js"></script>
+<script src="episodes/out3.js"></script>
+<script src="episodes/out4.js"></script>
+<script src="vault.js"></script>
+<script src="items.js"></script>
+<script src="gram.js"></script>
+<script src="gear.js"></script>
+<script src="fight.js"></script>
+<script src="audiopack/index.js"></script>
 <script src="memory.js"></script>
 <script src="walk.js"></script>
 <script src="game.js"></script>

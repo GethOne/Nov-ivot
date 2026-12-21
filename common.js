@@ -69,16 +69,56 @@
   // ---------- zvuk a vibrace ----------
   let soundOn = true;
   try { if (root.localStorage.getItem("novyzivot.sound") === "0") soundOn = false; } catch (e) { /* výchozí */ }
-  function setSound(v) { soundOn = !!v; try { root.localStorage.setItem("novyzivot.sound", soundOn ? "1" : "0"); } catch (e) { /* nic */ } if (!soundOn) { try { root.speechSynthesis.cancel(); } catch (e) { /* nic */ } } }
-  function speak(text) {
-    if (!soundOn || !("speechSynthesis" in root)) return;
+  function setSound(v) { soundOn = !!v; try { root.localStorage.setItem("novyzivot.sound", soundOn ? "1" : "0"); } catch (e) { /* nic */ } if (!soundOn) { try { if (player) player.pause(); root.speechSynthesis.cancel(); } catch (e) { /* nic */ } } }
+
+  // Výslovnost: nahrávky přirozeným hlasem (audiopack/, viz tools/tts). Když nahrávka chybí, použije se nejlepší hlas prohlížeče.
+  const audioKey = (t) => String(t).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9?' ]+/g, " ").replace(/\s+/g, " ").trim();
+  let player = null, bestVoice = null;
+  function pickVoice() {
     try {
-      root.speechSynthesis.cancel();
+      const vs = speechSynthesis.getVoices().filter((v) => /^en[-_]/i.test(v.lang));
+      const pref = [/natural|neural/i, /premium|enhanced/i, /google us english/i, /samantha|ava|allison|aria|jenny|zoe/i, /en[-_]us/i];
+      for (const re of pref) { const v = vs.find((x) => re.test(x.name) || re.test(x.lang)); if (v) return v; }
+      return vs[0] || null;
+    } catch (e) { return null; }
+  }
+  try { if ("speechSynthesis" in root) speechSynthesis.onvoiceschanged = () => { bestVoice = pickVoice(); }; } catch (e) { /* nic */ }
+  function tts(text) {
+    if (!("speechSynthesis" in root)) return;
+    try {
+      speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US"; u.rate = 0.8;
-      root.speechSynthesis.speak(u);
+      bestVoice = bestVoice || pickVoice(); if (bestVoice) u.voice = bestVoice;
+      u.lang = (bestVoice && bestVoice.lang) || "en-US"; u.rate = 0.85;
+      speechSynthesis.speak(u);
     } catch (e) { /* bez zvuku */ }
   }
+  function speak(text) {
+    if (!soundOn || !text) return;
+    const e = root.AUDIO && root.AUDIO[audioKey(text)];
+    if (!e) return tts(text);
+    if (packs[e[0]]) return playClip(text, e);                     // balíček už je načtený: hrát hned (iPhone chce přehrát v rámci klepnutí)
+    loadPack(e[0]).then(() => playClip(text, e)).catch(() => tts(text));
+  }
+  // balíčky s nahrávkami: načtou se na pozadí hned po startu
+  const packs = [], packP = [], clipUrl = {};
+  function loadPack(i) {
+    if (!packP[i]) packP[i] = fetch(root.AUDIO_PACKS[i]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { packs[i] = b; return b; });
+    return packP[i];
+  }
+  function playClip(text, e) {
+    try {
+      const k = e.join(":");
+      if (!clipUrl[k]) clipUrl[k] = URL.createObjectURL(new Blob([packs[e[0]].slice(e[1], e[1] + e[2])], { type: "audio/mpeg" }));
+      if ("speechSynthesis" in root) speechSynthesis.cancel();
+      if (!player) player = new Audio();
+      player.pause(); player.src = clipUrl[k];
+      const p = player.play(); if (p && p.catch) p.catch(() => tts(text));
+    } catch (er) { tts(text); }
+  }
+  try { if (root.AUDIO_PACKS) setTimeout(() => root.AUDIO_PACKS.forEach((_, i) => loadPack(i).catch(() => {})), 300); } catch (er) { /* bez nahrávek */ }
+
+
   function buzz(kind) {
     try { if (navigator.vibrate) navigator.vibrate(kind === "bad" ? [60, 40, 60] : kind === "win" ? [40, 30, 80] : 25); } catch (e) { /* nic */ }
   }

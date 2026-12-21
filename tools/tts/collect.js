@@ -1,0 +1,47 @@
+// Posbírá všechny anglické texty, které hra může vyslovit -> tools/tts/texts.json ({klíč: text}).
+// Klíč = malá písmena bez interpunkce (otazník zůstává kvůli intonaci). Stejně ho počítá speak() ve hře.
+const fs = require("fs"), vm = require("vm"), path = require("path");
+const R = path.join(__dirname, "..", "..");
+const key = (t) => t.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9?' ]+/g, " ").replace(/\s+/g, " ").trim();
+const out = {};
+const add = (t) => { if (typeof t !== "string") return; t = t.trim(); if (!/[a-z]/i.test(t) || /[^\x20-\x7e’]/.test(t)) return; const k = key(t); if (!k || k.length > 220) return; if (!out[k] || /[.?!]$/.test(t)) out[k] = t; };
+const addSent = (t) => { add(t); if (typeof t === "string") t.split(/[^A-Za-z']+/).filter(Boolean).forEach((w) => add(w.toLowerCase())); };
+// data přes vm
+const win = {}; win.window = win; win.self = win;
+const ctx = vm.createContext(win);
+for (const f of ["lexicon.js", "episodes/ep1.js", "episodes/out1.js", "episodes/out2.js", "episodes/out3.js", "episodes/out4.js", "vault.js", "items.js", "gram.js", "gear.js"]) {
+  const p = path.join(R, f); if (fs.existsSync(p)) { try { vm.runInContext(fs.readFileSync(p, "utf8"), ctx); } catch (e) { console.error(f, e.message); } }
+}
+function walk(o, k) {
+  if (Array.isArray(o)) {
+    if (["sent"].includes(k) && typeof o[0] === "string") return addSent(o[0]);
+    if (k === "steps") return o.forEach(addSent);
+    if (k === "lines") return o.forEach((l) => addSent(l[0]));
+    if (["props", "also", "words"].includes(k)) return o.forEach((x) => Array.isArray(x) ? add(x[0]) : walk(x));
+    return o.forEach((x) => walk(x, k));
+  }
+  if (o && typeof o === "object") { for (const [kk, v] of Object.entries(o)) walk(v, kk); return; }
+  if (typeof o === "string" && ["say", "word", "en", "t", "sorry", "lesson", "journal", "notebookText", "ex", "desc"].includes(k)) addSent(o);
+}
+["ROOM1", "EPISODE1", "OUT1", "OUT2", "OUT3", "OUT4", "VAULT", "BESTIARY", "GEAR", "FOES"].forEach((n) => walk(win[n]));
+Object.keys(win.GLOSS || {}).forEach(add);
+Object.values(win.ITEMS || {}).forEach((it) => add(it.en));
+Object.values(win.GRAM || {}).forEach((T) => {
+  T.q.forEach(([s, r]) => addSent(s.replace("___", r)));
+  T.build.forEach(([cz, en, extra]) => { addSent(en + "."); en.split(" ").concat(extra).forEach((w) => add(w)); });
+  T.type.forEach(([s, r]) => addSent(s.replace(/\s*\([^)]*\)/, "").replace("___", r)));
+});
+// slovník hádanek
+const LEX = win.LEXICON || win.NZ_LEXICON || null;
+const lexSrc = fs.readFileSync(path.join(R, "lexicon.js"), "utf8");
+for (const m of lexSrc.matchAll(/\[\s*"([^"]+)",\s*"[^"]*",\s*"([^"]+)"/g)) { add(m[1]); add(m[1].replace(/^to /, "")); addSent(m[2]); }
+// věty a slova napsaná přímo v kódu
+for (const f of ["puzzles.js", "battle.js", "scrabble.js", "game.js", "walk.js", "index.html", "play.html", "common.js"]) {
+  const s = fs.readFileSync(path.join(R, f), "utf8");
+  for (const m of s.matchAll(/["'`]([A-Z][A-Za-z ,.'?!-]{1,120}[.?!])["'`]/g)) addSent(m[1]);
+  for (const m of s.matchAll(/data-(?:en|say)="([^"]+)"/g)) addSent(m[1]);
+}
+["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].forEach(add);
+["Door.", "Click.", "Wrong.", "Hello?", "Light.", "I am thirsty.", "I am cold.", "Up. Up. Up.", "Creak.", "Sorry?", "Quiet.", "It works!", "Load.", "Dog.", "The dog is dead.", "Rat.", "The rat is dead.", "The junk king.", "The king is dead.", "thirsty", "cold", "wrong"].forEach(addSent);
+fs.writeFileSync(path.join(__dirname, "texts.json"), JSON.stringify(out, null, 0));
+console.log(Object.keys(out).length, "textů");

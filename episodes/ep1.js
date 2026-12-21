@@ -1,53 +1,39 @@
-// Epizoda 1: Probuzení
-// Úroveň angličtiny: A0 -> A1. Kostkovaná místnost: hráč se pohybuje klepnutím a sám vyvolává věty a rozhovory.
+// Epizoda 1: Probuzení v bunkru
+// Úroveň angličtiny: A0 -> A1 (čísla, předměty). Hráč je sám, má jen deník. Cíl: rozluštit čtyřciferný kód na poklopu.
 // Typy kroků: title, inner, wake, walk, end (starší typy say, learn, point, find, explore dál fungují)
 window.EPISODE1 = {
   title: "Probuzení",
   steps: [
     { t: "title" },
-    { t: "inner", beep: true, text: "Pípání. Něco se vzdaluje a zase přibližuje. Hlasy… někdo mluví, ale nerozumím ani slovu." },
+    { t: "inner", beep: true, text: "Tiché pípání. Pak nic. Jen hučení někde za zdí." },
     { t: "wake" },
-    { t: "inner", text: "Strop. Beton. Jedna žárovka a tlumené hučení. V ruce hadička. Kde to jsem?" },
-    { t: "inner", text: "Podlaha je rozdělená na čtverce jako papír v sešitě. Pamatuju si rok 2000. Ale tohle není ono. Musím vstát a zjistit, kde jsem." },
+    { t: "inner", text: "Beton. Jedna žárovka. Ocelový poklop. Nikdo tu není. Na ruce mám stopy po jehle a v druhé ruce svírám deník." },
+    { t: "inner", text: "Podlaha je rozdělená na čtverce jako papír v sešitě. Pamatuju si rok 2000. Ale tohle není ono. Musím se dostat ven." },
     { t: "walk" },
     { t: "end" }
   ],
 
-  // Text v zápisníku. Slova, která hráč zná, jsou čitelná, ostatní rozmazaná.
-  notebookText: "Hello.\nMy name is ______.\nIf you can read this,\nyou are awake."
+  // Stránka deníku. Slova, která hráč zná, jsou čitelná, ostatní rozmazaná. Obsahuje druhou půlku kódu.
+  notebookText: "Hello.\nMy name is ______.\nIf you can read this,\nyou are awake.\nThe last numbers: zero, five."
 };
 
-// Místnost 9 x 11 dlaždic. x, y, w, h jsou dlaždice. Věci s polem say se dají zkoumat, s dialogue jsou lidé.
+// Místnost 9 x 11 dlaždic. x, y, w, h jsou dlaždice. Věci s polem say se dají zkoumat.
+// Kód poklopu: 7 3 0 5. Rádio říká první dvě čísla, deník poslední dvě. Kalendář a mapa učí čísla.
 window.ROOM1 = {
-  start: [3, 2],
-  idle: "Kryt. Beton, zabedněné okno, jedna žárovka. A dva lidé.",
-  self: { say: "Hand.", word: "hand", cz: "ruka", also: [["pain", "bolest"]], sent: ["My hand. Pain.", "Moje ruka. Bolest."], props: [["weak", "slabý"], ["tired", "unavený"], ["alone", "sám"]] },
+  start: [4, 3],
+  code: "7305",
+  idle: "Probudil jsem se v bunkru. Beton, jedna žárovka, ocelový poklop. Nikdo tu není. V ruce svírám deník. Musím se dostat ven.",
+  self: { say: "Hand.", word: "hand", cz: "ruka", also: [["diary", "deník"]], sent: ["My hand. My diary.", "Moje ruka. Můj deník."], props: [["weak", "slabý"], ["tired", "unavený"], ["alone", "sám"]], diary: true },
   objects: [
-    { id: "bed", kind: "bed", x: 1, y: 1, w: 2, h: 3, say: "Bed.", word: "bed", cz: "postel", sent: ["My bed. A blanket.", "Moje postel. Přikrývka."], give: { warm: 30 }, props: [["soft", "měkký"], ["safe", "bezpečný"], ["heavy", "těžký"]] },
+    { id: "bed", kind: "bed", x: 0, y: 1, w: 2, h: 3, say: "Bed.", word: "bed", cz: "postel", sent: ["My bed. A blanket.", "Moje postel. Přikrývka."], give: { warm: 30 }, props: [["soft", "měkký"], ["safe", "bezpečný"], ["heavy", "těžký"]] },
     { id: "table", kind: "table", x: 3, y: 1, w: 1, h: 1, say: "Water.", word: "water", cz: "voda", also: [["glass", "sklenice"], ["drink", "pít"]], sent: ["Drink water.", "Pij vodu."], give: { water: 45 }, props: [["empty", "prázdný"], ["full", "plný"], ["clear", "čirý"]] },
-    { id: "lamp", kind: "lamp", x: 4, y: 0, w: 1, h: 1, say: "Light.", word: "light", cz: "světlo", also: [["bulb", "žárovka"], ["generator", "generátor"]], sent: ["One bulb. The generator is loud.", "Jedna žárovka. Generátor hučí."], props: [["bright", "jasný"], ["weak", "slabý"], ["loud", "hlasitý"]] },
-    { id: "radio", kind: "radio", x: 5, y: 0, w: 1, h: 1, say: "Radio.", word: "radio", cz: "rádio", sent: ["No voice. Only noise.", "Žádný hlas. Jen šum."], props: [["old", "starý"], ["broken", "rozbitý"], ["quiet", "tichý"]] },
-    { id: "window", kind: "window", x: 6, y: 0, w: 2, h: 1, say: "Window.", word: "window", cz: "okno", sent: ["The window is closed.", "Okno je zabedněné."], props: [["closed", "zavřený"], ["dark", "tmavý"], ["cold", "studený"]] },
-    { id: "calendar", kind: "calendar", x: 0, y: 5, w: 1, h: 1, say: "Year.", word: "year", cz: "rok", also: [["calendar", "kalendář"]], sent: ["It is 2051.", "Je rok 2051."], note: "Dva tisíce padesát jedna? Pamatuju si rok 2000. Kolik let jsem pryč?" },
-    { id: "neighbor", kind: "bed2", x: 6, y: 3, w: 2, h: 3, dialogue: "neighbor" },
-    { id: "nurse", kind: "nurse", x: 6, y: 8, w: 1, h: 1, dialogue: "nurse" },
-    { id: "door", kind: "door", x: 4, y: 10, w: 1, h: 1, say: "Door.", word: "door", cz: "dveře", also: [["hatch", "poklop"]], door: true },
-    { id: "desk", kind: "desk", x: 1, y: 8, w: 2, h: 1, notebook: true, needs: "nurse", blockedText: "Na stole leží zápisník. Nejdřív zjistím, kde jsem. Promluvím si se ženou u poklopu." }
+    { id: "map", kind: "map", x: 0, y: -2, w: 2, h: 2, say: "Map.", word: "map", cz: "mapa", also: [["sector", "sektor"]], sent: ["Sector five. A red mark.", "Sektor pět. Červená značka."], note: "Nástěnná mapa okolí. Je plná červených značek. Zatím nevím, co znamenají. Možná z nich bude cesta ven.", props: [["five", "pět"], ["red", "červený"], ["north", "sever"], ["south", "jih"]] },
+    { id: "lamp", kind: "lamp", x: 3, y: -2, w: 1, h: 2, say: "Light.", word: "light", cz: "světlo", also: [["bulb", "žárovka"], ["generator", "generátor"]], sent: ["One bulb. The generator is loud.", "Jedna žárovka. Generátor hučí."], props: [["bright", "jasný"], ["weak", "slabý"], ["loud", "hlasitý"]] },
+    { id: "radio", kind: "radio", x: 4, y: -2, w: 2, h: 2, say: "Radio.", word: "radio", cz: "rádio", also: [["code", "kód"]], sent: ["...Code. Seven. Three. Seven. Three...", "...Kód. Sedm. Tři. Sedm. Tři..."], speakSent: true, clue: "radio", note: "Šum a pak mužský hlas. Opakuje dvě čísla. Zapíšu si je.", props: [["seven", "sedm"], ["three", "tři"], ["noise", "šum"]] },
+    { id: "calendar", kind: "calendar", x: 6, y: -2, w: 1, h: 2, say: "Year.", word: "year", cz: "rok", also: [["calendar", "kalendář"]], sent: ["It is 2051.", "Je rok 2051."], note: "Dva tisíce padesát jedna? Pamatuju si rok 2000. Kolik let jsem pryč?", props: [["zero", "nula"], ["one", "jedna"], ["two", "dvě"], ["five", "pět"]] },
+    { id: "door", kind: "door", x: 7, y: -2, w: 2, h: 2, say: "Door.", word: "door", cz: "dveře", also: [["hatch", "poklop"]], keypad: true },
+    { id: "crate", kind: "crate", x: 8, y: 3, w: 1, h: 1, say: "Box.", word: "box", cz: "bedna", sent: ["An old box. It is empty.", "Stará bedna. Je prázdná."], props: [["old", "starý"], ["empty", "prázdný"], ["hard", "tvrdý"]] },
+    { id: "puddle", kind: "puddle", x: 6, y: 6, w: 2, h: 1, block: false, say: "Puddle.", word: "puddle", cz: "kaluž", sent: ["A puddle. It is cold.", "Kaluž. Je studená."], props: [["wet", "mokrý"], ["cold", "studený"], ["dirty", "špinavý"]] }
   ],
-  dialogues: {
-    nurse: { id: "nurse", who: "Žena", sorry: "Sorry?", start: "a1", nodes: {
-      a1: { say: "Hello.", cz: "Ahoj.", teach: [["hello", "ahoj"]], choices: [{ t: "Hello.", cz: "Ahoj.", ok: true, next: "a2" }, { t: "Water.", cz: "Voda." }, { t: "Bed.", cz: "Postel." }] },
-      a2: { say: "I am Anna. I am a nurse. Name?", cz: "Jsem Anna. Jsem sestra. Jméno?", teach: [["name", "jméno"], ["nurse", "sestra"]], choices: [{ t: "I do not know.", cz: "Nevím.", ok: true, next: "a3" }, { t: "Yes.", cz: "Ano." }, { t: "Window.", cz: "Okno." }] },
-      a3: { say: "Pain?", cz: "Bolest?", teach: [["know", "vědět"]], choices: [{ t: "Yes.", cz: "Ano.", ok: true, next: "a3b" }, { t: "No.", cz: "Ne.", ok: true, next: "a3b" }] },
-      a3b: { say: "This is a shelter. You are safe.", cz: "Tohle je úkryt. Jsi v bezpečí.", teach: [["yes", "ano"], ["no", "ne"], ["shelter", "úkryt"], ["safe", "bezpečný"]], choices: [{ t: "Safe?", cz: "V bezpečí?", ok: true, next: "a4" }, { t: "Door.", cz: "Dveře." }] },
-      a4: { say: "Sleep. The doctor comes tomorrow.", cz: "Spi. Lékař přijde zítra.", teach: [["sleep", "spát"], ["doctor", "lékař"]], choices: [{ t: "Thank you.", cz: "Děkuju.", ok: true, next: "a5" }, { t: "No.", cz: "Ne." }] },
-      a5: { say: "You are welcome. Rest.", cz: "Není zač. Odpočívej.", teach: [["thank", "děkovat"], ["rest", "odpočívat"]], end: true }
-    } },
-    neighbor: { id: "neighbor", who: "Pán v posteli", sorry: "Hm?", start: "n1", nodes: {
-      n1: { say: "Hello. You are awake.", cz: "Ahoj. Jsi vzhůru.", teach: [["hello", "ahoj"], ["awake", "vzhůru"]], choices: [{ t: "Hello.", cz: "Ahoj.", ok: true, next: "n2" }, { t: "Door.", cz: "Dveře." }] },
-      n2: { say: "Are you okay?", cz: "Jsi v pořádku?", teach: [["okay", "v pořádku"]], choices: [{ t: "Yes.", cz: "Ano.", ok: true, next: "n3" }, { t: "No.", cz: "Ne.", ok: true, next: "n3" }] },
-      n3: { say: "Me too. I cannot sleep. The night is long.", cz: "Já taky. Nemůžu spát. Noc je dlouhá.", teach: [["night", "noc"], ["long", "dlouhý"]], choices: [{ t: "Sleep.", cz: "Spát.", ok: true, next: "n4" }, { t: "Light.", cz: "Světlo." }] },
-      n4: { say: "Good night.", cz: "Dobrou noc.", teach: [["good", "dobrý"]], end: true }
-    } }
-  }
+  dialogues: {}
 };

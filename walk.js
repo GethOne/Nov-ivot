@@ -1,71 +1,73 @@
-/* Kostkovaná místnost: pohyb klepnutím na dlaždici, předměty a lidé spouštějí věty a rozhovory.
-   WALK.mount(svg, room) vykreslí místnost a vrátí ovladač { begin(api), stop() }.
-   Data místnosti jsou v episodes/ep1.js (ROOM1). Rozhraní api dodává game.js. */
+/* Bunkr jako kreslený komiks: pozadí je obrázek (art/room.webp), postava jsou sprity (art/man_*.webp).
+   Pohyb po čtvercích klepnutím, předměty spouštějí věty. WALK.mount(svg, room) vrátí ovladač { begin(api), stop() }.
+   Data místnosti jsou v episodes/ep1.js (ROOM1), rozhraní api dodává game.js.
+   Pohled: zadní zeď (2 řádky, nejde po ní chodit) a podlaha 9 x 8 dlaždic. Předměty na zdi mají y = -2 nebo -1. */
 (function (root) {
   "use strict";
-  const C = 40, COLS = 9, ROWS = 11, NS = "http://www.w3.org/2000/svg";
-  const INK = "#d9cfb0";
+  const C = 40, COLS = 9, ROWS = 8, WALL = 2 * C, NS = "http://www.w3.org/2000/svg";
+  const ART = "art/";
   const mk = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v)); if (parent) parent.appendChild(n); return n; };
+  const px = (o) => ({ x: o.x * C, y: WALL + o.y * C, w: o.w * C, h: o.h * C });
+  // sprite: plátno 300 x 420, chodidla v (150, 404) -> zobrazení 55 x 77 jednotek
+  const SPR = { w: 55, h: 77, fx: 27.5, fy: 74 };
+  const FRAMES = {}; ["front", "back", "side"].forEach((v) => [0, 1, 2].forEach((f) => { const i = new Image(); i.src = `${ART}man_${v}${f}.webp`; FRAMES[v + f] = i.src; }));
+
+  // ---------- zvětšeniny: kreslené panely ----------
+  function detailSvg(room, o) {
+    const kind = o.self ? "self" : (o.kind || "box");
+    return `<img src="${ART}cu/${kind}.webp" alt="">`;
+  }
+  const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"];
+  function keypadSvg(txt) {
+    const keys = KEYS.map((k, i) => `<g class="kk" data-k="${k}"><rect x="${80 + (i % 3) * 140}" y="${210 + Math.floor(i / 3) * 120}" width="120" height="100" fill="transparent"/></g>`).join("");
+    return `<svg viewBox="0 0 900 720" aria-hidden="true"><image href="${ART}cu/keypad.webp" width="900" height="720"/>
+      <text id="kpDisp" x="300" y="152" text-anchor="middle" font-size="86" fill="#f2c14e" stroke="#17121c" stroke-width="4" paint-order="stroke" letter-spacing="30" font-family="Shantell Sans, cursive" font-weight="800">${txt}</text>${keys}</svg>`;
+  }
 
   function mount(svg, room) {
-    const defs = svg.querySelector("defs") || mk("defs", {}, svg);
-    svg.innerHTML = ""; svg.appendChild(defs);
-    if (!defs.querySelector("#ink")) {
-      defs.innerHTML = `
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c2b4a"/><stop offset="1" stop-color="#3c5f78"/></linearGradient>
-        <radialGradient id="lampGlow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-        <radialGradient id="moonGlow"><stop offset="0" stop-color="#bff3ea" stop-opacity=".5"/><stop offset="1" stop-color="#bff3ea" stop-opacity="0"/></radialGradient>
-        <pattern id="hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="9" stroke="${INK}" stroke-opacity=".22" stroke-width="1.2"/></pattern>
-        <filter id="ink" x="-2%" y="-2%" width="104%" height="104%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="n"/>
-          <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G" result="w"/>
-          <feColorMatrix in="w" type="saturate" values="0.45" result="s"/>
-          <feComponentTransfer in="s"><feFuncR type="linear" slope=".82"/><feFuncG type="linear" slope=".86"/><feFuncB type="linear" slope=".95" intercept=".02"/></feComponentTransfer>
-        </filter>`;
-    }
-    if (!defs.querySelector("#inkSprite")) defs.insertAdjacentHTML("beforeend", `
-      <filter id="inkSprite" x="-25%" y="-25%" width="150%" height="150%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="1" seed="3" result="n"/>
-        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="w"/>
-        <feColorMatrix in="w" type="saturate" values="0.5" result="s"/>
-        <feMorphology in="s" operator="dilate" radius="1.1" result="d"/>
-        <feFlood flood-color="#d9cfb0" flood-opacity=".92"/>
-        <feComposite in2="d" operator="in" result="outline"/>
-        <feMerge><feMergeNode in="outline"/><feMergeNode in="s"/></feMerge>
-      </filter>`);
-    const scene = mk("g", { id: "scene", filter: "url(#ink)" }, svg);
-    // podlaha jako kostkovaný papír
-    mk("rect", { class: "bg", x: 0, y: C, width: COLS * C, height: (ROWS - 2) * C, fill: "rgba(120,150,210,.05)" }, scene);
-    for (let i = 0; i <= COLS; i++) mk("line", { class: "bg", x1: i * C, y1: C, x2: i * C, y2: (ROWS - 1) * C, stroke: "#8fa6d0", "stroke-opacity": ".22", "stroke-width": 1 }, scene);
-    for (let j = 1; j < ROWS; j++) mk("line", { class: "bg", x1: 0, y1: j * C, x2: COLS * C, y2: j * C, stroke: "#8fa6d0", "stroke-opacity": ".22", "stroke-width": 1 }, scene);
-    // stěny nahoře a dole
-    [[0, 0], [0, (ROWS - 1) * C]].forEach(([x, y]) => { mk("rect", { class: "bg", x, y, width: COLS * C, height: C, fill: "url(#hatch)" }, scene); mk("line", { class: "bg", x1: 0, y1: y ? y : C, x2: COLS * C, y2: y ? y : C, stroke: INK, "stroke-opacity": ".7", "stroke-width": 2 }, scene); });
-    mk("circle", { id: "glow", cx: 4.5 * C, cy: 1.6 * C, r: 90, fill: "url(#lampGlow)" }, scene);
-
-    const objs = room.objects.map((o) => Object.assign({ seen: false }, o));
-    objs.forEach((o) => { const g = mk("g", { id: "o_" + o.id, class: "ob" }, o.kind === "nurse" ? svg : scene); (DRAW[o.kind] || DRAW.box)(g, o); });
-    // popisky "něco tu je"
-    const marks = {};
-    objs.filter((o) => o.say || o.dialogue || o.notebook).forEach((o) => {
-      const cx = (o.x + o.w / 2) * C, cy = o.y * C - 2 + (o.kind === "window" || o.kind === "lamp" ? 38 : 4);
-      const m = mk("circle", { class: "mark", cx, cy: Math.max(10, cy), r: 4 }, svg); marks[o.id] = m;
+    svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${COLS * C} ${WALL + ROWS * C}`);
+    const scene = mk("g", { id: "scene" }, svg);
+    mk("image", { href: ART + (room.bg || "room.webp"), x: 0, y: 0, width: COLS * C, height: WALL + ROWS * C, preserveAspectRatio: "none" }, scene);
+    const taken = new Set(room.taken || []);
+    // díl (o.part) po sebrání zmizí; věc ve scéně (o.pick) zůstane, jen už se z ní nedá nic vzít
+    const objs = room.objects.filter((o) => !(o.part && taken.has(o.id))).map((o) => Object.assign({ seen: false, picked: taken.has(o.id) }, o));
+    // předměty k sebrání (díly): samostatné obrázky, po sebrání zmizí
+    const sprites = {};
+    objs.filter((o) => o.img).forEach((o) => {
+      const im = mk("image", { href: ART + o.img, x: o.x * C - 4, y: WALL + o.y * C - 10, width: C + 8, height: C + 8, class: o.go ? "exitimg" : o.corpse ? "corpse" : "pickup" }, scene);
+      if (o.flip) im.setAttribute("transform", `translate(${2 * o.x * C + C} 0) scale(-1 1)`);
+      sprites[o.id] = im;
     });
-    // hráč a cíl
-    const target = mk("circle", { class: "tgt", r: 10, cx: -50, cy: -50 }, svg);
-    const me = mk("g", { id: "me" }, svg);
-    mk("ellipse", { cx: 0, cy: 14, rx: 12, ry: 4, fill: "rgba(0,0,0,.4)" }, me);
-    sprite(mk("g", { filter: "url(#inkSprite)" }, me), BODY, PAL.me, PX, -5.5 * PX, -13 * PX + 8);
-    const place = (el, x, y) => { el.style.transform = `translate(${x * C + C / 2}px, ${y * C + C / 2}px)`; };
-    const bed = objs.find((o) => o.id === "bed");
+    // značky: žlutá jiskra = ještě jsem na to nesáhl, tlumená fajfka = už prozkoumáno (pamatuje si to i po odchodu)
+    const marks = {}, seen0 = new Set(room.seen || []);
+    // co se s věcí dá ještě udělat: sebrat (ručička), prohledat (lupa)
+    const canPick = (o) => (o.part || o.pick) && !o.picked && !o.gone;
+    const canSearch = (o) => o.corpse && !o.searched;
+    function drawMark(o, seen) {
+      if (marks[o.id]) marks[o.id].remove();
+      const p = px(o), x = p.x + p.w - 13, y = o.y < 0 ? p.y + 24 : Math.max(WALL + 8, p.y - 2);
+      const g = mk("g", { transform: `translate(${x} ${y})` }, svg);
+      if (seen && (canPick(o) || canSearch(o))) mk("image", { href: ART + "ico/" + (canPick(o) ? "hand" : "search") + ".webp", x: -8, y: -8, width: 16, height: 16, class: "seenmark act" }, mk("g", { class: "mark" }, g));
+      else if (seen) mk("image", { href: ART + "ico/check.webp", x: -7, y: -7, width: 14, height: 14, class: "seenmark" }, g);
+      else mk("image", { href: ART + "ico/sparkle.webp", x: -9, y: -9, width: 18, height: 18 }, mk("g", { class: "mark" }, g));
+      marks[o.id] = g;
+    }
+    objs.filter((o) => o.say || o.dialogue || o.notebook || o.keypad || o.go || o.corpse).forEach((o) => { if (seen0.has(o.id)) o.seen = true; drawMark(o, o.seen); });
+    // stopy cesty, cíl, hráč
+    const pathg = mk("g", { id: "pathg" }, svg);
+    const me = mk("g", { id: "me" }, svg), hop = mk("g", { class: "hop" }, me), flip = mk("g", {}, hop);
+    const spr = mk("image", { href: FRAMES.front0, x: -SPR.fx, y: -SPR.fy, width: SPR.w, height: SPR.h }, flip);
+    const tileXY = (x, y) => ({ x: x * C, y: WALL + y * C });
+    const place = (x, y) => { me.style.transform = `translate(${x * C + C / 2}px, ${WALL + y * C + C - 4}px)`; };
+    const face = (view, frame, left) => { spr.setAttribute("href", FRAMES[view + frame]); flip.setAttribute("transform", left ? "scale(-1 1)" : ""); };
+    let view = "front", left = false;
     const pos = { x: room.start[0], y: room.start[1] };
-    me.style.transition = "none"; place(me, bed.x + 0.5, bed.y + 0.7); me.style.opacity = ".95";
-    svg.insertAdjacentHTML("beforeend", `<g id="specks" aria-hidden="true">${[[60, 300, ""], [150, 250, "s2"], [240, 320, "s3"], [310, 230, "s2"], [110, 180, ""], [200, 120, "s3"]].map((p) => `<circle class="sp ${p[2]}" cx="${p[0]}" cy="${p[1]}" r="1.5"/>`).join("")}</g>`);
+    me.style.transition = "none"; place(pos.x, pos.y);
 
     // ---------- logika ----------
     const blocked = new Set();
     const key = (x, y) => x + "," + y;
-    for (let x = 0; x < COLS; x++) { blocked.add(key(x, 0)); blocked.add(key(x, ROWS - 1)); }
-    objs.forEach((o) => { if (o.block !== false) for (let i = 0; i < o.w; i++) for (let j = 0; j < o.h; j++) blocked.add(key(o.x + i, o.y + j)); });
+    objs.forEach((o) => { if (o.block !== false && !o.part && o.y >= 0) for (let i = 0; i < o.w; i++) for (let j = 0; j < o.h; j++) blocked.add(key(o.x + i, o.y + j)); });
     const free = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !blocked.has(key(x, y));
     function bfs(from, goals) {
       const gs = new Set(goals.map((g) => key(g[0], g[1]))), q = [[from.x, from.y]], prev = { [key(from.x, from.y)]: null };
@@ -77,68 +79,173 @@
       return null;
     }
     const adjacent = (o) => { const t = []; for (let i = -1; i <= o.w; i++) for (let j = -1; j <= o.h; j++) { if ((i === -1 || i === o.w) === (j === -1 || j === o.h)) continue; if (free(o.x + i, o.y + j)) t.push([o.x + i, o.y + j]); } return t; };
-    const objAt = (x, y) => objs.find((o) => x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
+    const objAt = (x, y) => objs.find((o) => !o.gone && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
 
-    const S = { api: null, walking: 0, busy: false, done: new Set(), stopped: false, seenCount: 0 };
+    const S = { clues: {}, api: null, walking: 0, busy: false, done: new Set(), stopped: false, seenCount: 0 };
+    let stepN = 0;
+    function showPath(path) {
+      pathg.innerHTML = "";
+      path.forEach(([x, y], i) => {
+        const t = tileXY(x, y), last = i === path.length - 1;
+        const g = mk("g", { class: "ptile" + (last ? " last" : ""), "data-k": key(x, y), transform: `translate(${t.x + C / 2} ${t.y + C / 2})` }, pathg);
+        if (last) mk("image", { href: ART + "ui/target.png", x: -15, y: -15, width: 30, height: 30 }, mk("g", { class: "pin" }, g));
+        else mk("image", { href: ART + "ui/step.png", x: -6, y: -6, width: 12, height: 12 }, g);
+      });
+    }
+    function turnTo(o) {   // otočit se k předmětu
+      const cx = o.x + o.w / 2 - .5, cy = o.y + o.h / 2 - .5, dx = cx - pos.x, dy = cy - pos.y;
+      if (Math.abs(dy) >= Math.abs(dx)) { view = dy < 0 ? "back" : "front"; left = false; } else { view = "side"; left = dx < 0; }
+      face(view, 0, left);
+    }
     function moveTo(path, then) {
       const id = ++S.walking; let i = 0;
-      me.style.transition = "transform .14s linear";
+      me.style.transition = "transform .2s linear";
       const step = () => {
         if (id !== S.walking || S.stopped) return;
-        if (i >= path.length) { target.style.transform = "translate(-50px,-50px)"; return then && then(); }
-        pos.x = path[i][0]; pos.y = path[i][1]; place(me, pos.x, pos.y); i++; setTimeout(step, 150);
+        if (i >= path.length) { face(view, 0, left); setTimeout(() => { if (id === S.walking) pathg.innerHTML = ""; }, 250); return then && then(); }
+        const nx = path[i][0], ny = path[i][1], dx = nx - pos.x, dy = ny - pos.y;
+        if (dx) { view = "side"; left = dx < 0; } else if (dy) { view = dy < 0 ? "back" : "front"; left = false; }
+        pos.x = nx; pos.y = ny; place(pos.x, pos.y);
+        face(view, 1 + (stepN++ % 2), left);
+        hop.setAttribute("class", "hop " + (stepN % 2 ? "a" : "b"));
+        const t = pathg.querySelector(`[data-k="${key(pos.x, pos.y)}"]`); if (t && !t.classList.contains("last")) t.remove();
+        i++; setTimeout(step, 220);
       };
       step();
     }
     function onTap(e) {
       if (!S.api || S.stopped) return;
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
-      const p = pt.matrixTransform(svg.getScreenCTM().inverse()), tx = Math.floor(p.x / C), ty = Math.floor(p.y / C);
-      if (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) return;
+      const p = pt.matrixTransform(svg.getScreenCTM().inverse()), tx = Math.floor(p.x / C), ty = Math.floor((p.y - WALL) / C);
+      if (tx < 0 || tx >= COLS || ty < -2 || ty >= ROWS) return;
+      if (S.fight) return S.fight.tap(tx, ty, e);          // tahový boj si klepnutí řeší sám (fight.js)
       closePanel();
       const o = e.target.closest && e.target.closest("#me") ? { self: true } : objAt(tx, ty);
-      if (o && o.self) { S.walking++; return interact(room.self); }
-      if (o && (o.say || o.dialogue || o.notebook)) {
+      if (o && o.self) { S.walking++; face("front", 0, false); view = "front"; return interact(room.self); }
+      if (acts) { closeActs(); return; }
+      if (o && (o.say || o.dialogue || o.notebook || o.keypad || o.go || o.exit || o.corpse)) {
         const near = adjacent(o);
-        if (near.some((t) => t[0] === pos.x && t[1] === pos.y)) { S.walking++; return interact(o); }
+        if (near.some((t) => t[0] === pos.x && t[1] === pos.y)) { S.walking++; turnTo(o); return interact(o); }
         const path = bfs(pos, near); if (!path) return;
-        place2(target, near, path); return moveTo(path, () => interact(o));
+        showPath(path); return moveTo(path, () => { turnTo(o); interact(o); });
       }
       if (!free(tx, ty)) return;
       const path = bfs(pos, [[tx, ty]]); if (!path || !path.length) return;
-      place(target, tx, ty); moveTo(path);
+      showPath(path); moveTo(path);
     }
-    function place2(t, near, path) { const l = path[path.length - 1]; place(t, l[0], l[1]); }
     svg.addEventListener("click", onTap);
 
     // ---------- interakce ----------
     const A = () => S.api;
-    function idle() { A().setPanel({ html: room.idle || "", inner: true, hint: "Klepni na místo v pokoji. Klepni na věc nebo na člověka." }); }
+    function idle() { A().setDetail && A().setDetail(null); const t = typeof room.idle === "function" ? room.idle() : room.idle; A().setPanel({ html: t || "", inner: true, hint: room.hint || "Klepni na čtverec a půjdu tam. Klepni na věc a prozkoumám ji. Jiskra = ještě neprozkoumané." }); if (A().idleExtra) A().idleExtra(objs); }
     function closePanel() { if (S.busy) { S.busy = false; idle(); } }
-    function mark(o) { if (o.id && marks[o.id]) { marks[o.id].remove(); delete marks[o.id]; } o.seen = true; }
+    function mark(o) { if (!o.seen && o.id && A() && A().onSeen) A().onSeen(o.id); o.seen = true; if (!o.id || !marks[o.id]) return; if (o.gone) { marks[o.id].remove(); delete marks[o.id]; } else drawMark(o, true); }
+    // nabídka akcí u věci: oko (prozkoumat), ručička (sebrat), lupa (prohledat)
+    let acts = null;
+    function closeActs() { if (acts) { acts.remove(); acts = null; } }
+    function showActs(o) {
+      closeActs();
+      const box = svg.parentElement, list = [];
+      if (o.say) list.push(["eye", "Prozkoumat", () => { thing(o); }]);
+      if (canPick(o)) list.push(["hand", "Sebrat", () => doPick(o)]);
+      if (canSearch(o)) list.push(["search", "Prohledat", () => doSearch(o)]);
+      if (list.length === 1 && list[0][0] === "eye") return thing(o);
+      const p = px(o), m = svg.getScreenCTM(), r = box.getBoundingClientRect();
+      const pt = svg.createSVGPoint(); pt.x = p.x + p.w / 2; pt.y = p.y + (o.y < 1 ? p.h : 0); const c = pt.matrixTransform(m);
+      acts = document.createElement("div"); acts.className = "acts" + (o.y < 1 ? " below" : "");
+      acts.style.left = Math.max(80, Math.min(r.width - 80, c.x - r.left)) + "px"; acts.style.top = (c.y - r.top) + "px";
+      list.forEach(([ico, label, fn]) => {
+        const b = document.createElement("button"); b.innerHTML = `<img src="${ART}ico/${ico}.webp" alt=""><span>${label}</span>`;
+        b.addEventListener("click", (ev) => { ev.stopPropagation(); closeActs(); fn(); });
+        acts.appendChild(b);
+      });
+      box.appendChild(acts);
+      A().setPanel({ html: A().esc(o.actText || "Co s tím udělám?"), inner: true, hint: "Oko = prozkoumat, ručička = sebrat, lupa = prohledat." });
+    }
+    function doPick(o) {
+      const a = A(), items = o.part ? [o.item || o.id] : [].concat(o.pick);
+      o.picked = true;
+      if (o.part) { o.gone = true; const sp = sprites[o.id]; if (sp) { sp.classList.add("taken"); setTimeout(() => sp.remove(), 600); } }
+      mark(o); a.pick && a.pick(o, items);
+    }
+    function doSearch(o) { o.searched = true; mark(o); A().search && A().search(o); }
+    function addObj(o) {
+      o = Object.assign({ seen: false }, o); objs.push(o);
+      if (o.img) sprites[o.id] = mk("image", { href: ART + o.img, x: o.x * C - 6, y: WALL + o.y * C - 6, width: C + 12, height: C + 12, class: o.corpse ? "corpse" : "pickup" }, scene);
+      drawMark(o, o.seen); return o;
+    }
 
     function interact(o) {
       if (!A()) return;
       if (o.needs && !S.done.has(o.needs)) { S.busy = true; return A().setPanel({ html: A().esc(o.blockedText || "Ještě ne."), inner: true, hint: "Klepni jinam" }); }
       S.busy = true; mark(o);
+      if (canPick(o) || canSearch(o)) return showActs(o);
+      if (o.exit) return A().leave && A().leave(o);
+      if (o.go) return A().go && A().go(o);
+      if (o.keypad && A().doorOpen && A().doorOpen()) return A().leave(o);
       if (o.notebook) return A().onNotebook();
       if (o.dialogue) return dialogue(room.dialogues[o.dialogue], o);
+      if (o.keypad) return keypad(o);
       thing(o);
     }
+    const insetTop = (o) => Math.max(o.self ? pos.y : o.y + o.h - 1, pos.y) >= 4;
     function thing(o) {
       const a = A(); (o.also || []).forEach(([e, c]) => a.addWord(e, c)); a.addWord(o.word, o.cz); a.speak(o.say);
-      a.setPanel({ who: "", html: a.render(o.say), hint: `${o.word} = ${o.cz}${o.sent ? "" : ""}` });
+      a.setPanel({ who: "", html: a.render(o.say), hint: `${o.word} = ${o.cz}` });
+      if (a.setDetail) a.setDetail(detailSvg(room, o === room.self ? { self: true } : o), { top: insetTop(o === room.self ? { self: true } : o) });
       if (o.sent) { const p = document.createElement("div"); p.className = "sent"; p.innerHTML = `${a.render(o.sent[0])}<small>${a.esc(o.sent[1])}</small>`; a.choicesEl.appendChild(p); }
       (o.props || []).forEach(([en, cz]) => {
         const b = document.createElement("button");
-        const got = () => { b.classList.add("got"); b.textContent = `${en} = ${cz}`; };
+        const got = () => { b.classList.add("got"); b.innerHTML = `<b>${a.esc(en)}</b><i>${a.esc(cz)}</i>`; };
         if (a.hasWord(en)) got(); else b.textContent = en;
         b.addEventListener("click", (ev) => { ev.stopPropagation(); a.speak(en); if (!a.hasWord(en)) a.addWord(en, cz); got(); });
         a.choicesEl.appendChild(b);
       });
       if (o.note) { const q = document.createElement("div"); q.className = "sent note"; q.textContent = o.note; a.choicesEl.appendChild(q); }
+      if (o.diary) { const b = document.createElement("button"); b.innerHTML = "📖 Otevřít deník"; b.addEventListener("click", (ev) => { ev.stopPropagation(); S.clues.diary = true; a.onNotebook(); }); a.choicesEl.appendChild(b); }
+      if (o.clue) S.clues[o.clue] = true;
+      if (o.speakSent && o.sent) setTimeout(() => a.speak(o.sent[0]), 900);
       if (o.give && a.give) a.give(o.give);
-      if (o.door) a.toast("Poklop je zavřený.");
+      if (o.look && a.onLook) a.onLook(o);
+      if (o.beast && a.onBeast) a.onBeast(o.beast);
+      if (canPick(o) || canSearch(o)) {               // po prozkoumání nabídnout i sebrání
+        const b = document.createElement("button"); b.className = "actbtn";
+        b.innerHTML = `<img class="ico" src="${ART}ico/${canPick(o) ? "hand" : "search"}.webp" alt=""> ${canPick(o) ? "Sebrat" : "Prohledat"}`;
+        b.addEventListener("click", (ev) => { ev.stopPropagation(); canPick(o) ? doPick(o) : doSearch(o); });
+        a.choicesEl.appendChild(b);
+      }
+    }
+    // číselný zámek: poznámky se doplní jen o číslice, jejichž anglická slova hráč už zná
+    const NUM = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+    function keypad(o) {
+      const a = A(), code = room.code; let typed = "";
+      const known = (word) => a.hasWord(word);
+      a.addWord(o.word, o.cz); (o.also || []).forEach(([e, c]) => a.addWord(e, c));
+      a.speak("Door.");
+      a.setPanel({ who: "", html: a.render("Door. Code?"), hint: "Ťukej přímo na klávesnici." });
+      if (a.setDetail) a.setDetail(keypadSvg("····"), { tall: true });
+      const slots = ["_", "_", "_", "_"];
+      const fill = (i, w) => { if (known(w)) slots[i] = String(NUM[w]); };
+      if (S.clues.radio) { fill(0, "seven"); fill(1, "three"); }
+      if (S.clues.diary) { fill(2, "zero"); fill(3, "five"); }
+      const notes = document.createElement("div"); notes.className = "sent note";
+      notes.textContent = S.clues.radio || S.clues.diary ? "Moje poznámky: " + slots.join(" ") : "Nemám zatím žádné stopy. Rádio, deník, kalendář…";
+      a.choicesEl.appendChild(notes);
+      const kd = () => document.querySelector("#detail #kpDisp");
+      const paint = () => { const t = kd(); if (t) t.textContent = (typed + "····").slice(0, 4); };
+      const det = document.getElementById("detail");
+      det.onclick = (ev) => {
+        const g = ev.target.closest && ev.target.closest("[data-k]"); if (!g) return;
+        ev.stopPropagation(); const k = g.dataset.k;
+        g.classList.add("press"); setTimeout(() => g.classList.remove("press"), 160);
+        if (k === "del") typed = typed.slice(0, -1);
+        else if (k === "ok") {
+          if (typed === code) { a.speak("Click."); const t = kd(); if (t) t.textContent = "OK"; det.onclick = null; return a.finish && a.finish(); }
+          a.speak("Wrong."); a.addWord("wrong", "špatný"); typed = ""; a.hintEl.textContent = "Špatný kód. Zkus to znovu.";
+        } else if (typed.length < 4) { typed += k; a.speak(k === "0" ? "zero" : ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][+k]); }
+        paint();
+      };
+      paint();
     }
     function dialogue(d, o) {
       const a = A(); let showCz = false;
@@ -166,46 +273,23 @@
       go(d.start);
     }
 
+
     return {
       begin(api) {
         S.api = api; S.stopped = false; S.busy = false;
-        me.style.transition = "transform .6s ease"; place(me, pos.x, pos.y);
+        me.style.transition = "none"; place(pos.x, pos.y);
         svg.classList.add("interactive"); idle();
       },
-      stop() { S.stopped = true; S.api = null; S.walking++; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
+      addObj, closeActs: () => closeActs(),
+      stop() { closeActs(); S.stopped = true; S.api = null; S.walking++; pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
       done: () => S.done,
-      state: S, pos
+      state: S, pos,
+      idle: () => { S.busy = false; idle(); },
+      // pro boj (fight.js): mřížka, hráč a pohyb
+      kit: { svg, mk, C, COLS, ROWS, WALL, ART, pos, place, face, moveTo, showPath, bfs, free, blocked, key, pathg, me, objs,
+        setView: (v, l) => { view = v; left = l; face(v, 0, l); }, S }
     };
   }
-
-  // ---------- pixelové postavy ----------
-  const BODY = ["...hhhhh...", "..hhhhhhh..", "..hsssssh..", "..sksssks..", "..sssssss..", "...sssss...", ".kcccccck..", "kcccccccccK", "scccccccccs", "scccCCCcccs", ".ccccccccc.", "..cc...cc..", "..kk...kk.."];
-  const PAL = {
-    me: { h: "#4b3b30", s: "#e2b99b", k: "#14101e", K: "#14101e", c: "#7b88a6", C: "#5b6785" },
-    nurse: { h: "#3a2a22", s: "#e8c4a8", k: "#14101e", K: "#14101e", c: "#3f9d9a", C: "#2c6f6c" }
-  };
-  function sprite(g, rows, pal, px, ox, oy) {
-    rows.forEach((row, j) => { let i = 0; while (i < row.length) { const ch = row[i]; if (ch === ".") { i++; continue; } let n = 1; while (row[i + n] === ch) n++; mk("rect", { x: ox + i * px, y: oy + j * px, width: n * px + .4, height: px + .4, fill: pal[ch] || "#fff", "shape-rendering": "crispEdges" }, g); i += n; } });
-    return g;
-  }
-  const PX = 2.8;
-
-  // ---------- kresba předmětů ----------
-  const px = (o) => ({ x: o.x * C, y: o.y * C, w: o.w * C, h: o.h * C });
-  const R = (g, a) => mk("rect", Object.assign({ "stroke-linejoin": "round" }, a), g);
-  const DRAW = {
-    box(g, o) { const p = px(o); R(g, { x: p.x + 3, y: p.y + 3, width: p.w - 6, height: p.h - 6, rx: 4, fill: "#3a4666" }); },
-    bed(g, o) { const p = px(o); R(g, { x: p.x + 2, y: p.y + 2, width: p.w - 4, height: p.h - 4, rx: 6, fill: "#46567c" }); R(g, { x: p.x + 8, y: p.y + 8, width: p.w - 16, height: 26, rx: 8, fill: "#d3dbe9" }); R(g, { x: p.x + 4, y: p.y + 46, width: p.w - 8, height: p.h - 52, rx: 6, fill: "#5d71a0" }); mk("line", { x1: p.x + 6, y1: p.y + 46, x2: p.x + p.w - 6, y2: p.y + 46, stroke: INK, "stroke-opacity": ".6" }, g); },
-    bed2(g, o) { DRAW.bed(g, o); const p = px(o); sprite(g, ["..HHHHH..", ".HHHHHHH.", ".HsssssH.", ".sksssks.", ".sssssss.", "..sssss.."], { H: "#b9b9c4", s: "#cbb7a0", k: "#14101e" }, 3, p.x + p.w / 2 - 13.5, p.y + 10); },
-    table(g, o) { const p = px(o); R(g, { x: p.x + 5, y: p.y + 5, width: p.w - 10, height: p.h - 10, rx: 3, fill: "#5b4a3a" }); mk("path", { d: `M${p.x + 14} ${p.y + 14} L${p.x + 26} ${p.y + 14} L${p.x + 24} ${p.y + 28} L${p.x + 16} ${p.y + 28}Z`, fill: "rgba(150,200,240,.6)" }, g); },
-    desk(g, o) { const p = px(o); R(g, { x: p.x + 3, y: p.y + 6, width: p.w - 6, height: p.h - 12, rx: 3, fill: "#5b4a3a" }); R(g, { x: p.x + 24, y: p.y + 12, width: 22, height: 16, fill: "#8a4f3d" }); R(g, { x: p.x + 26, y: p.y + 14, width: 18, height: 3, fill: "#d7c9a8" }); },
-    window(g, o) { const p = px(o); R(g, { x: p.x + 4, y: p.y + 6, width: p.w - 8, height: C - 10, fill: "#241c14", stroke: "#8a7a5a", "stroke-width": 2 }); [0, 1, 2].forEach((i) => R(g, { x: p.x + 6, y: p.y + 9 + i * 9, width: p.w - 12, height: 6, fill: "#5b4a3a", stroke: "#2a1f15" })); mk("line", { x1: p.x + 20, y1: p.y + 15, x2: p.x + 60, y2: p.y + 15, stroke: "#9fb7a8", "stroke-opacity": ".55", "stroke-width": 1.5 }, g); },
-    lamp(g, o) { const p = px(o); mk("polygon", { points: `${p.x + 8},${p.y + 30} ${p.x + 32},${p.y + 30} ${p.x + 26},${p.y + 12} ${p.x + 14},${p.y + 12}`, fill: "#e8d28a" }, g); mk("circle", { cx: p.x + 20, cy: p.y + 32, r: 4, fill: "#fff3b0" }, g); },
-    door(g, o) { const p = px(o); R(g, { x: p.x + 3, y: p.y + 2, width: p.w - 6, height: C - 4, rx: 3, fill: "#4a525e", stroke: "#9aa3ad", "stroke-width": 2 }); mk("circle", { cx: p.x + 20, cy: p.y + 21, r: 9, fill: "none", stroke: "#c3ccd4", "stroke-width": 2 }, g); mk("line", { x1: p.x + 11, y1: p.y + 21, x2: p.x + 29, y2: p.y + 21, stroke: "#c3ccd4", "stroke-width": 2 }, g); mk("line", { x1: p.x + 20, y1: p.y + 12, x2: p.x + 20, y2: p.y + 30, stroke: "#c3ccd4", "stroke-width": 2 }, g); },
-    nurse(g, o) { const p = px(o), cx = p.x + 20, cy = p.y + 20; mk("ellipse", { cx, cy: cy + 14, rx: 12, ry: 4, fill: "rgba(0,0,0,.4)" }, g); { const b = mk("g", { filter: "url(#inkSprite)" }, g); sprite(b, BODY, PAL.nurse, PX, cx - 5.5 * PX, cy - 13 * PX + 8); mk("rect", { x: cx - 8, y: cy - 6, width: 16, height: 4, fill: "#8a8f7c", "shape-rendering": "crispEdges" }, b); } },
-    calendar(g, o) { const p = px(o); R(g, { x: p.x + 8, y: p.y + 4, width: 24, height: 30, fill: "#d9cfb0" }); R(g, { x: p.x + 8, y: p.y + 4, width: 24, height: 7, fill: "#b4475a" }); [0, 1, 2].forEach((r) => [0, 1, 2].forEach((c) => mk("rect", { x: p.x + 11 + c * 7, y: p.y + 14 + r * 6, width: 4, height: 3, fill: "#333", "shape-rendering": "crispEdges" }, g))); },
-    radio(g, o) { const p = px(o); R(g, { x: p.x + 6, y: p.y + 10, width: 28, height: 22, rx: 3, fill: "#6a5a45" }); mk("circle", { cx: p.x + 14, cy: p.y + 21, r: 6, fill: "#2a241b" }, g); mk("line", { x1: p.x + 22, y1: p.y + 16, x2: p.x + 30, y2: p.y + 16, stroke: INK, "stroke-opacity": ".8" }, g); mk("line", { x1: p.x + 22, y1: p.y + 22, x2: p.x + 30, y2: p.y + 22, stroke: INK, "stroke-opacity": ".8" }, g); mk("line", { x1: p.x + 28, y1: p.y + 10, x2: p.x + 36, y2: p.y + 1, stroke: INK, "stroke-width": 1.5 }, g); }
-  };
 
   root.WALK = { mount };
 })(window);
