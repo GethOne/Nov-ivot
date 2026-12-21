@@ -7,11 +7,11 @@
    Když slova místnosti slábnou, světlo v ní bliká: krátké opakování ho zase ustálí.
    Souřadnice x, y, w, h jsou v jednotkách hry (obrázek art/vault_*.webp má 3x víc pixelů, viz tools/art/vault.py). */
 window.VAULT = {
-  shaft: { x: 298, y: 47, w: 46, h: 343 },
+  shaft: { x: 307, y: 92, w: 43, h: 300 },
   rooms: [
-    { id: "bunkr", name: "Můj pokoj", x: 12, y: 72, w: 134, h: 96, open: true },
+    { id: "bunkr", name: "Můj pokoj", x: 10, y: 111, w: 138, h: 87, open: true },
     {
-      id: "dilna", name: "Dílna", x: 154, y: 72, w: 134, h: 96, cat: "Materiály", need: 5, parts: 3,
+      id: "dilna", name: "Dílna", x: 157, y: 111, w: 147, h: 87, cat: "Materiály", need: 5, parts: 3,
       gives: "Nářadí. Teď se dají opravovat další místnosti.",
       where: "Kov, drát, trubku, sklo a dřevo najdeš venku na povrchu.",
       words: [["metal", "kov"], ["wire", "drát"], ["pipe", "trubka"], ["glass", "sklo"], ["wood", "dřevo"], ["tool", "nářadí"], ["hammer", "kladivo"], ["fix", "opravit"], ["broken", "rozbitý"]],
@@ -24,7 +24,7 @@ window.VAULT = {
       ]
     },
     {
-      id: "kuchyne", name: "Kuchyně", x: 12, y: 180, w: 134, h: 96, cat: "Jídlo", need: 6, parts: 4, requires: "dilna",
+      id: "kuchyne", name: "Kuchyně", x: 10, y: 207, w: 138, h: 87, cat: "Jídlo", need: 6, parts: 4, requires: "dilna",
       gives: "Teplé jídlo. Výpravy můžou být delší.",
       where: "Jídlo najdeš venku, až rádio objeví další místa.",
       words: [["food", "jídlo"], ["hungry", "hladový"], ["cook", "vařit"], ["eat", "jíst"], ["bread", "chléb"], ["rice", "rýže"], ["salt", "sůl"], ["pot", "hrnec"], ["knife", "nůž"], ["can", "konzerva"]],
@@ -37,7 +37,7 @@ window.VAULT = {
       ]
     },
     {
-      id: "spolecenska", name: "Společenská", x: 154, y: 180, w: 134, h: 96, cat: "Pocity", need: 6, parts: 4, requires: "dilna",
+      id: "spolecenska", name: "Společenská", x: 157, y: 207, w: 147, h: 87, cat: "Pocity", need: 6, parts: 4, requires: "dilna",
       gives: "Lidé, které potkáš venku, tu můžou zůstat. Rozhovory, pocity, naslouchání.",
       where: "Pár slov o pocitech už znáš z bunkru. Další přinesou lidé.",
       words: [["alone", "sám"], ["tired", "unavený"], ["safe", "bezpečný"], ["weak", "slabý"], ["sad", "smutný"], ["angry", "naštvaný"], ["afraid", "vystrašený"], ["calm", "klidný"], ["happy", "šťastný"], ["feel", "cítit"], ["talk", "mluvit"]],
@@ -50,7 +50,7 @@ window.VAULT = {
       ]
     },
     {
-      id: "osetrovna", name: "Ošetřovna", x: 12, y: 288, w: 134, h: 96, cat: "Tělo", need: 6, parts: 5, requires: "dilna",
+      id: "osetrovna", name: "Ošetřovna", x: 10, y: 304, w: 138, h: 88, cat: "Tělo", need: 6, parts: 5, requires: "dilna",
       gives: "Ošetříš zranění z výprav. A možná zjistíš, odkud jsou ty stopy po jehle.",
       where: "Slova o těle přinesou výpravy a lidé.",
       words: [["hand", "ruka"], ["arm", "paže"], ["leg", "noha"], ["head", "hlava"], ["heart", "srdce"], ["pain", "bolest"], ["needle", "jehla"], ["scar", "jizva"], ["breathe", "dýchat"], ["sleep", "spát"]],
@@ -63,7 +63,7 @@ window.VAULT = {
       ]
     },
     {
-      id: "archiv", name: "Počítačovna", x: 154, y: 288, w: 134, h: 96, cat: "Čas a paměť", need: 5, parts: 3, requires: "dilna",
+      id: "archiv", name: "Počítačovna", x: 157, y: 304, w: 147, h: 88, cat: "Čas a paměť", need: 5, parts: 3, requires: "dilna",
       gives: "Archiv a velký počítač trezoru: kurz angličtiny A1 (diskety), gramatika, staré zprávy a Prověrka A1 nanečisto.",
       where: "Slova o čase a paměti: rok, den, noc, jméno, fotka… Většinu znám z bunkru.",
       words: [["year", "rok"], ["day", "den"], ["night", "noc"], ["before", "předtím"], ["after", "potom"], ["remember", "pamatovat si"], ["forget", "zapomenout"], ["photo", "fotka"], ["name", "jméno"], ["old", "starý"]],

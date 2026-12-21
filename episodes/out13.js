@@ -3,6 +3,7 @@ window.OUT13 = {
   bg: "outside13.webp",
   place: "Rádiová věž",
   start: [1, 4],
+  cols: 9, rows: 7,
   entries: { out12: [1, 4] },
   tier: 6, respawn: 0, goal: 4,
   foes: [{ type: "guard", x: 6, y: 3, loot: ["battery", "metal", "metal", "wire"] }, { type: "drone", x: 4, y: 1 }, { type: "drone", x: 5, y: 6 }],

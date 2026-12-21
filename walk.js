@@ -4,13 +4,9 @@
    Pohled: zadní zeď (2 řádky, nejde po ní chodit) a podlaha 9 x 8 dlaždic. Předměty na zdi mají y = -2 nebo -1. */
 (function (root) {
   "use strict";
-  const C = 40, COLS = 9, ROWS = 8, WALL = 2 * C, NS = "http://www.w3.org/2000/svg";
+  const C = 40, NS = "http://www.w3.org/2000/svg";
   const ART = "art/";
   const mk = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); Object.entries(attrs || {}).forEach(([k, v]) => n.setAttribute(k, v)); if (parent) parent.appendChild(n); return n; };
-  const px = (o) => ({ x: o.x * C, y: WALL + o.y * C, w: o.w * C, h: o.h * C });
-  // sprite: plátno 300 x 420, chodidla v (150, 404) -> zobrazení 55 x 77 jednotek
-  const SPR = { w: 55, h: 77, fx: 27.5, fy: 74 };
-  const FRAMES = {}; ["front", "back", "side"].forEach((v) => [0, 1, 2].forEach((f) => { const i = new Image(); i.src = `${ART}man_${v}${f}.webp`; FRAMES[v + f] = i.src; }));
 
   // ---------- zvětšeniny: kreslené panely ----------
   function detailSvg(room, o) {
@@ -21,11 +17,18 @@
   function keypadSvg(txt) {
     const keys = KEYS.map((k, i) => `<g class="kk" data-k="${k}"><rect x="${80 + (i % 3) * 140}" y="${210 + Math.floor(i / 3) * 120}" width="120" height="100" fill="transparent"/></g>`).join("");
     return `<svg viewBox="0 0 900 720" aria-hidden="true"><image href="${ART}cu/keypad.webp" width="900" height="720"/>
-      <text id="kpDisp" x="300" y="152" text-anchor="middle" font-size="86" fill="#f2c14e" stroke="#17121c" stroke-width="4" paint-order="stroke" letter-spacing="30" font-family="Shantell Sans, cursive" font-weight="800">${txt}</text>${keys}</svg>`;
+      <text id="kpDisp" x="300" y="152" text-anchor="middle" font-size="86" fill="#d8ad56" stroke="#121116" stroke-width="4" paint-order="stroke" letter-spacing="30" font-family="Shantell Sans, sans-serif" font-weight="800">${txt}</text>${keys}</svg>`;
   }
 
   function mount(svg, room) {
+    const COLS = room.cols || 9, ROWS = room.rows || 8, WALL_ROWS = room.wallRows || 2, WALL = WALL_ROWS * C;
+    const px = (o) => ({ x: o.x * C, y: WALL + o.y * C, w: o.w * C, h: o.h * C });
     svg.innerHTML = ""; svg.setAttribute("viewBox", `0 0 ${COLS * C} ${WALL + ROWS * C}`);
+    if (svg.parentElement) {
+      const ratio = COLS / (ROWS + WALL_ROWS);
+      svg.parentElement.style.aspectRatio = `${COLS} / ${ROWS + WALL_ROWS}`;
+      svg.parentElement.style.width = `min(100%, calc(55dvh * ${ratio.toFixed(3)}))`;
+    }
     const scene = mk("g", { id: "scene" }, svg);
     mk("image", { href: ART + (room.bg || "room.webp"), x: 0, y: 0, width: COLS * C, height: WALL + ROWS * C, preserveAspectRatio: "none" }, scene);
     const taken = new Set(room.taken || []);
@@ -55,13 +58,17 @@
       marks[o.id] = g;
     }
     objs.filter((o) => o.say || o.dialogue || o.notebook || o.keypad || o.go || o.corpse || o.npc).forEach((o) => { if (seen0.has(o.id)) o.seen = true; drawMark(o, o.seen); });
-    // stopy cesty, cíl, hráč
+    // stopy cesty, prach pod kroky, hráč (kloubová S.T.A.L.K.E.R. postava z anim.js)
     const pathg = mk("g", { id: "pathg" }, svg);
-    const me = mk("g", { id: "me" }, svg), hop = mk("g", { class: "hop" }, me), flip = mk("g", {}, hop);
-    const spr = mk("image", { href: FRAMES.front0, x: -SPR.fx, y: -SPR.fy, width: SPR.w, height: SPR.h }, flip);
+    const dustg = mk("g", { id: "dustg" }, svg);
+    const me = mk("g", { id: "me" }, svg);
+    const rig = root.ANIM ? root.ANIM.createPlayer(me) : null;
     const tileXY = (x, y) => ({ x: x * C, y: WALL + y * C });
     const place = (x, y) => { me.style.transform = `translate(${x * C + C / 2}px, ${WALL + y * C + C - 4}px)`; };
-    const face = (view, frame, left) => { spr.setAttribute("href", FRAMES[view + frame]); flip.setAttribute("transform", left ? "scale(-1 1)" : ""); };
+    const face = (v, frame, l) => {
+      if (!rig) return;
+      if (frame) rig.startWalk(v, l); else { rig.stopWalk(); rig.setPose(v, l); }
+    };
     let view = "front", left = false;
     const pos = { x: room.start[0], y: room.start[1] };
     me.style.transition = "none"; place(pos.x, pos.y);
@@ -84,7 +91,6 @@
     const objAt = (x, y) => objs.find((o) => !o.gone && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
 
     const S = { clues: {}, api: null, walking: 0, busy: false, done: new Set(), stopped: false, seenCount: 0 };
-    let stepN = 0;
     function showPath(path) {
       pathg.innerHTML = "";
       path.forEach(([x, y], i) => {
@@ -101,17 +107,17 @@
     }
     function moveTo(path, then) {
       const id = ++S.walking; let i = 0;
-      me.style.transition = "transform .2s linear";
+      me.style.transition = "transform .21s linear";
       const step = () => {
-        if (id !== S.walking || S.stopped) return;
+        if (id !== S.walking || S.stopped) { if (rig) rig.stopWalk(); return; }
         if (i >= path.length) { face(view, 0, left); setTimeout(() => { if (id === S.walking) pathg.innerHTML = ""; }, 250); return then && then(); }
-        const nx = path[i][0], ny = path[i][1], dx = nx - pos.x, dy = ny - pos.y;
+        const ox = pos.x, oy = pos.y, nx = path[i][0], ny = path[i][1], dx = nx - ox, dy = ny - oy;
         if (dx) { view = "side"; left = dx < 0; } else if (dy) { view = dy < 0 ? "back" : "front"; left = false; }
+        if (root.ANIM) root.ANIM.spawnDust(dustg, ox * C + C / 2, WALL + oy * C + C - 4);
         pos.x = nx; pos.y = ny; place(pos.x, pos.y);
-        face(view, 1 + (stepN++ % 2), left);
-        hop.setAttribute("class", "hop " + (stepN % 2 ? "a" : "b"));
+        face(view, 1, left);
         const t = pathg.querySelector(`[data-k="${key(pos.x, pos.y)}"]`); if (t && !t.classList.contains("last")) t.remove();
-        i++; setTimeout(step, 220);
+        i++; setTimeout(step, 210);
       };
       step();
     }
@@ -119,7 +125,7 @@
       if (!S.api || S.stopped) return;
       const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
       const p = pt.matrixTransform(svg.getScreenCTM().inverse()), tx = Math.floor(p.x / C), ty = Math.floor((p.y - WALL) / C);
-      if (tx < 0 || tx >= COLS || ty < -2 || ty >= ROWS) return;
+      if (tx < 0 || tx >= COLS || ty < -WALL_ROWS || ty >= ROWS) return;
       if (S.fight) return S.fight.tap(tx, ty, e);          // tahový boj si klepnutí řeší sám (fight.js)
       closePanel();
       const o = e.target.closest && e.target.closest("#me") ? { self: true } : objAt(tx, ty);
@@ -199,7 +205,7 @@
       if (o.keypad) return keypad(o);
       thing(o);
     }
-    const insetTop = (o) => Math.max(o.self ? pos.y : o.y + o.h - 1, pos.y) >= 4;
+    const insetTop = (o) => Math.max(o.self ? pos.y : o.y + o.h - 1, pos.y) >= Math.floor(ROWS / 2);
     function thing(o) {
       const a = A(); (o.also || []).forEach(([e, c]) => a.addWord(e, c)); a.addWord(o.word, o.cz); a.speak(o.say);
       a.setPanel({ who: "", html: a.render(o.say), hint: `${o.word} = ${o.cz}` });
@@ -292,12 +298,12 @@
         svg.classList.add("interactive"); idle();
       },
       addObj, removeObj, closeActs: () => closeActs(), mark: (o) => mark(o),
-      stop() { closeActs(); S.stopped = true; S.api = null; S.walking++; pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
+      stop() { closeActs(); S.stopped = true; S.api = null; S.walking++; if (rig) rig.stopWalk(); pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
       done: () => S.done,
       state: S, pos,
       idle: () => { S.busy = false; idle(); },
       // pro boj (fight.js): mřížka, hráč a pohyb
-      kit: { svg, mk, C, COLS, ROWS, WALL, ART, pos, place, face, moveTo, showPath, bfs, free, blocked, key, pathg, me, objs,
+      kit: { svg, mk, C, COLS, ROWS, WALL, ART, pos, place, face, moveTo, showPath, bfs, free, blocked, key, pathg, dustg, me, rig, objs,
         setView: (v, l) => { view = v; left = l; face(v, 0, l); }, S }
     };
   }

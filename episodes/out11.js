@@ -3,6 +3,7 @@ window.OUT11 = {
   bg: "outside11.webp",
   place: "Farma",
   start: [1, 4],
+  cols: 9, rows: 7,
   entries: { out9: [1, 4], out12: [7, 4] },
   tier: 4, respawn: 0.5, goal: 5,
   foes: [{ type: "boar", x: 5, y: 6, loot: ["meat"] }, { type: "boar", x: 7, y: 5, loot: ["meat"] }],

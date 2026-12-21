@@ -3,6 +3,7 @@ window.OUT9 = {
   bg: "outside9.webp",
   place: "Škola",
   start: [1, 4],
+  cols: 9, rows: 7,
   entries: { out6: [1, 4], out11: [7, 4] },
   tier: 4, respawn: 0.4, goal: 5,
   foes: [{ type: "thug", x: 5, y: 4, loot: ["$4", "pipe"] }, { type: "thug", x: 6, y: 6, loot: ["$3"] }],

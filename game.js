@@ -783,6 +783,7 @@
   let vsel = null, vlit = null;
   function renderVault() {
     const svg = el.room; svg.setAttribute("viewBox", "0 0 360 400");
+    if (svg.parentElement) { svg.parentElement.style.aspectRatio = "9 / 10"; svg.parentElement.style.width = ""; }
     const sh = V.shaft, firstTrip = !(world.trips.out1 && world.trips.out1.done);
     let h = `<image href="art/vault_dark.webp" width="360" height="400" preserveAspectRatio="none"/><defs>`;
     V.rooms.forEach((r) => { h += `<clipPath id="cp-${r.id}"><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/></clipPath>`; });
@@ -794,9 +795,9 @@
       if (L >= 2) h += `<rect class="glowlv lv${L}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" clip-path="url(#cp-${r.id})"/>`;
     });
     V.rooms.forEach((r) => {
-      const st = roomState(r), L = lvl(r), lx = r.x + 6, ly = r.y + 13;
-      h += `<text class="vlabel ${st}" x="${lx}" y="${ly}">${esc(r.name)}${L >= 2 ? " " + ROMAN[L] : ""}</text>`;
-      if (st === "open" && r.words) { const c = cond(r); h += `<g class="vcond" transform="translate(${r.x + 6} ${r.y + 18})"><rect width="44" height="4" class="bg"/><rect width="${(44 * c / 100).toFixed(1)}" height="4" class="${c < 50 ? "low" : c < 75 ? "mid" : "hi"}"/></g>`; }
+      const st = roomState(r), L = lvl(r);
+      if (L >= 2) h += `<text class="vlabel ${st}" x="${r.x + r.w - 8}" y="${r.y + 15}" text-anchor="end">${ROMAN[L]}</text>`;
+      if (st === "open" && r.words) { const c = cond(r); h += `<g class="vcond" transform="translate(${r.x + 6} ${r.y + 20})"><rect width="46" height="4.5" class="bg"/><rect width="${(46 * c / 100).toFixed(1)}" height="4.5" class="${c < 50 ? "low" : c < 75 ? "mid" : "hi"}"/></g>`; }
       if (st === "locked") h += `<image href="art/ico/lock.webp" x="${r.x + r.w / 2 - 11}" y="${r.y + r.h / 2 - 11}" width="22" height="22" opacity=".85"/>`;
       if (st === "ready" || (st === "open" && canUp(r))) h += `<g transform="translate(${r.x + r.w - 16} ${r.y + 16})"><g class="mark"><image href="art/ico/${st === "ready" ? "sparkle" : "star"}.webp" x="-11" y="-11" width="22" height="22"/></g></g>`;
       if (st === "open" && r.words && cond(r) < 50) h += `<image href="art/ico/bulb.webp" x="${r.x + r.w - 26}" y="${r.y + 4}" width="20" height="20" class="blink"/>`;

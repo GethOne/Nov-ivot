@@ -21,6 +21,7 @@ window.EPISODE1 = {
 // Kód poklopu: 7 3 0 5. Rádio říká první dvě čísla, deník poslední dvě. Kalendář a mapa učí čísla.
 window.ROOM1 = {
   start: [4, 3],
+  cols: 9, rows: 7,
   code: "7305",
   idle: "Probudil jsem se v bunkru. Beton, jedna žárovka, ocelový poklop. Nikdo tu není. V ruce svírám deník. Musím se dostat ven.",
   self: { say: "Hand.", word: "hand", cz: "ruka", also: [["diary", "deník"]], sent: ["My hand. My diary.", "Moje ruka. Můj deník."], props: [["weak", "slabý"], ["tired", "unavený"], ["alone", "sám"]], diary: true },
