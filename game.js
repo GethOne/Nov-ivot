@@ -19,6 +19,8 @@
   const words = new Map(Object.entries(saved.words || {})); // en -> cz
   let soundOn = saved.sound !== false;
   let vibOn = saved.vib !== false;
+  let godOn = !!saved.god;
+  window.GOD = godOn;
   function vibe(pattern) {
     if (!vibOn) return;
     try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern); } catch (e) { /* nic */ }
@@ -34,7 +36,7 @@
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
-  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, done: [...done], world }); }
+  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, god: godOn, done: [...done], world }); }
 
   // Kapitoly deníku. Každá kapitola je lekce angličtiny. Zatím je hotová jen první.
   const CHAPTERS = [
@@ -47,7 +49,7 @@
     { id: "c7", ic: "🎞️", intro: "Stránka je slepená. Něco se vrací dřív, než chci.", t: "Vzpomínka", d: "Flashback: něco se vrací", after: "c6" },
     { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A hlas, který zná moje jméno.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
   ];
-  const isOpen = (c) => c.id === "ep1" || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
+  const isOpen = (c) => godOn || c.id === "ep1" || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
 
   // ---------- zvuk ----------
   let audioCtx = null;
@@ -457,6 +459,7 @@
     mode = "room"; world.loc = "room"; persist(); setPlace(world.hatch ? "Můj pokoj" : "Probuzení");
     window.ROOM1.seen = (world.seen.room || []).slice();
     el.diary.hidden = true; resetScene();
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
     idx = Math.max(0, EP.steps.findIndex((s) => s.t === "walk"));
     inRoom = true;
     el.dark.style.transition = "opacity 1.8s ease"; el.room.style.transition = "filter 1.8s ease";
@@ -837,6 +840,7 @@
     wakeMsg = null; mode = "vault"; world.loc = "vault"; persist();
     stopNeeds(); if (scene) { scene.stop(); scene = null; }
     el.diary.hidden = true; inRoom = true;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
     fadeSwap(() => { setPlace("Trezor"); vaultIdle(first); if (first) speak("Hello?"); });
   }
   el.room.addEventListener("click", (e) => {
@@ -1006,7 +1010,7 @@
     const R = SCREENS()[id]; if (!R) return;
     curScreen = id; syncFlags();
     mode = "out"; world.loc = "out"; persist(); setPlace(R.place);
-    const mb = $("#mapBtn"); if (mb) mb.hidden = !R || R.road;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn && (!R || R.road);
     const t = world.trips[id] || (world.trips[id] = { looked: [], taken: [], done: false });
     if (!R.start0) R.start0 = R.start;
     R.start = (from && R.entries && R.entries[from]) || R.start0;
@@ -1015,7 +1019,7 @@
     if (scene) scene.stop();
     el.room.classList.remove("blurry"); el.dark.style.opacity = 0;
     const corpses = (t.corpses || []).map(corpseObj);
-    const fresh = !t.cleared && R.foes;        // první příchod s nepřáteli: postavy, které se schovávají, se ukážou až po boji
+    const fresh = !godOn && !t.cleared && R.foes;        // první příchod s nepřáteli: v božském módu jsou vidět i schovaná NPC hned
     const objs = visibleObjs(R).filter((o) => !(o.afterFight && fresh));
     scene = WALK.mount(el.room, Object.assign({}, R, { objects: objs.concat(corpses) }));
     scene.begin(Object.assign(baseApi(), {
@@ -1041,25 +1045,62 @@
       talk(o) { talkTo(o.npc, R, t, o); },
       finale(o) { finale(R, t, o); },
       go(o) {
-        if (o.need && !goalMet(o.need)) { setPanel({ html: esc(o.wait || "Nejdřív se rozhlédnu tady."), inner: true, hint: "Klepni jinam" }); return; }
-        if (o.gate && !flag("gate_open") && !npcGone(o.gate)) { setPanel({ html: esc(o.wait || "Tudy zatím neprojdu."), inner: true, hint: "Promluv s hlídačem (klepni na něj)." }); return; }
-        if (o.key && !have(o.key)) {
+        if (!godOn && o.need && !goalMet(o.need)) { setPanel({ html: esc(o.wait || "Nejdřív se rozhlédnu tady."), inner: true, hint: "Klepni jinam" }); return; }
+        if (!godOn && o.gate && !flag("gate_open") && !npcGone(o.gate)) { setPanel({ html: esc(o.wait || "Tudy zatím neprojdu."), inner: true, hint: "Promluv s hlídačem (klepni na něj)." }); return; }
+        if (!godOn && o.key && !have(o.key)) {
           const owned = (world.store[o.key] || 0) + (world.bag[o.key] || 0) > 0;
           setPanel({ html: esc(owned ? "Brána k věži je zamčená. Klíč s cedulkou TOWER mám, ale nevím, co je to za věc: neznám jeho anglické jméno." : (o.locked || "Zamčeno.")), inner: true, hint: owned ? "Přeložím ho v batohu nebo doma ve skladu (ikona batohu nahoře)." : "Klíč s cedulkou TOWER měl Šrotař na sběrném dvoře." }); return;
         }
         const T2 = SCREENS()[o.go], t2 = world.trips[o.go];
-        if (T2 && T2.foes && !(t2 && t2.cleared) && !hasWeapon()) { setPanel({ html: esc(o.noGun || "Odtamtud jde nebezpečí. Bez zbraně tam nepůjdu."), inner: true, hint: "Zbraň najdu v dílně v trezoru." }); return; }
+        if (!godOn && T2 && T2.foes && !(t2 && t2.cleared) && !hasWeapon()) { setPanel({ html: esc(o.noGun || "Odtamtud jde nebezpečí. Bez zbraně tam nepůjdu."), inner: true, hint: "Zbraň najdu v dílně v trezoru." }); return; }
         if (!T2) { setPanel({ html: esc(o.wait || "Tudy se dá jít dál. Tam půjdu příště."), inner: true, hint: "Klepni jinam" }); return; }
         fadeSwap(() => goScreen(o.go, id));
       },
       leave() {
-        if (!(world.trips.out1 && world.trips.out1.done) && t.looked.length < R.goal) { setPanel({ html: esc(`Ještě ne. Zatím jsem viděl jen ${t.looked.length} věcí z ${R.goal}. Chci vědět, jak vypadá svět.`), inner: true, hint: "Klepni jinam" }); return; }
+        if (!godOn && !(world.trips.out1 && world.trips.out1.done) && t.looked.length < R.goal) { setPanel({ html: esc(`Ještě ne. Zatím jsem viděl jen ${t.looked.length} věcí z ${R.goal}. Chci vědět, jak vypadá svět.`), inner: true, hint: "Klepni jinam" }); return; }
         tripEnd();
       }
     }));
     if (R.road) return;
     const wave = pickWave(R, t);
-    if (wave) setTimeout(() => R.boss && !t.cleared ? bossTalk(R, t, wave) : startFight(R, t, wave), 500);
+    if (wave) {
+      if (godOn) mountPassiveFoes(R, t, wave);
+      else setTimeout(() => R.boss && !t.cleared ? bossTalk(R, t, wave) : startFight(R, t, wave), 500);
+    }
+  }
+  // Božský mód: vykreslí nepřátele klidně na mapě; neútočí, dokud na některého neklikneš a nevystřelíš
+  function mountPassiveFoes(R, t, wave) {
+    if (!scene || !wave || !wave.length) return;
+    const k = scene.kit, lay = k.mk("g", { id: "passiveFoes" });
+    k.svg.insertBefore(lay, k.me);
+    const list = wave.map((f) => {
+      const d = FOES[f.type], w = d.w || 60, h = d.h || 48, flyOff = d.fly ? 14 : 0;
+      const g = k.mk("g", { class: "foe passive" + (d.fly ? " flying" : "") }, lay);
+      g.style.transform = `translate(${f.x * k.C + k.C / 2}px, ${k.WALL + f.y * k.C + k.C - 2}px)`;
+      k.mk("ellipse", { cx: 0, cy: 1, rx: d.fly ? 13 : 16, ry: 4.5, fill: "rgba(8,8,12,.55)" }, g);
+      const fl = k.mk("g", { class: "foe-body" }, g);
+      k.mk("image", { href: d.img, x: -w / 2, y: 4 - h - flyOff, width: w, height: h }, fl);
+      if (d.boss) { g.classList.add("bossfoe"); const nm = k.mk("text", { y: -h - 10, class: "bossname" }, g); nm.textContent = d.name; }
+      k.blocked.add(k.key(f.x, f.y));
+      return f;
+    });
+    const clearPassive = () => {
+      list.forEach((f) => k.blocked.delete(k.key(f.x, f.y)));
+      lay.remove();
+      k.S.passiveTap = null;
+    };
+    k.S.passiveTap = (tx, ty) => {
+      const hit = list.find((f) => f.x === tx && f.y === ty);
+      if (!hit) return false;
+      clearPassive();
+      startFight(R, t, wave, {
+        passive: true,
+        openTarget: [hit.x, hit.y],
+        intro: "⚡ Božský mód: vyber cíl a vystřel, nepřátelé zareagují až po výstřelu.",
+        onPeacefulExit: () => { fightCtl = null; if (scene) { mountPassiveFoes(R, t, wave); scene.idle(); } }
+      });
+      return true;
+    };
   }
   // ---------- kdy se nepřátelé objeví ----------
   // Poprvé vždy (navržená sestava, úroveň 1). Pak se na vyčištěnou obrazovku můžou vrátit: jednou za výpravu se hodí kostkou
@@ -1121,10 +1162,11 @@
     setDetail(null);
     const again = !!t.cleared;
     fightCtl = FIGHT.start(scene, {
-      foes: wave || R.foes, stats: fightStats(), intro: opts.intro || (again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro),
+      foes: wave || R.foes, stats: fightStats(), passive: !!opts.passive, openTarget: opts.openTarget,
+      intro: opts.intro || (again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro),
       api: Object.assign(baseApi(), {
         beep,
-        useBomb() { if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
+        useBomb() { if (godOn) return; if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
         onSee(type) { const f = FOES[type]; if (f && f.beast && !world.beasts.includes(f.beast)) { world.beasts.push(f.beast); persist(); toast(`Nová stránka v bestiáři: ${f.name}`); } },
         onKill(f) {
           const L = (window.LOOT || {})[f.type] || [[]], c = { id: "c" + world.tripNo + "_" + f.id + "_" + Date.now() % 10000, type: f.type, x: f.x, y: f.y, loot: f.loot || L[f.id % L.length], searched: false };
@@ -1136,6 +1178,7 @@
           if (scene) scene.addObj(corpseObj(c));
           gainXP((FOES[f.type].xp || 5) * (f.lv || 1));
         },
+        onPeacefulExit: opts.onPeacefulExit,
         onWin(hp, wid) {
           fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
           if (!opts.npcFight) { t.cleared = true; t.wave = false; }
@@ -1169,13 +1212,13 @@
       const g = GEAR[id], L = gearLv(id), s = g.stats, w = g.wpn;
       return { id, name: g.name, icon: g.icon, melee: !!w.melee, ap: w.ap, apAim: w.apAim, range: w.range, fall: w.fall, sound: w.sound,
         dmg: s.dmg[L] + (w.melee ? (world.perks.melee || 0) : 0), mag: s.mag ? s.mag[L] : 0, aim: (s.aim ? s.aim[L] : 0) + (w.melee ? 0 : light), stun: s.stun ? s.stun[L] : 0,
-        jam: w.melee ? 0 : (1 - gearRel(id) / 100) * 0.4 };
+        jam: w.melee || godOn ? 0 : (1 - gearRel(id) / 100) * 0.4 };
     });
     return {
-      hp: c.maxhp, maxhp: c.maxhp, ap: c.ap, aim: c.aim, weapons, pref: world.pref,
-      bombs: (world.store.firebomb || 0) + (world.bag.firebomb || 0),
+      hp: godOn ? 99 : c.maxhp, maxhp: godOn ? 99 : c.maxhp, ap: godOn ? Math.max(c.ap, 12) : c.ap, aim: godOn ? c.aim + 15 : c.aim, weapons, pref: world.pref,
+      bombs: godOn ? Math.max(6, (world.store.firebomb || 0) + (world.bag.firebomb || 0)) : (world.store.firebomb || 0) + (world.bag.firebomb || 0),
       armor: GEAR.vest.stats.armor[vl] || 0, armorRel: gearRel("vest") / 100,
-      crit: (type) => { const f = FOES[type]; return !!(f && f.weak && f.weak.every((w) => words.has(w))); }
+      crit: (type) => { if (godOn) return true; const f = FOES[type]; return !!(f && f.weak && f.weak.every((w) => words.has(w))); }
     };
   }
 
@@ -1270,7 +1313,7 @@
     let h = `<h2 class="ink">Mapa kraje</h2><p class="sub">Sektor A1. ${fromVault ? "Kam vyrazím?" : "Kam půjdu?"} Na místa, kde už jsem byl, se dá jít rovnou. Cestou se může někdo objevit.</p>
       <div class="wmap"><img src="art/worldmap.webp" alt="">`;
     MAPNODES.forEach((n) => {
-      const t = world.trips[n.id], seen = n.id === "out1" || (t && t.looked), cur = n.id === here;
+      const t = world.trips[n.id], seen = godOn || n.id === "out1" || (t && t.looked), cur = n.id === here;
       if (!seen) return;
       h += `<button class="mpin l${n.l}${cur ? " here" : ""}" data-n="${n.id}" style="left:${(n.x / 10.8).toFixed(1)}%;top:${(n.y / 12).toFixed(1)}%"><i></i><span>${esc(n.name)}</span></button>`;
     });
@@ -1290,7 +1333,7 @@
   function travel(to, from) {
     const R = SCREENS()[to]; if (!R) return;
     const tier = Math.max(1, Math.min(5, R.tier || 1)), risk = tier >= 3 ? 0.3 : tier === 2 ? 0.15 : 0;
-    if (!hasWeapon() || Math.random() >= risk) return fadeSwap(() => goScreen(to, null));
+    if (godOn || !hasWeapon() || Math.random() >= risk) return fadeSwap(() => goScreen(to, null));
     const pack = AMBUSH[Math.max(2, tier)][Math.floor(Math.random() * AMBUSH[Math.max(2, tier)].length)];
     const spots = [[6, 2], [7, 5], [5, 6], [6, 4]];
     const lv = Math.max(1, tier - 1 + Math.floor((world.plv - 1) / 2));
@@ -1309,7 +1352,7 @@
 
   // ---------- konec sektoru A1: rádio na věži, Prověrka A1, zpráva na Sever ----------
   function finale(R, t, o) {
-    if (!flag("guard_dead")) { setPanel({ html: esc("Rádio. Strážce mě k němu nepustí."), inner: true, hint: "" }); return; }
+    if (!godOn && !flag("guard_dead")) { setPanel({ html: esc("Rádio. Strážce mě k němu nepustí."), inner: true, hint: "" }); return; }
     if (world.a1done) { setPanel({ html: renderEnglish("NORTH: We hear you, Seven. See you in Sector A2."), inner: true, hint: "Sektor A1 je hotový." }); speak("We hear you, Seven."); return; }
     setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
     setPanel({ who: "Rádio", html: renderEnglish("IDENTIFY YOURSELF. PROVE YOUR ENGLISH."), hint: "Rádio se zapne jen tomu, kdo umí A1. Prověrka: slova, poslech, gramatika, čtení a psaní. Projdu s 80 %." });
@@ -1361,6 +1404,7 @@
   const gearLv = (id) => world.gear[id] || 0;
   const gearWords = (id, L) => GEAR[id].words.slice(0, GEAR[id].n[Math.max(0, Math.min(3, L) - 1)]);
   function gearRel(id) {
+    if (godOn) return 100;
     const L = gearLv(id); if (!L) return 0;
     const ws = gearWords(id, L);
     return Math.round(100 * ws.reduce((a, [en]) => { if (!words.has(en)) return a; const v = window.MEM ? MEM.strength(en) : 1; return a + Math.min(1, v === null || v === undefined ? 1 : v); }, 0) / ws.length);
@@ -1443,7 +1487,7 @@
   function tripEnd() {
     const first = !(world.trips.out1 && world.trips.out1.done);
     world.trips.out1 = world.trips.out1 || { looked: [], taken: [] }; world.trips.out1.done = true;
-    const mb = $("#mapBtn"); if (mb) mb.hidden = true;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
     const pend = Object.keys(SCREENS()).filter((id) => goalMet(id) && !world.trips[id].journal);
     pend.forEach((id) => { world.trips[id].journal = true; }); persist();
     if (scene) scene.stop();
@@ -1529,7 +1573,13 @@
     box.innerHTML = `<div class="instax big"><div class="photo"><img src="art/ch/${c.id}.webp" alt=""></div><div class="cap"><span class="no">${i + 1}.</span> ${esc(c.t)}</div></div>
       <p class="introtxt">${esc(c.intro || "")}</p><p class="sub">${esc(c.d)}</p>
       <button class="play" id="introGo">📖 Číst zápis</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
-    $("#introGo").addEventListener("click", startChapter); $("#introBack").addEventListener("click", renderChapters);
+    $("#introGo").addEventListener("click", () => {
+      if (c.id === "ep1" || window["EPISODE_" + c.id]) return startChapter();
+      el.diary.hidden = true;
+      toast(`Kapitola ${i + 1} (${c.t}) je náhled z deníku — celý Sektor A1 máš otevřený na mapě.`);
+      openMap(mode !== "out");
+    });
+    $("#introBack").addEventListener("click", renderChapters);
   }
   function tab(which) {
     $("#paneCh").hidden = which !== "ch"; $("#paneWd").hidden = which !== "wd"; $("#paneBe").hidden = which !== "be";
@@ -1561,11 +1611,43 @@
   $("#diaryBtn").addEventListener("click", () => openDiary("ch"));
   $("#diaryClose").addEventListener("click", () => { if (inRoom) el.diary.hidden = true; else enterRoom(); });
 
-  const soundBtn = $("#soundBtn");
-  const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setOv = $("#settings"), setReset = $("#setReset");
+  const soundBtn = $("#soundBtn"), settingsBtn = $("#settingsBtn");
+  const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setGod = $("#setGod"), godNav = $("#godNav"), setOv = $("#settings"), setReset = $("#setReset");
+  function unlockAllGod() {
+    world.hatch = true; world.comic = true; done.add("ep1");
+    V.rooms.forEach((r) => {
+      if (r.id === "bunkr") return;
+      if (!world.fixed.includes(r.id)) world.fixed.push(r.id);
+      world.lvl[r.id] = 3;
+    });
+    Object.keys(GEAR).forEach((id) => {
+      world.found[id] = true;
+      world.gear[id] = 3;
+      (GEAR[id].words || []).forEach(([en, cz]) => { if (!words.has(en)) words.set(en, cz); });
+    });
+    Object.entries(IT).forEach(([id, it]) => {
+      const minQ = it.kind === "spec" && id !== "firebomb" && id !== "bottle" ? 1 : 10;
+      world.store[id] = Math.max(world.store[id] || 0, minQ);
+      if (it.en && !words.has(it.en)) words.set(it.en, it.cz);
+    });
+    world.bag.firebomb = Math.max(world.bag.firebomb || 0, 6);
+    world.money = Math.max(world.money || 0, 500);
+    world.flags.gate_open = true;
+    if (window.A1 && A1.disks) A1.disks.forEach((d) => { if (!world.disks.includes(d.id)) world.disks.push(d.id); });
+    BESTIARY.forEach((b) => { if (b.img && !world.beasts.includes(b.id)) world.beasts.push(b.id); });
+    MAPNODES.forEach((n) => {
+      if (!world.trips[n.id]) world.trips[n.id] = { looked: [], taken: [], done: false };
+    });
+    persist();
+    updateCount(); updateParts();
+    const mb = $("#mapBtn"); if (mb) mb.hidden = false;
+  }
   function paintSettings() {
     if (setSound) { setSound.textContent = soundOn ? "ZAP" : "VYP"; setSound.classList.toggle("on", soundOn); setSound.setAttribute("aria-pressed", String(soundOn)); }
     if (setVib) { setVib.textContent = vibOn ? "ZAP" : "VYP"; setVib.classList.toggle("on", vibOn); setVib.setAttribute("aria-pressed", String(vibOn)); }
+    if (setGod) { setGod.textContent = godOn ? "ZAP" : "VYP"; setGod.classList.toggle("on", godOn); setGod.setAttribute("aria-pressed", String(godOn)); }
+    if (godNav) godNav.hidden = !godOn;
+    if (settingsBtn) settingsBtn.classList.toggle("god", godOn);
     if (setVibSub && !(navigator && typeof navigator.vibrate === "function")) {
       setVibSub.textContent = "Hmatová odezva při střelbě a akcích (toto zařízení vibrace nepodporuje)";
     }
@@ -1575,7 +1657,25 @@
   soundBtn.addEventListener("click", toggleSound);
   if (setSound) setSound.addEventListener("click", () => { toggleSound(); vibe(12); });
   if (setVib) setVib.addEventListener("click", () => { vibOn = !vibOn; persist(); paintSettings(); if (vibOn) vibe([20, 25, 25]); });
-  const settingsBtn = $("#settingsBtn");
+  if (setGod) setGod.addEventListener("click", () => {
+    godOn = !godOn; window.GOD = godOn;
+    if (godOn) {
+      unlockAllGod();
+      vibe([20, 25, 40]);
+      toast("⚡ Božský mód zapnut — vše odemčeno, nepřátelé neútočí, dokud nevystřelíš.");
+      if (fightCtl) { fightCtl.stop(); fightCtl = null; if (curScreen) goScreen(curScreen, null); }
+      else if (mode === "vault") renderVault();
+    } else {
+      persist();
+      const mb = $("#mapBtn"); if (mb) mb.hidden = mode !== "out" || !curScreen || (SCREENS()[curScreen] && SCREENS()[curScreen].road);
+      toast("Božský mód vypnut.");
+    }
+    paintSettings();
+  });
+  const godMap = $("#godMap"), godVault = $("#godVault"), godComic = $("#godComic");
+  if (godMap) godMap.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } openMap(mode !== "out"); });
+  if (godVault) godVault.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } goVault(); });
+  if (godComic) godComic.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } playComic(() => { if (mode === "out" && curScreen) goScreen(curScreen, null); else goVault(); }); });
   if (settingsBtn && setOv) {
     let resetArmed = false;
     settingsBtn.addEventListener("click", (e) => {
@@ -1601,9 +1701,10 @@
 
   // ---------- počítač, mapa ----------
   if (window.PC) PC.init({ world, words, addWord, speak, esc, toast, renderEnglish, readable, openQuiz, openGram, gainXP, persist, beep, shuffle, audioKey, soundOn: () => soundOn, onPcClose: () => { if (mode === "vault") { renderVault(); } } });
-  const mapBtn = $("#mapBtn"); if (mapBtn) mapBtn.addEventListener("click", (e) => { e.stopPropagation(); if (fightCtl) return toast("Během boje ne."); openMap(false); });
+  const mapBtn = $("#mapBtn"); if (mapBtn) mapBtn.addEventListener("click", (e) => { e.stopPropagation(); if (fightCtl) return toast("Během boje ne."); openMap(mode !== "out"); });
 
   // ---------- start ----------
+  if (godOn) unlockAllGod();
   updateCount(); paintSound(); updateParts();
   // hra začíná rovnou v bunkru (nebo v trezoru, pokud tam hráč naposledy byl); epizody se volí v deníku
   if (world.hatch && world.loc !== "room") goVault(); else enterRoom();

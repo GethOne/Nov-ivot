@@ -180,6 +180,7 @@
       const p = pt.matrixTransform(svg.getScreenCTM().inverse()), tx = Math.floor(p.x / C), ty = Math.floor((p.y - WALL) / C);
       if (tx < 0 || tx >= COLS || ty < -WALL_ROWS || ty >= ROWS) return;
       if (S.fight) return S.fight.tap(tx, ty, e);          // tahový boj si klepnutí řeší sám (fight.js)
+      if (S.passiveTap && S.passiveTap(tx, ty)) return;    // božský mód: klepnutí na mírumilovného nepřítele spustí útok
       closePanel();
       const o = e.target.closest && e.target.closest("#me") ? { self: true } : objAt(tx, ty);
       if (o && o.self) { stopAnim(); S.walking++; place(pos.x, pos.y); face("front", 0, false); view = "front"; return interact(room.self); }
