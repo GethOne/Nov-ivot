@@ -69,13 +69,16 @@
     const me = mk("g", { id: "me" }, svg);
     const rig = root.ANIM ? root.ANIM.createPlayer(me) : null;
     const tileXY = (x, y) => ({ x: x * C, y: WALL + y * C });
-    const place = (x, y) => { me.style.transform = `translate(${x * C + C / 2}px, ${WALL + y * C + C - 4}px)`; };
+    let view = "front", left = false, rafId = 0, walkDist = 0;
+    const pos = { x: room.start[0], y: room.start[1] };
+    const vis = { x: pos.x, y: pos.y };
+    const placeXY = (fx, fy) => { me.style.transform = `translate(${(fx * C + C / 2).toFixed(2)}px, ${(WALL + fy * C + C - 4).toFixed(2)}px)`; };
+    const place = (x, y) => { vis.x = x; vis.y = y; me.style.transition = "none"; placeXY(x, y); };
     const face = (v, frame, l) => {
       if (!rig) return;
       if (frame) rig.startWalk(v, l); else { rig.stopWalk(); rig.setPose(v, l); }
     };
-    let view = "front", left = false;
-    const pos = { x: room.start[0], y: room.start[1] };
+    const stopAnim = () => { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } };
     me.style.transition = "none"; place(pos.x, pos.y);
 
     // ---------- logika ----------
@@ -125,20 +128,51 @@
       face(view, 0, left);
     }
     function moveTo(path, then) {
-      const id = ++S.walking; let i = 0;
-      me.style.transition = "transform .21s linear";
-      const step = () => {
-        if (id !== S.walking || S.stopped) { if (rig) rig.stopWalk(); return; }
-        if (i >= path.length) { face(view, 0, left); setTimeout(() => { if (id === S.walking) pathg.innerHTML = ""; }, 250); return then && then(); }
-        const ox = pos.x, oy = pos.y, nx = path[i][0], ny = path[i][1], dx = nx - ox, dy = ny - oy;
-        if (dx) { view = "side"; left = dx < 0; } else if (dy) { view = dy < 0 ? "back" : "front"; left = false; }
-        if (root.ANIM) root.ANIM.spawnDust(dustg, ox * C + C / 2, WALL + oy * C + C - 4);
-        pos.x = nx; pos.y = ny; place(pos.x, pos.y);
-        face(view, 1, left);
-        const t = pathg.querySelector(`[data-k="${key(pos.x, pos.y)}"]`); if (t && !t.classList.contains("last")) t.remove();
-        i++; setTimeout(step, 210);
+      stopAnim();
+      const id = ++S.walking;
+      if (!path || !path.length) { face(view, 0, left); return then && then(); }
+      const SPEED = 4.6; // dlaždic za sekundu (~217 ms/čtverec, zcela plynulé bez cukání)
+      let i = 0, lastT = 0, lastDust = Math.floor(walkDist);
+      me.style.transition = "none";
+      const tick = (now) => {
+        if (id !== S.walking || S.stopped) { stopAnim(); if (rig) rig.stopWalk(); return; }
+        const dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016;
+        lastT = now;
+        let rem = SPEED * dt;
+        while (rem > 0 && i < path.length) {
+          const tx = path[i][0], ty = path[i][1];
+          const dx = tx - vis.x, dy = ty - vis.y, d = Math.hypot(dx, dy);
+          if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) > 0.001) { view = "side"; left = dx < 0; }
+          else if (Math.abs(dy) > 0.001) { view = dy < 0 ? "back" : "front"; left = false; }
+          if (d <= rem) {
+            vis.x = tx; vis.y = ty; pos.x = tx; pos.y = ty;
+            rem -= d; walkDist += d;
+            const dot = pathg.querySelector(`[data-k="${key(tx, ty)}"]`); if (dot && !dot.classList.contains("last")) dot.remove();
+            i++;
+          } else {
+            vis.x += (dx / d) * rem; vis.y += (dy / d) * rem;
+            walkDist += rem; rem = 0;
+          }
+        }
+        placeXY(vis.x, vis.y);
+        if (Math.floor(walkDist) > lastDust) {
+          lastDust = Math.floor(walkDist);
+          if (root.ANIM) root.ANIM.spawnDust(dustg, vis.x * C + C / 2, WALL + vis.y * C + C - 4);
+        }
+        if (i >= path.length) {
+          rafId = 0; place(pos.x, pos.y); face(view, 0, left);
+          setTimeout(() => { if (id === S.walking) pathg.innerHTML = ""; }, 220);
+          return then && then();
+        }
+        if (rig && rig.setWalkPhase) rig.setWalkPhase(view, left, walkDist);
+        else face(view, 1, left);
+        rafId = requestAnimationFrame(tick);
       };
-      step();
+      rafId = requestAnimationFrame(tick);
+    }
+    function currentTile() {
+      const rx = Math.round(vis.x), ry = Math.round(vis.y);
+      return free(rx, ry) ? { x: rx, y: ry } : { x: pos.x, y: pos.y };
     }
     function onTap(e) {
       if (!S.api || S.stopped) return;
@@ -148,16 +182,24 @@
       if (S.fight) return S.fight.tap(tx, ty, e);          // tahový boj si klepnutí řeší sám (fight.js)
       closePanel();
       const o = e.target.closest && e.target.closest("#me") ? { self: true } : objAt(tx, ty);
-      if (o && o.self) { S.walking++; face("front", 0, false); view = "front"; return interact(room.self); }
+      if (o && o.self) { stopAnim(); S.walking++; place(pos.x, pos.y); face("front", 0, false); view = "front"; return interact(room.self); }
       if (acts) { closeActs(); return; }
+      const from = currentTile();
       if (o && (o.say || o.dialogue || o.notebook || o.keypad || o.go || o.exit || o.corpse || o.npc)) {
         const near = adjacent(o);
-        if (near.some((t) => t[0] === pos.x && t[1] === pos.y)) { S.walking++; turnTo(o); return interact(o); }
-        const path = bfs(pos, near); if (!path) return;
+        if (!rafId && near.some((t) => t[0] === pos.x && t[1] === pos.y)) { S.walking++; turnTo(o); return interact(o); }
+        let path = bfs(from, near);
+        if (!path) return;
+        if (!path.length && Math.hypot(from.x - vis.x, from.y - vis.y) > 0.05) path = [[from.x, from.y]];
         showPath(path); return moveTo(path, () => { turnTo(o); interact(o); });
       }
       if (!free(tx, ty)) return;
-      const path = bfs(pos, [[tx, ty]]); if (!path || !path.length) return;
+      let path = bfs(from, [[tx, ty]]);
+      if (!path) return;
+      if (!path.length) {
+        if (Math.hypot(from.x - vis.x, from.y - vis.y) > 0.05) path = [[from.x, from.y]];
+        else return;
+      }
       showPath(path); moveTo(path);
     }
     svg.addEventListener("click", onTap);
@@ -192,10 +234,11 @@
     function doPick(o) {
       const a = A(), items = o.part ? [o.item || o.id] : [].concat(o.pick);
       o.picked = true;
+      if (root.VIBE) root.VIBE([15, 25, 22]);
       if (o.part) { o.gone = true; const sp = sprites[o.id]; if (sp) { sp.classList.add("taken"); setTimeout(() => sp.remove(), 600); } }
       mark(o); a.pick && a.pick(o, items);
     }
-    function doSearch(o) { o.searched = true; mark(o); A().search && A().search(o); }
+    function doSearch(o) { o.searched = true; if (root.VIBE) root.VIBE([14, 22, 18]); mark(o); A().search && A().search(o); }
     function removeObj(id) {
       const i = objs.findIndex((o) => o.id === id); if (i < 0) return;
       const o = objs[i]; objs.splice(i, 1);
@@ -212,6 +255,7 @@
     function interact(o) {
       if (!A()) return;
       if (o.needs && !S.done.has(o.needs)) { S.busy = true; return A().setPanel({ html: A().esc(o.blockedText || "Ještě ne."), inner: true, hint: "Klepni jinam" }); }
+      if (root.VIBE) root.VIBE(10);
       S.busy = true; mark(o);
       if (o.npc) return A().talk && A().talk(o);
       if (o.finale && A().finale) return A().finale(o);
@@ -234,7 +278,7 @@
         const b = document.createElement("button");
         const got = () => { b.classList.add("got"); b.innerHTML = `<b>${a.esc(en)}</b><i>${a.esc(cz)}</i>`; };
         if (a.hasWord(en)) got(); else b.textContent = en;
-        b.addEventListener("click", (ev) => { ev.stopPropagation(); a.speak(en); if (!a.hasWord(en)) a.addWord(en, cz); got(); });
+        b.addEventListener("click", (ev) => { ev.stopPropagation(); if (root.VIBE) root.VIBE(8); a.speak(en); if (!a.hasWord(en)) a.addWord(en, cz); got(); });
         a.choicesEl.appendChild(b);
       });
       if (o.note) { const q = document.createElement("div"); q.className = "sent note"; q.textContent = o.note; a.choicesEl.appendChild(q); }
@@ -274,11 +318,12 @@
         const g = ev.target.closest && ev.target.closest("[data-k]"); if (!g) return;
         ev.stopPropagation(); const k = g.dataset.k;
         g.classList.add("press"); setTimeout(() => g.classList.remove("press"), 160);
-        if (k === "del") typed = typed.slice(0, -1);
+        if (k === "del") { if (root.VIBE) root.VIBE(10); typed = typed.slice(0, -1); }
         else if (k === "ok") {
-          if (typed === code) { a.speak("Click."); const t = kd(); if (t) t.textContent = "OK"; det.onclick = null; return a.finish && a.finish(); }
+          if (typed === code) { if (root.VIBE) root.VIBE([20, 30, 60]); a.speak("Click."); const t = kd(); if (t) t.textContent = "OK"; det.onclick = null; return a.finish && a.finish(); }
+          if (root.VIBE) root.VIBE([45, 35, 45]);
           a.speak("Wrong."); a.addWord("wrong", "špatný"); typed = ""; a.hintEl.textContent = "Špatný kód. Zkus to znovu.";
-        } else if (typed.length < 4) { typed += k; a.speak(k === "0" ? "zero" : ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][+k]); }
+        } else if (typed.length < 4) { if (root.VIBE) root.VIBE(12); typed += k; a.speak(k === "0" ? "zero" : ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][+k]); }
         paint();
       };
       paint();
@@ -298,7 +343,7 @@
           const b = document.createElement("button"); b.innerHTML = `${a.render(c.t)}<small>${showCz ? a.esc(c.cz) : ""}</small>`; b.dataset.cz = c.cz;
           b.addEventListener("click", (ev) => {
             ev.stopPropagation(); a.speak(c.t);
-            if (c.ok) go(c.next); else { b.classList.add("wrong"); b.disabled = true; hint.textContent = d.sorry || "Hm?"; a.speak(d.sorry || "Sorry?"); }
+            if (c.ok) { if (root.VIBE) root.VIBE(12); go(c.next); } else { if (root.VIBE) root.VIBE([30, 25, 30]); b.classList.add("wrong"); b.disabled = true; hint.textContent = d.sorry || "Hm?"; a.speak(d.sorry || "Sorry?"); }
           });
           box.appendChild(b);
         });
@@ -313,11 +358,11 @@
     return {
       begin(api) {
         S.api = api; S.stopped = false; S.busy = false;
-        me.style.transition = "none"; place(pos.x, pos.y);
+        stopAnim(); me.style.transition = "none"; place(pos.x, pos.y);
         svg.classList.add("interactive"); idle();
       },
       addObj, removeObj, closeActs: () => closeActs(), mark: (o) => mark(o),
-      stop() { closeActs(); S.stopped = true; S.api = null; S.walking++; if (rig) rig.stopWalk(); pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
+      stop() { stopAnim(); closeActs(); S.stopped = true; S.api = null; S.walking++; if (rig) rig.stopWalk(); pathg.innerHTML = ""; svg.removeEventListener("click", onTap); svg.classList.remove("interactive"); },
       done: () => S.done,
       state: S, pos,
       idle: () => { S.busy = false; idle(); },

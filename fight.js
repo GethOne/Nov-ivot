@@ -263,6 +263,7 @@
       if (!w.melee) {
         mags[w.id]--;
         if (Math.random() < (w.jam || 0)) {
+          if (root.VIBE) root.VIBE([18, 25, 18]);
           A.speak("Click."); A.beep && A.beep(220, 120); floater(k.pos.x, k.pos.y, "CVAK!", "jam");
           A.setPanel({ html: hudHtml("Cvak! Zasekla se. Slova zbraně mi slábnou, testík v dílně ji vyčistí.", "bad"), inner: true, hint: "" });
           return setTimeout(() => playerPanel(), 1300);
@@ -271,11 +272,13 @@
       const hit = Math.random() * 100 < p;
       const [px, py] = center(k.pos.x, k.pos.y), [tx, ty] = center(f.x, f.y);
       if (k.rig) k.rig.playAttack(w.id, px, py + k.C / 2 - 4, tx, ty + k.C / 2 - 4, fx);
+      if (root.VIBE) root.VIBE(w.id === "shotgun" ? 48 : w.id === "rifle" ? 36 : w.melee ? 26 : 22);
       A.beep && A.beep(w.melee ? 140 : 90, 90); floater(k.pos.x, k.pos.y, w.sound || "BANG!", "bang");
       setTimeout(() => {
         if (!hit) { floater(f.x, f.y, "vedle", "miss"); A.setPanel({ html: hudHtml("Vedle."), inner: true, hint: "" }); return setTimeout(() => playerPanel(), 900); }
         let dmg = w.dmg; const crit = part === "head";
         if (crit) dmg *= 2;
+        if (root.VIBE) root.VIBE(crit ? [24, 22, 48] : 24);
         const blocked = !crit && f.d.armor ? Math.min(dmg - 1, f.d.armor) : 0; dmg -= blocked;
         const dead = hurt(f, dmg, part, crit, blocked);
         let msg = crit ? "Zásah do hlavy!" : part === "legs" ? "Zásah do nohy. Bude pomalejší." : "Zásah!";
@@ -290,9 +293,11 @@
       let tx = f.x, ty = f.y, missed = false;
       if (Math.random() * 100 >= p) { const dd = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; tx += dd[0]; ty += dd[1]; missed = true; }
       const [px, py] = center(k.pos.x, k.pos.y), [cx, cy] = center(tx, ty);
+      if (root.VIBE) root.VIBE(15);
       A.beep && A.beep(400, 80); floater(k.pos.x, k.pos.y, "PFF!", "bang");
       const onBoom = () => {
         if (missed) floater(tx, ty, "vedle!", "miss");
+        if (root.VIBE) root.VIBE([42, 26, 72]);
         A.beep && A.beep(70, 260); floater(tx, ty, "BUM!", "bang");
         let n = 0;
         live().forEach((o) => { if (Math.abs(o.x - tx) + Math.abs(o.y - ty) <= 1) { n++; hurt(o, BOMB_DMG, "body", false, 0); } });
@@ -304,7 +309,7 @@
       if (k.rig) k.rig.playThrow(px, py + k.C / 2 - 4, cx, cy, fx, onBoom);
       else setTimeout(() => { const boom = k.mk("circle", { cx, cy, r: 6, class: "boom" }, fx); setTimeout(() => boom.remove(), 900); onBoom(); }, 400);
     }
-    function reload() { const w = wpn(); ap -= RELOAD; mags[w.id] = w.mag; A.speak("Load."); floater(k.pos.x, k.pos.y, "KLIK-KLAK", "saved"); A.setPanel({ html: hudHtml("Přebito.", "ok"), inner: true, hint: "" }); rng.innerHTML = ""; setTimeout(() => playerPanel(), 700); }
+    function reload() { const w = wpn(); ap -= RELOAD; mags[w.id] = w.mag; if (root.VIBE) root.VIBE([12, 22, 14]); A.speak("Load."); floater(k.pos.x, k.pos.y, "KLIK-KLAK", "saved"); A.setPanel({ html: hudHtml("Přebito.", "ok"), inner: true, hint: "" }); rng.innerHTML = ""; setTimeout(() => playerPanel(), 700); }
     // nepřítel vidí hráče přes překážky? (pro střelbu nepřátel: stejná přímka)
     function foeSees(f) { return f.d.fly || !covered(f); }
     function endTurn() {
@@ -358,6 +363,7 @@
         let dmg = f.rdmg, saved = false;
         if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
         hp -= dmg; k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
+        if (root.VIBE) root.VIBE([55, 30, 55]);
         floater(k.pos.x, k.pos.y, "−" + dmg, "ouch"); A.beep && A.beep(150, 140);
         A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"} a trefil mě${saved ? ", vesta ubrala" : ""}!`, "bad"), inner: true, hint: f.d.fly ? "Dron létá: kryt před ním nepomůže." : "Za překážkou mě nevidí." });
         if (hp <= 0) return setTimeout(lose, 900);
@@ -372,6 +378,7 @@
       else { f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), 350); }
       hp -= dmg;
       k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
+      if (root.VIBE) root.VIBE([55, 30, 55]);
       floater(k.pos.x, k.pos.y, "−" + dmg, "ouch");
       A.beep && A.beep(150, 140);
       const verb = f.d.human ? "Udeřil mě" : "Kousl mě";
@@ -380,8 +387,8 @@
       setTimeout(then, 650);
     }
     function cleanup() { closeMenu(); over = true; S.fight = null; S.walking2 = false; foes.forEach((f) => k.blocked.delete(fk(f))); lay.remove(); rng.remove(); setTimeout(() => fx.remove(), 1200); }
-    function win() { cleanup(); A.onWin && A.onWin(hp, W[wi].id); }
-    function lose() { cleanup(); A.onLose && A.onLose(); }
+    function win() { if (root.VIBE) root.VIBE([20, 30, 20, 30, 55]); cleanup(); A.onWin && A.onWin(hp, W[wi].id); }
+    function lose() { if (root.VIBE) root.VIBE([90, 40, 120]); cleanup(); A.onLose && A.onLose(); }
 
     S.fight = { tap }; S.busy = false;
     A.onSee && foes.forEach((f) => A.onSee(f.type));

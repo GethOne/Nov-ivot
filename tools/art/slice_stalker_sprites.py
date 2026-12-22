@@ -119,9 +119,18 @@ def tight_crop_and_place(im_rgba, out_w, out_h, target_h, foot_y, anchor_x, alig
     nw, nh = max(1, int(round(sw * scale))), max(1, int(round(sh * scale)))
     spr = spr.resize((nw, nh), Image.Resampling.LANCZOS)
 
-    # Pro bojové pózy s dlouhou hlavní (puška, brokovnice) najdeme těžiště spodních 25% (chodidla/nohy),
-    # aby se postava při výstřelu neposunula doleva!
-    if align_mode == "feet":
+    if align_mode == "torso":
+        # Zarovnání na horizontální těžiště kapuce a trupu (horních 42 %), aby hlava při kroku ze strany necukala tam a zpět
+        px = spr.load()
+        xs = []
+        top_lim = max(1, int(nh * 0.42))
+        for yy in range(top_lim):
+            for xx in range(nw):
+                if px[xx, yy][3] > 80:
+                    xs.append(xx)
+        torso_cx = (sum(xs) / len(xs)) if xs else (nw / 2.0)
+        paste_x = int(round(anchor_x - torso_cx))
+    elif align_mode == "feet":
         foot_band = spr.crop((0, int(nh * 0.72), nw, nh))
         fb = foot_band.getbbox()
         if fb:
@@ -147,7 +156,7 @@ def process_walk():
         for c in range(4):
             cell = src.crop((int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)))
             cleaned = clean_transparent(cell)
-            aligned = tight_crop_and_place(cleaned, 220, 280, target_h=246, foot_y=268, anchor_x=110, align_mode="feet")
+            aligned = tight_crop_and_place(cleaned, 220, 280, target_h=246, foot_y=268, anchor_x=110, align_mode="torso")
             out_p = os.path.join(ART, f"man_{view}{c}.webp")
             aligned.save(out_p, "WEBP", quality=92)
             out_files.append(out_p)
