@@ -1484,3 +1484,44 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
 .praise-card p { margin: 4px 0 0; font: 400 15.5px/1.35 var(--hand); color: var(--white); }
 .praise-card small { display: inline-block; margin-top: 5px; font: 600 13.5px var(--hand); color: var(--tealL); cursor: pointer; }
 
+/* Jednorázové kontextové mini-karty (Just-in-Time) + Průvodce hrou */
+.tip-ov {
+  position: fixed; inset: 0; z-index: 9998; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: rgba(7, 8, 11, .76); animation: popin .18s ease-out;
+}
+.tip-card {
+  width: 100%; max-width: 390px; padding: 15px 16px; background: #1a1d24;
+  border: 2.5px solid var(--border-ink); border-radius: 4px;
+  box-shadow: 0 0 0 2px rgba(216, 173, 86, .6), 4px 6px 0 #070709; color: var(--white);
+}
+.tip-badge {
+  display: inline-block; padding: 3px 9px; margin-bottom: 6px;
+  font: 800 11px var(--letter); letter-spacing: .08em; text-transform: uppercase;
+  background: var(--yel); color: var(--cin); border: 1.5px solid var(--border-ink);
+}
+.tip-card h3 { margin: 0 0 10px; font: 800 20px/1.15 var(--letter); text-transform: uppercase; color: var(--white); }
+.tip-list { margin: 0 0 12px; padding-left: 18px; display: flex; flex-direction: column; gap: 7px; }
+.tip-list li { font: 400 15.5px/1.35 var(--hand); color: #e4ddd0; }
+.tip-list li b { color: var(--yel); font-weight: 700; }
+.tip-foot { display: flex; flex-direction: column; gap: 8px; }
+.tip-foot small { font: 400 13.5px var(--hand); color: var(--pencil); text-align: center; }
+.tip-ok { margin: 0 !important; font-size: 18px !important; touch-action: manipulation; }
+
+.set-row.guide { border-color: rgba(121, 163, 166, .7); background: linear-gradient(180deg, #1b2428, #161a1f); cursor: pointer; touch-action: manipulation; }
+.set-row.guide b { color: var(--tealL); }
+.guide-sec {
+  margin: 12px 0; padding: 10px 12px; background: #191c23; border: 2px solid var(--border-ink);
+  border-left: 4px solid var(--yel); border-radius: 3px;
+}
+.guide-sec h3 { margin: 0 0 8px; font: 800 15px var(--letter); text-transform: uppercase; letter-spacing: .04em; color: var(--yel); }
+.guide-sec ul { margin: 0; padding-left: 17px; display: flex; flex-direction: column; gap: 6px; }
+.guide-sec li { font: 400 15px/1.35 var(--hand); color: #e4ddd0; }
+.guide-sec li b { color: var(--white); font-weight: 700; }
+.guide-icons { list-style: none !important; padding-left: 0 !important; }
+.guide-icons li { display: flex; flex-direction: column; padding: 4px 0; border-bottom: 1px dashed rgba(255, 255, 255, .1); }
+.guide-icons li:last-child { border-bottom: 0; }
+.guide-icons li span { font-size: 14px; color: var(--pencil); }
+@media (max-width: 420px) {
+  #roomBody .pctabs button { font-size: 10.5px; letter-spacing: 0; padding: 7px 2px; }
+}
+

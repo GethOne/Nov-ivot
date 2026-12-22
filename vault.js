@@ -63,9 +63,9 @@ window.VAULT = {
       ]
     },
     {
-      id: "archiv", name: "Počítačovna", x: 157, y: 304, w: 147, h: 88, cat: "Čas a paměť", need: 5, parts: 3, requires: "dilna",
-      gives: "Archiv a velký počítač trezoru: kurz angličtiny A1 (diskety), gramatika, staré zprávy a Prověrka A1 nanečisto.",
-      where: "Slova o čase a paměti: rok, den, noc, jméno, fotka… Většinu znám z bunkru.",
+      id: "archiv", name: "Počítačovna", x: 157, y: 304, w: 147, h: 88, open: true, cat: "Čas a paměť", need: 5, parts: 3,
+      gives: "Velký počítač trezoru běží na záložní baterii hned od začátku: kurz angličtiny A1 (diskety), gramatika, staré zprávy a Prověrka A1 nanečisto.",
+      where: "Počítač už běží. Slova o čase a paměti a díly z povrchu ho vylepší na další úrovně.",
       words: [["year", "rok"], ["day", "den"], ["night", "noc"], ["before", "předtím"], ["after", "potom"], ["remember", "pamatovat si"], ["forget", "zapomenout"], ["photo", "fotka"], ["name", "jméno"], ["old", "starý"]],
       lesson: "It is the year two thousand fifty one. I remember the year two thousand. Before and after. A photo. A name. An old computer: it remembers everything.",
       levels: [

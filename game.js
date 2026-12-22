@@ -30,8 +30,8 @@
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
   const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
     disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false, hp: null, day: 1, fed: 0, dreams: [],
-    buddy: "rose", lastAct: "", doneToday: [], doneDate: "", calDays: [], shipLog: [], swipe: [], identity: {}, playerName: "", examParts: {}, praise: [] }, saved.world || {});
-  ["disks", "logsRead", "residents", "dreams", "doneToday", "calDays", "shipLog", "swipe", "praise"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
+    buddy: "rose", lastAct: "", doneToday: [], doneDate: "", calDays: [], shipLog: [], swipe: [], identity: {}, playerName: "", examParts: {}, praise: [], tips: [] }, saved.world || {});
+  ["disks", "logsRead", "residents", "dreams", "doneToday", "calDays", "shipLog", "swipe", "praise", "tips"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
   ["lessons", "gramDone", "flags", "npc", "found", "identity", "examParts"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
   if (typeof world.day !== "number" || world.day < 1) world.day = 1;
   if (typeof world.fed !== "number" || world.fed < 0) world.fed = 0;
@@ -53,19 +53,154 @@
     }
     persist();
   }
-  function addPraise(from, title, text) {
-    if (world.praise.some((p) => p.title === title)) return;
-    world.praise.push({ from, title, text, day: world.day });
+  function addPraise(from, text, en) {
+    if (!text || world.praise.some((p) => p.text === text)) return;
+    world.praise.unshift({ from, text, en: en || "", day: world.day });
     persist();
   }
   function stealPhrase(en, cz, from) {
     const clean = String(en || "").trim();
     if (!clean) return false;
     if (world.swipe.some((s) => s.en.toLowerCase() === clean.toLowerCase())) { toast("Tuhle větu už máš ve Zlodějském pytli."); return false; }
-    world.swipe.push({ en: clean, cz: cz || "", from: from || "Pustina", day: world.day });
+    world.swipe.push({ en: clean, cz: cz || "", src: from || "Pustina", day: world.day });
     markWin("Uložená věta: " + clean.slice(0, 26));
     beep(880, 75); toast("📌 Uloženo do Zlodějského pytle v Deníku!");
     return true;
+  }
+
+  // ---------- jednorázové kontextové mini-karty (Just-in-Time) + Průvodce hrou ----------
+  const TIPS = {
+    room1: {
+      badge: "TIP · OVLÁDÁNÍ", title: "Pohyb a anglická slova",
+      items: [
+        "<b>Klepnutím na podlahu</b> chodíš po čtvercích; klepnutím na věc ji prozkoumáš.",
+        "<b>Tmavá slova</b> už znáš, <b>světlá</b> jsou nová nebo slábnou — klepnutím si je vyzkoušíš.",
+        "První cíl: najdi v pokoji <b>4 čísla kódu</b> (rádio + zápisník) a otevři poklop."
+      ]
+    },
+    vault: {
+      badge: "TIP · TREZOR", title: "Tvoje základna & Počítač",
+      items: [
+        "<b>Počítačovna (vpravo dole)</b> už běží na záložní baterii — najdeš tam <b>Kurz A1, Gramatiku, Zprávy i Parťáka</b>.",
+        "<b>Šachta vpravo</b> vede nahoru na povrch pro díly, jídlo a nová slova.",
+        "Opravou <b>Dílny</b> odemkneš zbraně a další místnosti (Kuchyně, Ošetřovna, Společenská)."
+      ]
+    },
+    pc: {
+      badge: "TIP · POČÍTAČ A1", title: "Jak se tu učí angličtina",
+      items: [
+        "<b>Kurz</b> má krátké 2minutové lekce po disketách — procvičit můžeš už po <b>3 slovech</b>.",
+        "<b>Gramatika</b> otevírá vždy <b>3 témata najednou</b>; v testech máš tahák <b>? Pravidlo</b> i <b>Smíšenou zkoušku</b>.",
+        "V <b>Přehledu</b> vidíš <b>Azimut</b> paměti, vybereš si <b>Parťáka</b> a můžeš skládat <b>Prověrku A1</b> po částech."
+      ]
+    },
+    inv: {
+      badge: "TIP · BATOH A SKLAD", title: "Překládání nalezených věcí",
+      items: [
+        "Věci s <b>červeným okrajem (???)</b> zatím neznáš anglicky — klepni u nich na <b>Přeložit</b>.",
+        "Teprve <b>přeložené díly</b> jdou použít na opravy a <b>přeložené jídlo</b> můžeš sníst.",
+        "Při návratu z povrchu se batoh automaticky přenese do <b>Skladu</b> v trezoru."
+      ]
+    },
+    dilna: {
+      badge: "TIP · DÍLNA", title: "Zbraně a jejich spolehlivost",
+      items: [
+        "Zbraně opravuješ a vylepšuješ díly + slovíčky konkrétní výbavy.",
+        "<b>Spolehlivost zbraně</b> = jak dobře si pamatuješ její slova. Čím vyšší, tím míň se zasekává.",
+        "Když spolehlivost klesne, zvedne ji krátký testík <b>Vyčistit</b> přímo na kartě zbraně."
+      ]
+    },
+    fight: {
+      badge: "TIP · TAHOVÝ BOJ", title: "Jak přežít boj",
+      items: [
+        "<b>Žluté články (AP)</b> jsou tvoje akční body na kolo — stojí je pohyb, výstřel, nabití i jídlo.",
+        "<b>Klepni na vyznačený čtverec</b> pro pohyb (za autem/překážkou jsi v krytu), <b>klepni na nepřítele</b> pro míření.",
+        "Uprostřed boje se můžeš <b>najíst</b> (zelené tlačítko). Až dojdou AP, klepni na <b>Konec tahu</b>."
+      ]
+    },
+    camp: {
+      badge: "TIP · TÁBOR A SPÁNEK", title: "Zdraví, sny a paměť",
+      items: [
+        "Zdraví (<b>❤️ HP</b> nahoře) doplníš <b>jídlem</b> (z Kuchyně nebo v terénu) a <b>spánkem</b>.",
+        "Ve spánku probíhá <b>Noční konsolidace</b> dnešních slov a odemykají se <b>vzpomínky</b> v Deníku.",
+        "Zkus i <b>✍️ Lodní deník</b> — za 20 sekund si poskládáš vlastní anglickou větu dne."
+      ]
+    }
+  };
+  let activeTip = null;
+  function showTip(id, delay) {
+    const t = TIPS[id];
+    if (!t || world.tips.includes(id)) return;
+    const openNow = () => {
+      if (activeTip || world.tips.includes(id)) return;
+      world.tips.push(id); persist();
+      const ov = document.createElement("div"); ov.className = "tip-ov";
+      ov.innerHTML = `<div class="tip-card">
+        <span class="tip-badge">${esc(t.badge)}</span>
+        <h3>${esc(t.title)}</h3>
+        <ul class="tip-list">${t.items.map((x) => `<li>${x}</li>`).join("")}</ul>
+        <div class="tip-foot"><small>Najdeš kdykoli v Nastavení → Průvodce</small><button type="button" class="play tip-ok" id="tipOk">Rozumím ▶</button></div>
+      </div>`;
+      const close = () => { if (activeTip === ov) activeTip = null; ov.remove(); };
+      ov.onclick = (e) => { if (e.target === ov) close(); };
+      ov.querySelector("#tipOk").onclick = close;
+      document.body.appendChild(ov); activeTip = ov;
+    };
+    if (delay) setTimeout(openNow, delay); else openNow();
+  }
+  function openGuide() {
+    const ov = $("#inv"), box = $("#invBody");
+    box.innerHTML = `<h2 class="ink">Průvodce hrou</h2>
+      <p class="sub">Rychlý přehled ovládání, ikon, místností a učení angličtiny. Kdykoli se sem můžeš vrátit z Nastavení.</p>
+      <div class="guide-sec"><h3>Horní lišta — co znamená která ikona</h3>
+        <ul class="guide-icons">
+          <li><b>❤️ Zdraví (HP)</b> <span>Otevře jídlo, táboření a spánek (v pustině i v trezoru).</span></li>
+          <li><b>⭐ Postava</b> <span>Tvoje úroveň, XP, bonusy a počet odemčených vzpomínek.</span></li>
+          <li><b>🗺️ Mapa kraje</b> <span>Rychlé cestování mezi objevenými místy Sektoru A1.</span></li>
+          <li><b>🎒 Batoh / Sklad</b> <span>Nalezené předměty — červené (???) nejdřív přelož.</span></li>
+          <li><b>⚙️ Materiál</b> <span>Počet přeložených dílů připravených na opravy.</span></li>
+          <li><b>📖 Deník</b> <span>Kapitoly (vzpomínky), Slova, <b>Můj sešit</b> a Bestiář.</span></li>
+        </ul>
+      </div>
+      <div class="guide-sec"><h3>Jak se učíš angličtinu A1</h3>
+        <ul>
+          <li><b>Tmavá vs. světlá slova:</b> tmavá už umíš, světlá slábnou nebo jsou nová — klepnutím si je krátce vybavíš a posílíš paměť.</li>
+          <li><b>Chytré testíky:</b> obtížnost roste sama (výběr → věta → <b>skládací dlaždice písmen ↔ psaní</b>). U chyby pomůže Parťák a můžeš si připsat <b>📌 Kotvu</b>.</li>
+          <li><b>Počítačovna (běží hned od začátku):</b> Kurz A1 po 2min lekcích, 3 paralelní témata Gramatiky + Smíšená zkouška, Anniny zprávy a <b>5-stanicová Prověrka A1</b>.</li>
+          <li><b>Spánek:</b> před každým flashbackem proběhne krátká <b>Noční konsolidace</b> slov z dnešního dne.</li>
+        </ul>
+      </div>
+      <div class="guide-sec"><h3>Místnosti trezoru</h3>
+        <ul>
+          <li><b>Počítačovna:</b> otevřená hned po Pokoji 1 — hlavní učební terminál a zprávy.</li>
+          <li><b>Dílna:</b> zbraně, zbroj, baterka a výroba (spolehlivost držíš testíkem „Vyčistit“).</li>
+          <li><b>Kuchyně:</b> vaření teplého jídla na cesty (+6 HP až plné HP a +1 AP v boji).</li>
+          <li><b>Společenská:</b> večerní <b>Kruh židlí</b> s lidmi z pustiny a <b>Nástěnka pochval</b>.</li>
+          <li><b>Ošetřovna:</b> s doktorkou Lenou přidá <b>+2 max HP</b> do každého boje.</li>
+        </ul>
+      </div>
+      <div class="guide-sec"><h3>Tahový boj & přežití</h3>
+        <ul>
+          <li><b>Žluté články (AP):</b> pohyb, výstřel, nabití i jídlo stojí AP. Za autem nebo bednou jsi v krytu.</li>
+          <li><b>Bestiář = výhoda:</b> když znáš anglická slova z popisu nepřítele, máš vyšší šanci na kritický zásah.</li>
+          <li><b>Jídlo v boji:</b> zelené tlačítko tě vyléčí přímo během souboje.</li>
+        </ul>
+      </div>
+      <div class="guide-sec"><h3>Můj sešit (v Deníku)</h3>
+        <ul>
+          <li><b>✍️ Lodní deník:</b> za 20 s poskládáš 1 vlastní anglickou větu dne a můžeš si zapsat své jméno.</li>
+          <li><b>📌 Zlodějský pytel:</b> oblíbené věty uložené z logů, snů a rozhovorů (využiješ je i ve finále na Rádiové věži).</li>
+          <li><b>📅 Seinfeldův kalendář & 💛 Pochvaly:</b> křížky za aktivní dny bez trestání za pauzu + vzkazy od lidí.</li>
+        </ul>
+      </div>
+      <div class="qact-row">
+        <button type="button" class="ghost" id="guideResetTips">🔄 Znovu zapnout tipy ve hře</button>
+        <button type="button" class="play" id="guideOk">Zpět do hry ▶</button>
+      </div>`;
+    $("#guideResetTips").onclick = () => { world.tips = []; persist(); toast("Úvodní mini-karty se zase zobrazí při dalším vstupu."); };
+    $("#guideOk").onclick = () => { ov.hidden = true; };
+    $("#invClose").onclick = () => { ov.hidden = true; };
+    ov.hidden = false; box.parentElement.scrollTop = 0;
   }
 
   // Kapitoly deníku. Kapitola 1 je probuzení v bunkru, kapitoly 2–8 jsou vzpomínky a flashbacky ze spánku.
@@ -436,6 +571,7 @@
           }, 900);
         }
       }));
+      showTip("room1", 550);
     },
 
     yesno(s) {
@@ -682,6 +818,7 @@
     };
     draw(); ov.hidden = false; box.parentElement.scrollTop = 0;
     $("#campClose").onclick = () => { ov.hidden = true; };
+    showTip("camp", 220);
   }
   // Noční konsolidace paměti (Paměť kap. 9): 3 klidné snové záblesky slov z dnešního dne
   function runNightConsolidation(dayWordsList, onDone) {
@@ -868,6 +1005,7 @@
     };
     draw(); ov.hidden = false;
     $("#invClose").onclick = () => { ov.hidden = true; };
+    showTip("inv", 220);
   }
 
   // ---------- aktivní dublér (parťák k učení: Rose / Lena / Profesor B7) ----------
@@ -1148,7 +1286,7 @@
   const fixed = (id) => world.fixed.includes(id);
   const alive = (en) => words.has(en) && (!window.MEM || MEM.state(en) !== "forgotten");
   const ROMAN = ["", "I", "II", "III", "IV"];
-  const lvl = (r) => r.open ? 1 : fixed(r.id) ? (world.lvl[r.id] || 1) : 0;
+  const lvl = (r) => (r.open || fixed(r.id)) ? (world.lvl[r.id] || 1) : 0;
   // slova místnosti pro úrovně 1..L
   const wordsUpTo = (r, L) => (r.words || []).concat(...(r.levels || []).slice(0, Math.max(0, L - 1)).map((l) => l.words));
   const knownIn = (r, L) => wordsUpTo(r, L || 1).filter(([en]) => alive(en));
@@ -1495,18 +1633,18 @@
   }
   function vaultIdle(first) {
     vsel = null; renderVault();
+    const arch = V.rooms.find((r) => r.id === "archiv"), pcReady = !!(arch && roomState(arch) === "open");
     const t1 = world.trips.out1, ready = V.rooms.find((r) => roomState(r) === "ready"), up = V.rooms.find((r) => roomState(r) === "open" && canUp(r));
     const tired = V.rooms.find((r) => roomState(r) === "open" && r.words && cond(r) < 50);
     let t;
-    if (first) t = "Za poklopem není venek. Je to trezor, postavený pro stovky lidí. Všude tma, sutiny a ticho. Jen šachta vpravo vede nahoru.";
-    else if (!t1 || !t1.done) t = "Trezor. Tma, sutiny a ticho. Šachta vpravo vede nahoru na povrch.";
+    if (first) t = "Za poklopem je obrovský podzemní trezor. Všude tma a ticho — jen vpravo dole tiše bzučí starý počítač na záložní baterii. Šachta vpravo vede nahoru na povrch.";
+    else if (!t1 || !t1.done) t = "Trezor. Vpravo dole běží Počítačovna (kurz A1 a zprávy). Šachta vpravo vede nahoru na povrch pro díly na Dílnu.";
     else if (ready) t = `${ready.name}: mám dost dílů i slov. Můžu ji opravit.`;
     else if (up) t = `${up.name} se dá vylepšit. Mám díly, slova i kondici.`;
     else if (tired) t = `${tired.name}: světlo bliká. Slova odtud slábnou. Pomůže testík v místnosti.`;
-    else if (fixed("archiv") && window.PC && PC.news()) t = "V počítačovně bliká počítač: je tam nová zpráva.";
-    else if (fixed("dilna") && !fixed("archiv")) t = "V archivu za sutinami je velký počítač. Kdybych archiv opravil, můžu ho zapnout: kurz angličtiny a staré zprávy.";
+    else if (pcReady && window.PC && PC.news()) t = "V počítačovně bliká počítač: je tam nová zpráva.";
     else if (fixed("dilna")) t = "Trezor žije. Na další opravy a vylepšení potřebuju díly a slova z povrchu.";
-    else t = "Trezor. Na opravy potřebuju díly a slova z povrchu.";
+    else t = "Trezor. Počítač vpravo dole běží; na další opravy potřebuju díly a slova z povrchu.";
     const crumb = world.lastAct ? `Naposledy: ${world.lastAct}. ` : "";
     setPanel({ html: esc(t), inner: true, hint: crumb + "Klepni na místnost, na šachtu vpravo, nebo si vyber dnešní krok podle energie:" });
     // 3 dveře podle energie (Jak na ADHD: Začni zmrzlinou + Klidný režim + Spánek)
@@ -1521,10 +1659,10 @@
       el.choices.appendChild(qb);
     }
     const calm = document.createElement("button"); calm.className = "camp-btn";
-    calm.innerHTML = fixed("archiv") ? `📖 Klidný režim (Počítač / Zprávy)` : `✍️ Lodní deník dne`;
+    calm.innerHTML = pcReady ? `📖 Počítač (Kurz A1 / Zprávy)` : `✍️ Lodní deník dne`;
     calm.onclick = (ev) => {
       ev.stopPropagation();
-      if (fixed("archiv") && window.PC) { world.flags.pc_on = true; persist(); PC.open(PC.news() ? "log" : "kurz"); }
+      if (pcReady && window.PC) { world.flags.pc_on = true; persist(); PC.open(PC.news() ? "log" : "kurz"); showTip("pc", 260); }
       else openShipLog();
     };
     el.choices.appendChild(calm);
@@ -1540,7 +1678,7 @@
     stopNeeds(); if (scene) { scene.stop(); scene = null; }
     el.diary.hidden = true; inRoom = true;
     const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
-    fadeSwap(() => { setPlace("Trezor"); vaultIdle(first); if (first) speak("Hello?"); });
+    fadeSwap(() => { setPlace("Trezor"); vaultIdle(first); if (first) speak("Hello?"); showTip("vault", 650); });
   }
   el.room.addEventListener("click", (e) => {
     if (mode !== "vault") return;
@@ -1634,7 +1772,8 @@
     box.querySelectorAll(".gcard[data-g]").forEach((c) => c.onclick = () => openGear(c.dataset.g));
     box.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => doCraft(b.dataset.c));
     box.querySelectorAll("[data-cook]").forEach((b) => b.onclick = () => doCook(b.dataset.cook));
-    const pcb = $("#rpPc"); if (pcb) pcb.onclick = () => { world.flags.pc_on = true; persist(); PC.open("kurz"); };
+    const pcb = $("#rpPc"); if (pcb) pcb.onclick = () => { world.flags.pc_on = true; persist(); PC.open("kurz"); showTip("pc", 260); };
+    if (r.id === "dilna") showTip("dilna", 250);
     box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => residentTalk(b.dataset.res, r));
     box.querySelectorAll("[data-say]").forEach((s) => s.onclick = () => speak(s.dataset.say));
     box.querySelectorAll(".lesson").forEach((ls) => readable(ls, () => openRoomPage(r)));
@@ -1686,7 +1825,7 @@
   const goalMet = (id) => { const t = world.trips[id], R = SCREENS()[id]; return !!(t && R && t.looked.length >= R.goal); };
   const flag = (f) => !!world.flags[f];
   function syncFlags() {   // stálé příznaky z trezoru (pro rozhovory)
-    V.rooms.forEach((r) => { if (fixed(r.id)) world.flags["room_" + r.id] = true; });
+    V.rooms.forEach((r) => { if (r.open || fixed(r.id)) world.flags["room_" + r.id] = true; });
     if (have("key") || (world.bag.key || 0) > 0) world.flags.has_key = true;
   }
   const npcGone = (id) => { const n = (world.npc || {})[id]; return !!(n && (n.gone || n.dead)); };
@@ -1873,6 +2012,7 @@
     if (!scene || !window.FIGHT) return;
     opts = opts || {};
     setDetail(null);
+    showTip("fight", 650);
     const again = !!t.cleared;
     fightCtl = FIGHT.start(scene, {
       foes: wave || R.foes, stats: fightStats(), passive: !!opts.passive, openTarget: opts.openTarget,
@@ -2553,6 +2693,13 @@
   if (godComic) godComic.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } playComic(() => { if (mode === "out" && curScreen) goScreen(curScreen, null); else goVault(); }); });
   if (settingsBtn && setOv) {
     let resetArmed = false;
+    const setGuide = $("#setGuide");
+    const launchGuide = (ev) => { if (ev) ev.stopPropagation(); setOv.hidden = true; openGuide(); };
+    if (setGuide) {
+      setGuide.addEventListener("click", launchGuide);
+      const guideRow = setGuide.closest(".set-row.guide");
+      if (guideRow) guideRow.addEventListener("click", (ev) => { if (ev.target !== setGuide) launchGuide(ev); });
+    }
     settingsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
       resetArmed = false;
