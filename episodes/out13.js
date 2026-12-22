@@ -24,7 +24,7 @@ window.OUT13 = {
     { id: "generator", kind: "c13_gen", x: 6, y: -2, w: 3, h: 2, look: true, pick: "disk:technika", actText: "Řídicí kabina u generátoru. Na pultu leží disketa.", say: "A sound.", word: "sound", cz: "zvuk", also: [["loud", "hlasitý"]], sent: ["The generator makes a loud sound. It still works.", "Generátor dělá hlasitý zvuk. Pořád funguje."], props: [["loud", "hlasitý"], ["old", "starý"]] },
     { id: "dish", kind: "c13_dish", x: 1, y: 5, w: 2, h: 2, look: true, say: "Space.", word: "space", cz: "vesmír", also: [["star", "hvězda"]], sent: ["A big dish. It listens to space and the stars.", "Velká parabola. Poslouchá vesmír a hvězdy."], props: [["big", "velký"], ["white", "bílý"]] },
     { id: "panels", kind: "c13_panels", x: 4, y: 5, w: 2, h: 1, look: true, pick: "glass", actText: "Solární panely. Jeden je rozbitý, sklo jde vzít.", say: "The sun.", word: "sun", cz: "slunce", also: [["light", "světlo"]], sent: ["Solar panels. Power from the sun.", "Solární panely. Energie ze slunce."], props: [["blue", "modrý"], ["useful", "užitečný"]] },
-    { id: "radio13", kind: "c13_radio", x: 7, y: 1, w: 2, h: 2, finale: true, look: true, say: "The radio.", word: "radio", cz: "rádio", also: [["computer", "počítač"]], sent: ["The radio of Anna. It calls North.", "Annino rádio. Volá Sever."] }
+    { id: "radio13", kind: "c13_radio", x: 7, y: 1, w: 2, h: 3, finale: true, look: true, say: "The radio.", word: "radio", cz: "rádio", also: [["computer", "počítač"]], sent: ["The radio of Anna. It calls North.", "Annino rádio. Volá Sever."] }
   ],
   journal: "Day thirteen. The radio tower. Anna built it for me. I am here, Anna. I am here.",
   journalCz: "Den třináctý. Rádiová věž. Anna ji postavila pro mě. Jsem tady, Anno. Jsem tady."

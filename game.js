@@ -1253,10 +1253,10 @@
 
   // ---------- mapa kraje: Sektor A1 (cestování s přepadením) ----------
   const MAPNODES = [
-    { id: "out1", name: "Poklop", x: 110, y: 905, l: "b" }, { id: "out2", name: "Benzínka", x: 250, y: 860, l: "t" }, { id: "out3", name: "Zastávka", x: 372, y: 800, l: "r" },
-    { id: "out4", name: "Sběrný dvůr", x: 470, y: 700, l: "l" }, { id: "out5", name: "Brána", x: 560, y: 600, l: "r" }, { id: "out6", name: "Náměstí", x: 640, y: 505, l: "l" },
-    { id: "out7", name: "Supermarket", x: 760, y: 470, l: "r" }, { id: "out8", name: "Panelák", x: 610, y: 400, l: "l" }, { id: "out10", name: "Nemocnice", x: 690, y: 640, l: "b" },
-    { id: "out9", name: "Škola", x: 800, y: 360, l: "r" }, { id: "out11", name: "Farma", x: 900, y: 270, l: "t" }, { id: "out12", name: "Nádraží", x: 800, y: 180, l: "r" }, { id: "out13", name: "Rádiová věž", x: 660, y: 120, l: "l" }
+    { id: "out1", name: "Poklop", x: 110, y: 922, l: "b" }, { id: "out2", name: "Benzínka", x: 300, y: 845, l: "t" }, { id: "out3", name: "Zastávka", x: 392, y: 832, l: "r" },
+    { id: "out4", name: "Sběrný dvůr", x: 465, y: 725, l: "l" }, { id: "out5", name: "Brána", x: 535, y: 625, l: "l" }, { id: "out6", name: "Náměstí", x: 650, y: 550, l: "l" },
+    { id: "out7", name: "Supermarket", x: 735, y: 485, l: "r" }, { id: "out8", name: "Panelák", x: 575, y: 495, l: "l" }, { id: "out10", name: "Nemocnice", x: 690, y: 635, l: "b" },
+    { id: "out9", name: "Škola", x: 785, y: 365, l: "r" }, { id: "out11", name: "Farma", x: 935, y: 275, l: "t" }, { id: "out12", name: "Nádraží", x: 795, y: 225, l: "r" }, { id: "out13", name: "Rádiová věž", x: 662, y: 130, l: "l" }
   ];
   function openMap(fromVault) {
     const ov = $("#map"), box = $("#mapBody");

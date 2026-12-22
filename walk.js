@@ -92,7 +92,21 @@
       }
       return null;
     }
-    const adjacent = (o) => { const t = []; for (let i = -1; i <= o.w; i++) for (let j = -1; j <= o.h; j++) { if ((i === -1 || i === o.w) === (j === -1 || j === o.h)) continue; if (free(o.x + i, o.y + j)) t.push([o.x + i, o.y + j]); } return t; };
+    const adjacent = (o) => {
+      const t = [];
+      for (let i = -1; i <= o.w; i++) for (let j = -1; j <= o.h; j++) {
+        if ((i === -1 || i === o.w) === (j === -1 || j === o.h)) continue;
+        if (free(o.x + i, o.y + j)) t.push([o.x + i, o.y + j]);
+      }
+      if (!t.length && o.y < 0) {
+        for (let r = 1; r <= 4 && !t.length; r++) {
+          for (let x = o.x - r; x < o.x + o.w + r; x++) {
+            for (let y = 0; y <= r; y++) if (free(x, y)) t.push([x, y]);
+          }
+        }
+      }
+      return t;
+    };
     const objAt = (x, y) => objs.find((o) => !o.gone && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h);
 
     const S = { clues: {}, api: null, walking: 0, busy: false, done: new Set(), stopped: false, seenCount: 0 };
