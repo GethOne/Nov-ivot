@@ -696,7 +696,7 @@
       html += `<div class="dream-art mood-${dr.mood || "warm"}"><img src="${dr.img}" alt=""></div>`;
       html += `<div class="dream-text"><p class="dream-en">${renderEnglish(enText)}</p><p class="dream-cz">${esc(czText)}</p></div>`;
       html += `<div class="dream-acts"></div>`;
-      html += `<p class="sub small dream-tip">Klepni na rozmazané anglické slovo, pokud ho chceš přeložit a uložit do Deníku.</p>`;
+      html += `<p class="sub small dream-tip">Klepni na tlumené anglické slovo, pokud ho chceš přeložit a uložit do Deníku.</p>`;
       box.innerHTML = html;
       const enEl = box.querySelector(".dream-en");
       const refreshRead = () => { enEl.innerHTML = renderEnglish(enText); readable(enEl, refreshRead); };
@@ -894,7 +894,7 @@
       const [en, cz] = L[i % L.length];
       box.innerHTML = `<button class="scrap back" id="resBack">◀ Zpět</button><h2 class="ink">${esc(N.name)}</h2><div class="qimg gimg"><img src="${N.portrait}" alt=""></div>
         <div class="lesson" id="resLine">${renderEnglish(en)}</div><details class="czt"><summary>Překlad</summary><p>${esc(cz)}</p></details>
-        <p class="sub small">${n === "lena" ? "Lena v ošetřovně: o 2 životy víc v každém boji." : "Rozmazané slovo klepnutím přečtu."}</p><button class="play" id="resNext">Další ▶</button>`;
+        <p class="sub small">${n === "lena" ? "Lena v ošetřovně: o 2 životy víc v každém boji." : "Světlé slovo klepnutím přeložím."}</p><button class="play" id="resNext">Další ▶</button>`;
       speak(en);
       const ln = $("#resLine"); const rr = () => { ln.innerHTML = renderEnglish(en); readable(ln, rr); }; readable(ln, rr);
       $("#resNext").onclick = () => { i++; draw(); }; $("#resBack").onclick = () => openRoomPage(room);
@@ -1163,17 +1163,17 @@
       <p class="sub small">${c < 50 ? "Světlo bliká. Slova odtud slábnou." : c < 75 ? "Drží se, ale něco už slábne." : "Místnost je v dobré kondici."} Testík ze slov místnosti ji zlepší.</p>`;
     if (known.length >= 3) h += `<button class="play" id="rpTest"><img class="ico" src="art/ico/pencil.webp" alt=""> Testík z místnosti<small>${known.length} slov</small></button>`;
     for (let k = 1; k <= L; k++) { const t = k === 1 ? r.lesson : r.levels[k - 2].lesson; h += `<div class="lesson" data-k="${k}">${L > 1 ? `<span class="lvl">${ROMAN[k]}</span>` : ""}${renderEnglish(t)}</div>`; }
-    h += `<p class="sub">Rozmazané slovo v textu klepnutím přečteš. Dole jsou slova z místnosti.</p><ul class="rwords"></ul>`;
+    h += `<p class="sub">Světlé slovo v textu klepnutím přeložíš a ztmavne. Dole jsou slova z místnosti.</p><ul class="rwords"></ul>`;
     if (nx) {
       const kk = knownIn(r, L + 1).length;
       h += `<div class="upg"><h3>Vylepšení: ${esc(nx.name)}</h3><p class="sub">${esc(nx.gives)}</p><div id="upReq"></div><div class="chips" id="upChips"></div>
         <button class="fix" id="rpUp"${canUp(r) ? "" : " disabled"}>${canUp(r) ? "Vylepšit ▶" : "Zatím nejde vylepšit"}</button>
         <p class="sub small">Nová slova najdu venku jako předměty. Kondici zvednu testíkem.</p></div>`;
     }
-    if (r.id === "dilna") h = h.replace('<p class="sub">Rozmazané slovo', gearCards() + '<p class="sub">Rozmazané slovo');
-    if (r.id === "kuchyne") h = h.replace('<p class="sub">Rozmazané slovo', cookCards() + '<p class="sub">Rozmazané slovo');
+    if (r.id === "dilna") h = h.replace('<p class="sub">Světlé slovo', gearCards() + '<p class="sub">Světlé slovo');
+    if (r.id === "kuchyne") h = h.replace('<p class="sub">Světlé slovo', cookCards() + '<p class="sub">Světlé slovo');
     if (r.id === "archiv") h = h.replace('<div class="cond">', `<button class="play pcbtn" id="rpPc"><img class="ico" src="art/ico/computer.webp" alt=""> Zapnout počítač<small>Kurz A1, gramatika, zprávy${window.PC && PC.news() ? " · nová zpráva!" : ""}</small></button><div class="cond">`);
-    if (r.id === "spolecenska" && (world.residents || []).length) h = h.replace('<p class="sub">Rozmazané slovo', `<h3 class="ghead">Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div><p class="sub">Rozmazané slovo`);
+    if (r.id === "spolecenska" && (world.residents || []).length) h = h.replace('<p class="sub">Světlé slovo', `<h3 class="ghead">Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div><p class="sub">Světlé slovo`);
     box.innerHTML = h; pg.hidden = false; pg.scrollTop = 0; box.parentElement.scrollTop = 0;
     box.querySelectorAll(".gcard").forEach((c) => c.onclick = () => openGear(c.dataset.g));
     box.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => doCraft(b.dataset.c));
@@ -1400,7 +1400,7 @@
       k.mk("image", { href: d.img, x: f.x * k.C + k.C / 2 - w / 2, y: k.WALL + f.y * k.C + k.C + 2 - h, width: w, height: h }, pre); });
     const line = () => {
       const [en, cz] = B.lines[i];
-      setPanel({ who: B.name, html: renderEnglish(en), hint: "Klepni na rozmazané slovo a přečteš ho. " + cz });
+      setPanel({ who: B.name, html: renderEnglish(en), hint: "Klepni na světlé slovo a přeložíš ho. " + cz });
       setDetail(`<img src="${B.img}" alt="">`, { top: true });
       const rr = () => { el.line.innerHTML = renderEnglish(en); readable(el.line, rr); }; readable(el.line, rr);
       speak(en);
@@ -1763,7 +1763,7 @@
     const page = (k) => {
       if (k < pend.length) {
         const R = SCREENS()[pend[k]];
-        setPanel({ who: "Deník", html: renderEnglish(R.journal), hint: "Klepni na rozmazané slovo a přečteš ho. " + R.journalCz });
+        setPanel({ who: "Deník", html: renderEnglish(R.journal), hint: "Klepni na světlé slovo a přeložíš ho. " + R.journalCz });
         const rr = () => { el.line.innerHTML = renderEnglish(R.journal); readable(el.line, rr); }; readable(el.line, rr);
       } else setPanel({ html: esc("Slezu zpátky dolů. Poklop za sebou zavřu."), inner: true, hint: "" });
       setDetail(`<img src="art/cu/hatch.webp" alt="">`, {});

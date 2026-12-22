@@ -144,7 +144,7 @@
     const draw = () => {
       const h = `<button class="scrap back" id="pcBack">◀ Zprávy</button><h3 class="ghead">${esc(l.date)}: ${esc(l.title)}</h3>
         <div class="lesson log">${l.text.map((s, k) => `<p data-k="${k}">${A.renderEnglish(s)} <button class="say" data-k="${k}"><img class="ico" src="art/ico/sound.webp" alt=""></button></p>`).join("")}</div>
-        <p class="sub small">Rozmazané slovo klepnutím přečtu. Reproduktor přečte větu.</p>${l.cz ? `<details class="czt"><summary>Překlad</summary><p>${esc(l.cz)}</p></details>` : ""}`;
+        <p class="sub small">Světlé slovo klepnutím přeložím a uložím. Reproduktor přečte větu.</p>${l.cz ? `<details class="czt"><summary>Překlad</summary><p>${esc(l.cz)}</p></details>` : ""}`;
       const box = frame("ZPRÁVA", h);
       $("#pcBack").onclick = logs;
       box.querySelectorAll(".log .say").forEach((b) => b.onclick = (ev) => { ev.stopPropagation(); A.speak(l.text[+b.dataset.k]); });
