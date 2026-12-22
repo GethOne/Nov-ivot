@@ -29,16 +29,46 @@
   const done = new Set(saved.done || []);   // dokončené kapitoly
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
   const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
-    disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false }, saved.world || {});
-  ["disks", "logsRead", "residents"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
-  ["lessons", "gramDone", "flags", "npc", "found"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
+    disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false, hp: null, day: 1, fed: 0, dreams: [],
+    buddy: "rose", lastAct: "", doneToday: [], doneDate: "", calDays: [], shipLog: [], swipe: [], identity: {}, playerName: "", examParts: {}, praise: [] }, saved.world || {});
+  ["disks", "logsRead", "residents", "dreams", "doneToday", "calDays", "shipLog", "swipe", "praise"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
+  ["lessons", "gramDone", "flags", "npc", "found", "identity", "examParts"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
+  if (typeof world.day !== "number" || world.day < 1) world.day = 1;
+  if (typeof world.fed !== "number" || world.fed < 0) world.fed = 0;
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  if (world.doneDate !== todayISO()) { world.doneDate = todayISO(); world.doneToday = []; }
   if (world.loc === "out") world.loc = "vault";   // venku se po načtení nezačíná: výprava se musí začít znovu ze šachty
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
   function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, god: godOn, done: [...done], world }); }
+  function markWin(label) {
+    const td = todayISO();
+    if (world.doneDate !== td) { world.doneDate = td; world.doneToday = []; }
+    if (!world.calDays.includes(td)) world.calDays.push(td);
+    if (label) {
+      world.lastAct = label;
+      if (!world.doneToday.includes(label)) world.doneToday.push(label);
+      if (world.doneToday.length > 14) world.doneToday.shift();
+    }
+    persist();
+  }
+  function addPraise(from, title, text) {
+    if (world.praise.some((p) => p.title === title)) return;
+    world.praise.push({ from, title, text, day: world.day });
+    persist();
+  }
+  function stealPhrase(en, cz, from) {
+    const clean = String(en || "").trim();
+    if (!clean) return false;
+    if (world.swipe.some((s) => s.en.toLowerCase() === clean.toLowerCase())) { toast("Tuhle větu už máš ve Zlodějském pytli."); return false; }
+    world.swipe.push({ en: clean, cz: cz || "", from: from || "Pustina", day: world.day });
+    markWin("Uložená věta: " + clean.slice(0, 26));
+    beep(880, 75); toast("📌 Uloženo do Zlodějského pytle v Deníku!");
+    return true;
+  }
 
-  // Kapitoly deníku. Každá kapitola je lekce angličtiny. Zatím je hotová jen první.
+  // Kapitoly deníku. Kapitola 1 je probuzení v bunkru, kapitoly 2–8 jsou vzpomínky a flashbacky ze spánku.
   const CHAPTERS = [
     { id: "ep1", ic: "🛏️", t: "Probuzení", d: "Lekce 1: pozdrav, jméno, tělo a věci v pokoji, ano a ne", intro: "Ticho. Beton. Jedna žárovka. Někdo mluví a já mu nerozumím. Nevím, kdo jsem ani který je rok." },
     { id: "c2", ic: "🏠", intro: "Dům, který znám a neznám zároveň. Na lednici visí fotka. Poznávám v ní někoho?", t: "Domov", d: "Lekce 2: rodina, dům, každodenní věci", after: "ep1" },
@@ -49,7 +79,7 @@
     { id: "c7", ic: "🎞️", intro: "Stránka je slepená. Něco se vrací dřív, než chci.", t: "Vzpomínka", d: "Flashback: něco se vrací", after: "c6" },
     { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A hlas, který zná moje jméno.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
   ];
-  const isOpen = (c) => godOn || c.id === "ep1" || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
+  const isOpen = (c) => godOn || c.id === "ep1" || (world.dreams || []).includes(c.id) || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
 
   // ---------- zvuk ----------
   let audioCtx = null;
@@ -63,6 +93,8 @@
       o.start(); o.stop(audioCtx.currentTime + ms / 1000);
     } catch (e) { /* bez zvuku */ }
   }
+  // Trenér B: jemný neutrální tón při chybě místo stresujícího bzučáku
+  function softTick() { beep(330, 65); }
 
   // Výslovnost: nahrávky přirozeným hlasem (audiopack/, viz tools/tts). Když nahrávka chybí, použije se nejlepší hlas prohlížeče.
   const audioKey = (t) => String(t).toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9?' ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -76,22 +108,22 @@
     } catch (e) { return null; }
   }
   try { if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { bestVoice = pickVoice(); }; } catch (e) { /* nic */ }
-  function tts(text) {
+  function tts(text, rate) {
     if (!("speechSynthesis" in window)) return;
     try {
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       bestVoice = bestVoice || pickVoice(); if (bestVoice) u.voice = bestVoice;
-      u.lang = (bestVoice && bestVoice.lang) || "en-US"; u.rate = 0.85;
+      u.lang = (bestVoice && bestVoice.lang) || "en-US"; u.rate = rate ? Math.max(0.55, 0.85 * rate) : 0.85;
       speechSynthesis.speak(u);
     } catch (e) { /* bez zvuku */ }
   }
-  function speak(text) {
+  function speak(text, rate) {
     if (!soundOn || !text) return;
     const e = window.AUDIO && window.AUDIO[audioKey(text)];
-    if (!e) return tts(text);
-    if (packs[e[0]]) return playClip(text, e);                     // balíček už je načtený: hrát hned (iPhone chce přehrát v rámci klepnutí)
-    loadPack(e[0]).then(() => playClip(text, e)).catch(() => tts(text));
+    if (!e) return tts(text, rate);
+    if (packs[e[0]]) return playClip(text, e, rate);               // balíček už je načtený: hrát hned (iPhone chce přehrát v rámci klepnutí)
+    loadPack(e[0]).then(() => playClip(text, e, rate)).catch(() => tts(text, rate));
   }
   // balíčky s nahrávkami: načtou se na pozadí hned po startu
   const packs = [], packP = [], clipUrl = {};
@@ -99,15 +131,16 @@
     if (!packP[i]) packP[i] = fetch(window.AUDIO_PACKS[i]).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => { packs[i] = b; return b; });
     return packP[i];
   }
-  function playClip(text, e) {
+  function playClip(text, e, rate) {
     try {
       const k = e.join(":");
       if (!clipUrl[k]) clipUrl[k] = URL.createObjectURL(new Blob([packs[e[0]].slice(e[1], e[1] + e[2])], { type: "audio/mpeg" }));
       if ("speechSynthesis" in window) speechSynthesis.cancel();
       if (!player) player = new Audio();
       player.pause(); player.src = clipUrl[k];
-      const p = player.play(); if (p && p.catch) p.catch(() => tts(text));
-    } catch (er) { tts(text); }
+      player.playbackRate = rate || 1;
+      const p = player.play(); if (p && p.catch) p.catch(() => tts(text, rate));
+    } catch (er) { tts(text, rate); }
   }
   // balíčky se stahují postupně jeden po druhém (aby mobil nestahoval všechno naráz); co chybí, hraje hlas prohlížeče
   try { if (window.AUDIO_PACKS) { const nextPack = (i) => { if (i >= window.AUDIO_PACKS.length) return; loadPack(i).catch(() => {}).then(() => setTimeout(() => nextPack(i + 1), 400)); }; setTimeout(() => nextPack(0), 800); } } catch (er) { /* bez nahrávek */ }
@@ -123,12 +156,12 @@
 
   function esc(s) { return s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c])); }
 
-  // Známá slova svítí, neznámá jsou rozmazaná.
+  // Známá slova jsou tmavá/výrazná, neznámá a slábnoucí jsou světlejší.
   function renderEnglish(text) {
     return text.replace(/([A-Za-z']+)|([^A-Za-z']+)/g, (m, w, other) => {
       if (!w) return esc(other);
       const lw0 = w.toLowerCase(), lw = words.has(lw0) || ALWAYS_KNOWN.has(lw0) ? lw0 : (typeof baseForm === "function" && baseForm(lw0) && words.has(baseForm(lw0)) ? baseForm(lw0) : lw0), k = words.has(lw) || ALWAYS_KNOWN.has(lw);
-      const st = k && window.MEM && !ALWAYS_KNOWN.has(lw) ? MEM.state(lw) : null; // zapomínání: slábnoucí a zapomenutá slova se opět rozmazávají
+      const st = k && window.MEM && !ALWAYS_KNOWN.has(lw) ? MEM.state(lw) : null;
       return `<span class="${!k || st === "forgotten" ? "unk" : st === "fading" ? "known fade" : "known"}">${esc(w)}</span>`;
     });
   }
@@ -137,7 +170,7 @@
   function toast(msg) {
     el.toast.textContent = msg; el.toast.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove("on"), 2200);
+    toastTimer = setTimeout(() => el.toast.classList.remove("on"), 2400);
   }
 
   function showGesture(g) {
@@ -153,7 +186,8 @@
   function addWord(en, cz) {
     if (words.has(en)) return false;
     words.set(en, cz); persist(); updateCount();
-    if (window.MEM) MEM.touch(en);
+    if (window.MEM) MEM.touch(en, Date.now(), world.day);
+    markWin(`Nové slovo: ${en}`);
     toast(`📖 Nové slovo: ${en} = ${cz}`);
     if (world.hatch) gainXP(2);
     return true;
@@ -367,12 +401,25 @@
       }, 3000);
       scene.begin(Object.assign(baseApi(), {
         onSeen(oid) { const a = world.seen.room || (world.seen.room = []); if (!a.includes(oid)) { a.push(oid); persist(); } },
-        idleExtra(objs) { testButton(objs, window.ROOM1.self, "Můj pokoj"); },
+        idleExtra(objs) {
+          testButton(objs, window.ROOM1.self, "Můj pokoj");
+          if (world.hatch || godOn) {
+            const sb = document.createElement("button"); sb.className = "camp-btn";
+            sb.innerHTML = `🌙 Vyspat se v posteli (Den ${world.day})`;
+            sb.onclick = (ev) => { ev.stopPropagation(); openCamp(); };
+            el.choices.appendChild(sb);
+            const cb = document.createElement("button"); cb.className = "camp-btn";
+            cb.innerHTML = `📅 Kalendář (${(world.calDays || []).length}×)`;
+            cb.onclick = (ev) => { ev.stopPropagation(); openShipLog("cal"); };
+            el.choices.appendChild(cb);
+          }
+        },
         doorOpen: () => world.hatch,
         leave: () => goVault(),
         give(o) { Object.entries(o).forEach(([k, v]) => { needs[k] = Math.min(100, needs[k] + v); if (needs[k] > 40) warned[k] = 0; }); paintNeeds(); },
         onNotebook() {
-          el.nbText.innerHTML = renderEnglish(EP.notebookText);
+          const nbRaw = world.playerName ? EP.notebookText.replace("______", world.playerName) : EP.notebookText;
+          el.nbText.innerHTML = renderEnglish(nbRaw);
           el.nbPage.hidden = false;
           $("#notebookClose").onclick = () => { el.nbPage.hidden = true; };
         },
@@ -482,8 +529,282 @@
   function setPlace(t) { $("#place").textContent = t; }
   function updateParts() {
     const p = $("#parts"); if (!p) return;
-    p.hidden = !world.hatch; p.querySelector("b").textContent = matCount(); paintLevel();
+    p.hidden = !world.hatch; p.querySelector("b").textContent = matCount(); paintLevel(); paintHp();
     const ib = $("#invBtn"); if (ib) ib.hidden = !world.hatch;
+  }
+  // ---------- zdraví, kuchyně, jídlo v terénu, táboření a sny ----------
+  function maxHp() { return godOn ? 99 : charStats().maxhp; }
+  function curHp() {
+    const m = maxHp();
+    if (godOn) return 99;
+    if (typeof world.hp !== "number" || isNaN(world.hp)) world.hp = m;
+    world.hp = Math.max(1, Math.min(m, Math.round(world.hp)));
+    return world.hp;
+  }
+  function setHp(v) {
+    if (godOn) { paintHp(); return 99; }
+    const m = maxHp();
+    world.hp = Math.max(1, Math.min(m, Math.round(v)));
+    persist(); paintHp();
+    return world.hp;
+  }
+  function paintHp() {
+    const b = $("#hpBtn"); if (!b) return;
+    b.hidden = !world.hatch && !godOn;
+    const h = curHp(), m = maxHp();
+    b.querySelector("b").textContent = godOn ? "99" : `${h}/${m}`;
+    b.classList.toggle("low", !godOn && h <= Math.ceil(m * 0.4));
+    b.classList.toggle("fed", world.fed > 0);
+  }
+  function kitchenLv() { const r = V.rooms.find((x) => x.id === "kuchyne"); return r ? lvl(r) : 0; }
+  function foodHeal(id, byFire) {
+    const it = IT[id]; if (!it || !it.heal) return 0;
+    if (it.heal >= 90) return maxHp();
+    const kl = kitchenLv();
+    const kBonus = kl >= 3 ? 2 : kl >= 2 ? 1 : 0;
+    return it.heal + kBonus + (byFire ? 2 : 0);
+  }
+  const totalItem = (id) => (world.bag[id] || 0) + (world.store[id] || 0);
+  function consumeOne(id) {
+    if (godOn) return true;
+    if ((world.bag[id] || 0) > 0) { world.bag[id]--; if (!world.bag[id]) delete world.bag[id]; return true; }
+    if ((world.store[id] || 0) > 0) { world.store[id]--; if (!world.store[id]) delete world.store[id]; return true; }
+    return false;
+  }
+  const FOOD_ORDER = ["ration", "soup", "roast", "stew", "can", "water", "meat"];
+  function getEdibles(byFire) {
+    return FOOD_ORDER.filter((id) => IT[id] && IT[id].heal && itemKnown(id) && totalItem(id) > 0).map((id) => {
+      const it = IT[id];
+      return { id, name: it.cz, en: it.en, icon: it.icon, qty: totalItem(id), heal: foodHeal(id, byFire), cooked: !!it.cooked, drink: !!it.drink, fed: !!it.fed,
+        say: it.drink ? "Water. Much better." : it.cooked ? "Warm food. I feel stronger." : "Food. That helps." };
+    });
+  }
+  function eatFoodItem(id, byFire, silent) {
+    const it = IT[id]; if (!it || !it.heal || !itemKnown(id) || totalItem(id) <= 0) return 0;
+    const h0 = curHp(), m = maxHp();
+    if (!godOn && h0 >= m && !it.fed) { if (!silent) toast("Zdraví už máš plné."); return 0; }
+    const gain = foodHeal(id, byFire);
+    if (!consumeOne(id)) return 0;
+    const h1 = setHp(Math.min(m, h0 + gain));
+    if (it.fed) world.fed = 1;
+    persist(); updateParts();
+    if (!silent) {
+      vibe([16, 18, 22]); beep(740, 90);
+      speak(it.drink ? "Water. Much better." : it.cooked ? "Warm food. I feel stronger." : "Food. That helps.");
+      const diff = h1 - h0;
+      toast(it.fed ? `Sníš ${it.cz}: zdraví doplněno + bonus +1 AP do příštího boje!` : `${it.drink ? "Napiješ se" : "Sníš"} ${it.cz} (+${diff} HP).`);
+    }
+    return Math.max(1, h1 - h0);
+  }
+  function cookCards() {
+    if (!fixed("kuchyne")) return "";
+    const kl = kitchenLv();
+    const kBonus = kl >= 3 ? "+2 HP" : kl >= 2 ? "+1 HP" : "základ";
+    let h = `<h3 class="ghead">Vaření na cesty</h3><p class="sub small">Uvařené jídlo si bereš s sebou do terénu i do boje. Bonus kuchyně (${ROMAN[kl]}): <b>${kBonus}</b> ke každému jídlu.</p><div class="crafts">`;
+    h += (window.COOK || []).map((c) => {
+      const it = IT[c.id];
+      const okLv = kl >= c.kuchyne, okMat = hasItems(c.from), ok = okLv && (godOn || okMat);
+      const healTxt = c.heal >= 90 ? "plné HP + 1 AP" : `+${foodHeal(c.id, false)} HP`;
+      const reqTxt = Object.entries(c.from).map(([i, n]) => `${n}× ${esc(itemKnown(i) ? IT[i].cz : IT[i].en.toUpperCase())} (${have(i)})`).join(" + ");
+      const lvTag = okLv ? "" : ` · vyžaduje Kuchyni ${ROMAN[c.kuchyne]}`;
+      return `<div class="craft"><img src="${it.icon}" alt=""><div><b>${esc(it.cz)} <span class="healtag">${healTxt}</span></b><small>${reqTxt}${lvTag} · mám ${totalItem(c.id)}</small></div><button class="fix" data-cook="${c.id}"${ok ? "" : " disabled"}>Uvařit</button></div>`;
+    }).join("") + `</div>`;
+    return h;
+  }
+  function doCook(cid) {
+    const c = (window.COOK || []).find((x) => x.id === cid); if (!c) return;
+    if (kitchenLv() < c.kuchyne || (!godOn && !hasItems(c.from))) return;
+    if (!godOn) useItems(c.from);
+    world.store[cid] = (world.store[cid] || 0) + 1;
+    (c.learn || []).forEach(([en, cz]) => { if (!words.has(en)) addWord(en, cz); });
+    gainXP(10); persist(); updateParts();
+    vibe([18, 22, 18]); beep(820, 90); speak("Warm food.");
+    toast(`Uvařeno: ${IT[cid].cz} (připraveno do terénu i do boje).`);
+    openRoomPage(V.rooms.find((r) => r.id === "kuchyne"));
+  }
+  function nextDream() {
+    const list = window.DREAMS || [];
+    const unseen = list.find((d) => !(world.dreams || []).includes(d.id));
+    return unseen || null;
+  }
+  function openCamp() {
+    if (fightCtl) return toast("Během boje nemůžeš tábořit — použij tlačítko Jíst v boji.");
+    const ov = $("#camp"), box = $("#campBody"), out = mode === "out";
+    const draw = () => {
+      const h = curHp(), m = maxHp(), pct = Math.round(100 * h / Math.max(1, m));
+      const woodN = totalItem("wood"), foods = getEdibles(out && woodN > 0);
+      const kl = kitchenLv(), nd = nextDream(), allDreams = window.DREAMS || [];
+      let html = `<h2 class="ink">${out ? "Táboření v pustině" : "Odpočinek a spánek"}</h2>`;
+      html += `<p class="sub">Den <b>${world.day}</b>${world.fed ? " · <b class='fed-tag'>Nasycený (+1 AP do boje)</b>" : ""}</p>`;
+      html += `<div class="camp-hp"><span>Zdraví</span><div class="gauge"><i class="${pct <= 40 ? "low" : pct <= 75 ? "mid" : "hi"}" style="width:${pct}%"></i></div><b>${h} / ${m} HP</b></div>`;
+      html += `<h3 class="ghead">Najíst se ${out ? "(v terénu)" : "(ze zásob)"}</h3>`;
+      if (foods.length) {
+        html += `<p class="sub small">${kl > 0 ? `Kuchyně ${ROMAN[kl]} je aktivní.` : "Oprav Kuchyni v trezoru, ať můžeš vařit teplá jídla (+6 až plné HP)."}${out && woodN > 0 ? " U táboráku jídlo ohřeješ (+2 HP navíc)." : ""}</p>`;
+        html += `<div class="crafts">` + foods.map((f) => {
+          const healLbl = f.heal >= m ? "plné HP" : `+${f.heal} HP`;
+          const dis = !godOn && h >= m && !f.fed ? " disabled" : "";
+          return `<div class="craft"><img src="${f.icon}" alt=""><div><b>${esc(f.name)} ×${f.qty} <span class="healtag">${healLbl}${f.fed ? " +1 AP" : ""}</span></b><small>${esc(f.en.toUpperCase())}</small></div><button class="fix" data-eat="${f.id}"${dis}>${f.drink ? "Napít se" : "Sníst"}</button></div>`;
+        }).join("") + `</div>`;
+      } else {
+        html += `<p class="sub small">Nemáš žádné přeložené jídlo ani vodu. Najdi konzervu, vodu nebo maso venku (a přelož je v Batohu), případně uvař teplé jídlo v Kuchyni.</p>`;
+      }
+      html += `<h3 class="ghead">${out ? "Přenocovat venku" : "Spánek v bezpečí"}</h3>`;
+      if (out) {
+        const fireHeal = Math.max(4, Math.ceil(m * 0.75)), coldHeal = Math.max(3, Math.ceil(m * 0.45));
+        const hasFire = godOn || (itemKnown("wood") && woodN > 0);
+        html += `<div class="camp-actions">`;
+        html += `<button class="play camp-go" id="campFire"${hasFire ? "" : " disabled"}>🔥 Rozdělat táborák a spát<small>${godOn ? "Božský mód: zdarma" : `Spotřebuje 1× dřevo (máš ${woodN})`} · doplní +${fireHeal} HP · ${nd ? `sen: ${esc(nd.title)}` : "noční konsolidace paměti"}</small></button>`;
+        html += `<button class="ghost camp-alt" id="campCold">🌙 Přespat bez ohně<small>Zdarma · doplní +${coldHeal} HP · ${nd ? `sen: ${esc(nd.title)}` : "noc v pustině"}</small></button>`;
+        html += `</div>`;
+      } else {
+        html += `<div class="camp-actions"><button class="play camp-go" id="campVault">🌙 Vyspat se do rána<small>Bezpečný spánek · 100 % HP · ${nd ? `nový flashback: ${esc(nd.title)}` : "noční konsolidace dnešních slov"}</small></button></div>`;
+      }
+      html += `<button type="button" class="ghost camp-alt" id="campShip">✍️ Lodní deník (1 věta z dneška)<small>Poskládej krátkou anglickou vzpomínku dne (Celoživotní domácí úkol)</small></button>`;
+      if ((world.doneToday || []).length) {
+        html += `<div class="done-list"><h3 class="ghead">Co už máš dnes za sebou (${world.doneToday.length})</h3><ul>${world.doneToday.slice(-6).reverse().map((x) => `<li>✓ ${esc(x)}</li>`).join("")}</ul></div>`;
+      }
+      const seenCount = (world.dreams || []).length;
+      html += `<div class="camp-dreams"><h3 class="ghead">Vzpomínky ze spánku (${seenCount}/${allDreams.length})</h3><p class="sub small">${nd ? `Při příštím spánku se ti bude zdát vzpomínka <b>${esc(nd.title)}</b> a odemkne se v Deníku.` : "Všechny vzpomínky z deníku už máš odemčené. Můžeš si je kdykoli přehrát v Deníku nebo níže:"}</p>`;
+      if (seenCount > 0 || godOn) {
+        html += `<div class="dream-chips">` + allDreams.filter((d) => godOn || (world.dreams || []).includes(d.id)).map((d) => `<button class="wchip got" data-dr="${d.id}"><b>${esc(d.title)}</b><i>přehrát sen</i></button>`).join("") + `</div>`;
+      }
+      html += `</div>`;
+      box.innerHTML = html;
+      box.querySelectorAll("[data-eat]").forEach((b) => b.onclick = () => { eatFoodItem(b.dataset.eat, out && woodN > 0); draw(); });
+      const cf = $("#campFire"); if (cf) cf.onclick = () => { ov.hidden = true; doSleep({ where: "fire", useWood: true }); };
+      const cc = $("#campCold"); if (cc) cc.onclick = () => { ov.hidden = true; doSleep({ where: "cold", useWood: false }); };
+      const cv = $("#campVault"); if (cv) cv.onclick = () => { ov.hidden = true; doSleep({ where: "vault", useWood: false }); };
+      const cs = $("#campShip"); if (cs) cs.onclick = () => { ov.hidden = true; openShipLog(); };
+      box.querySelectorAll("[data-dr]").forEach((b) => b.onclick = () => {
+        const dr = allDreams.find((x) => x.id === b.dataset.dr);
+        if (dr) { ov.hidden = true; playDream(dr, { replay: true }); }
+      });
+    };
+    draw(); ov.hidden = false; box.parentElement.scrollTop = 0;
+    $("#campClose").onclick = () => { ov.hidden = true; };
+  }
+  // Noční konsolidace paměti (Paměť kap. 9): 3 klidné snové záblesky slov z dnešního dne
+  function runNightConsolidation(dayWordsList, onDone) {
+    const ov = $("#dream"), box = $("#dreamBody");
+    if (!ov || !box || !dayWordsList || !dayWordsList.length) return onDone && onDone(0);
+    let idx0 = 0, hits = 0;
+    const allCz = [...words.values()];
+    const step = () => {
+      if (idx0 >= dayWordsList.length) { ov.hidden = true; return onDone && onDone(hits); }
+      const en = dayWordsList[idx0], cz = words.get(en) || GL[en] || en;
+      const opts = shuffle([cz, ...shuffle([...new Set(allCz.filter((x) => x && x !== cz))]).slice(0, 2)]);
+      box.innerHTML = `<div class="dream-head"><span class="dream-badge">NOČNÍ KONSOLIDACE · ${idx0 + 1} / ${dayWordsList.length}</span><h2>Ozvy dnešního dne</h2></div>
+        <div class="dream-text"><p class="dream-en" style="text-align:center;font-size:28px;text-transform:uppercase">${esc(en)}</p>
+        <p class="dream-cz" style="text-align:center">Mozek ve spánku přelévá dnešní slovo do dlouhodobé paměti. Co znamená?</p></div>
+        <div class="dream-acts">${opts.map((o) => `<button type="button" class="dream-opt" data-nc="${esc(o)}"><b>${esc(o)}</b></button>`).join("")}</div>`;
+      speak(en, 0.88);
+      let lock = false;
+      box.querySelectorAll("[data-nc]").forEach((b) => b.onclick = () => {
+        if (lock) return; lock = true;
+        const good = b.dataset.nc === cz;
+        if (good) { hits++; beep(920, 80); if (window.MEM) MEM.consolidate(en); b.classList.add("ok"); }
+        else { softTick(); b.classList.add("miss"); toast(`${en} = ${cz}`); }
+        setTimeout(() => { idx0++; step(); }, good ? 650 : 1200);
+      });
+    };
+    ov.hidden = false; box.parentElement.scrollTop = 0;
+    $("#dreamClose").onclick = () => { ov.hidden = true; onDone && onDone(hits); };
+    step();
+  }
+  function doSleep(opts) {
+    opts = opts || {};
+    const prevDay = world.day || 1, m = maxHp();
+    if (opts.useWood && !godOn) consumeOne("wood");
+    const gain = opts.where === "vault" ? m : opts.where === "fire" ? Math.max(4, Math.ceil(m * 0.75)) : Math.max(3, Math.ceil(m * 0.45));
+    const h0 = curHp(), h1 = setHp(Math.min(m, h0 + gain));
+    const todayRecalls = window.MEM ? MEM.dayWords(prevDay, [...words.keys()], 3) : [];
+    world.day = prevDay + 1;
+    markWin(`Spánek (Den ${world.day})`);
+    updateParts();
+    vibe([25, 40, 25]);
+    const dr = nextDream();
+    const afterNight = (consHits) => {
+      const consTxt = consHits ? ` · upevněno ${consHits} slov` : "";
+      const wakeMsgTxt = opts.where === "vault"
+        ? `Den ${world.day}. Vyspal ses v trezoru (${h1}/${m} HP${consTxt}).`
+        : opts.where === "fire"
+          ? `Den ${world.day}. Ráno u dohořívajícího ohně (+${h1 - h0} HP${consTxt}).`
+          : `Den ${world.day}. Studená noc v pustině (+${h1 - h0} HP${consTxt}).`;
+      if (dr) {
+        playDream(dr, { onEnd: () => { toast(wakeMsgTxt); if (mode === "vault") vaultIdle(); } });
+      } else {
+        el.dark.style.transition = "opacity .55s ease"; el.dark.style.opacity = 1;
+        speak("Good morning.");
+        setTimeout(() => {
+          el.dark.style.opacity = 0;
+          toast(wakeMsgTxt);
+          if (mode === "vault") vaultIdle();
+        }, 650);
+      }
+    };
+    if (todayRecalls.length >= 2 && opts.where !== "cold") {
+      runNightConsolidation(todayRecalls, afterNight);
+    } else {
+      afterNight(0);
+    }
+  }
+  function playDream(dr, opts) {
+    opts = opts || {};
+    const ov = $("#dream"), box = $("#dreamBody");
+    if (!ov || !box || !dr) return;
+    let si = 0, extra = null;
+    const finishDream = () => {
+      ov.hidden = true;
+      const first = !(world.dreams || []).includes(dr.id);
+      if (first) {
+        world.dreams = world.dreams || [];
+        world.dreams.push(dr.id);
+        done.add(dr.id);
+        (dr.words || []).forEach(([en, cz]) => { if (!words.has(en)) addWord(en, cz); });
+        gainXP(25);
+        markWin(`Vzpomínka: ${dr.title}`);
+        updateCount();
+        toast(`Vzpomínka „${dr.title}“ se zapsala do Deníku (+25 XP).`);
+      }
+      if (opts.onEnd) opts.onEnd();
+    };
+    const render = () => {
+      const step = dr.steps[si];
+      if (!step) return finishDream();
+      const enText = extra ? extra.en : step.en;
+      const czText = extra ? extra.cz : step.cz;
+      let html = `<div class="dream-head"><span class="dream-badge">FLASHBACK · ${esc(dr.subtitle)}</span><h2>${esc(dr.title)}</h2></div>`;
+      html += `<div class="dream-art mood-${dr.mood || "warm"}"><img src="${dr.img}" alt=""></div>`;
+      html += `<div class="dream-text"><p class="dream-en">${renderEnglish(enText)}</p><p class="dream-cz">${esc(czText)}</p><button type="button" class="pin-s dream-pin" id="dreamPin" title="Uložit větu do Zlodějského pytle">📌 Uložit větu</button></div>`;
+      html += `<div class="dream-acts"></div>`;
+      html += `<p class="sub small dream-tip">Klepni na tlumené anglické slovo, pokud si ho chceš procvičit a uložit do Deníku.</p>`;
+      box.innerHTML = html;
+      const dp = $("#dreamPin"); if (dp) dp.onclick = () => stealPhrase(enText, czText, `Sen: ${dr.title}`);
+      const enEl = box.querySelector(".dream-en");
+      const refreshRead = () => { enEl.innerHTML = renderEnglish(enText); readable(enEl, refreshRead); };
+      readable(enEl, refreshRead);
+      if (extra) speak(extra.en); else if (step.voice) speak(step.voice);
+      const acts = box.querySelector(".dream-acts");
+      if (!extra && step.choices && step.choices.length) {
+        step.choices.forEach((ch) => {
+          const b = document.createElement("button"); b.className = "dream-opt";
+          b.innerHTML = `<b>${esc(ch.en)}</b><small>${esc(ch.cz)}</small>`;
+          b.onclick = () => {
+            if (ch.tag) { world.identity = world.identity || {}; world.identity[dr.id] = ch.tag; persist(); }
+            speak(ch.en); extra = { en: ch.replyEn, cz: ch.replyCz }; render();
+          };
+          acts.appendChild(b);
+        });
+      } else {
+        const b = document.createElement("button"); b.className = "play";
+        b.textContent = si + 1 >= dr.steps.length ? (opts.replay ? "Zavřít vzpomínku ▶" : "Probudit se ▶") : "Dál ve snu ▶";
+        b.onclick = () => { extra = null; si++; render(); };
+        acts.appendChild(b);
+      }
+    };
+    ov.hidden = false; box.parentElement.scrollTop = 0;
+    $("#dreamClose").onclick = finishDream;
+    render();
   }
   // ---------- předměty: batoh (výprava) a sklad (doma). Použít jde jen přeložený předmět ----------
   const IT = window.ITEMS || {};
@@ -508,21 +829,34 @@
   function openInv() {
     const ov = $("#inv"), box = $("#invBody"), out = mode === "out";
     const draw = () => {
-      const lists = out ? [["Batoh", world.bag, "Co najdu, nesu domů. Když padnu, batoh je pryč."]] : [["Sklad", world.store, "Z přeložených předmětů můžu v dílně opravovat a vyrábět."], ["Batoh", world.bag, ""]];
-      if (out && Object.keys(world.store).some((id) => world.store[id] > 0 && IT[id] && !itemKnown(id) && IT[id].kind === "spec")) lists.push(["Doma ve skladu (zvláštní věci)", Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].kind === "spec")), "Klíče a zvláštní věci můžu přeložit i tady."]);
+      const lists = out ? [["Batoh", world.bag, "Co najdu, nesu domů. Když padnu, batoh je pryč."]] : [["Sklad", world.store, "Z přeložených předmětů můžu v dílně opravovat a v kuchyni vařit."], ["Batoh", world.bag, ""]];
+      if (out) {
+        const prov = Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].heal && itemKnown(id)));
+        if (Object.keys(prov).length) lists.push(["Zásoby jídla na cestu", prov, "Uvařené jídlo z kuchyně a pití — můžeš sníst rovnou v terénu."]);
+        if (Object.keys(world.store).some((id) => world.store[id] > 0 && IT[id] && !itemKnown(id) && IT[id].kind === "spec")) lists.push(["Doma ve skladu (zvláštní věci)", Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].kind === "spec")), "Klíče a zvláštní věci můžu přeložit i tady."]);
+      }
+      const hCur = curHp(), hMax = maxHp();
       let h = `<h2 class="ink">${out ? "Batoh" : "Sklad"}</h2>`;
-      h += `<p class="sub">Peníze: <b>${world.money || 0} $</b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0) ? ` · zápalné láhve: <b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0)}</b>` : ""}</p>`;
+      h += `<p class="sub">Zdraví: <b>${hCur}/${hMax} HP</b> · Den <b>${world.day}</b> · Peníze: <b>${world.money || 0} $</b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0) ? ` · zápalné láhve: <b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0)}</b>` : ""}</p>`;
+      h += `<button class="fix inv-camp" id="invCampBtn">${out ? "🔥 Tábořit a přespat v pustině" : "🌙 Spát a snít v trezoru"}</button>`;
       if (!out) h += `<p class="sub">Materiál na opravy místností: <b>${matCount()}</b> (jen přeložené).</p>`;
       lists.forEach(([title, bag, note], li) => {
         const ids = Object.keys(bag).filter((id) => bag[id] > 0 && IT[id]);
         if (li > 0 && !ids.length) return;
         if (lists.length > 1) h += `<h3 class="ghead">${title}</h3>`;
         if (note) h += `<p class="sub small">${note}</p>`;
-        h += ids.length ? `<div class="items">` + ids.map((id) => `<div class="item${itemKnown(id) ? "" : " unknown"}" data-i="${id}"><img src="${IT[id].icon}" alt=""><b>${bag[id] > 1 ? "×" + bag[id] : ""}</b><span>${esc(itemLabel(id))}</span>${itemKnown(id) ? (IT[id].note ? `<small>${esc(IT[id].note)}</small>` : "") : `<button class="tr" data-t="${id}">Přeložit</button>`}</div>`).join("") + `</div>` : `<p class="sub">Prázdno.</p>`;
+        h += ids.length ? `<div class="items">` + ids.map((id) => {
+          const known = itemKnown(id), it = IT[id];
+          const hl = known && it.heal ? foodHeal(id, false) : 0;
+          const eatBtn = known && hl ? `<button class="tr eat" data-eat="${id}">${it.drink ? "Napít se" : "Sníst"} (+${hl >= hMax ? "plné" : hl} HP)</button>` : "";
+          return `<div class="item${known ? "" : " unknown"}" data-i="${id}"><img src="${it.icon}" alt=""><b>${bag[id] > 1 ? "×" + bag[id] : ""}</b><span>${esc(itemLabel(id))}</span>${known ? (it.note ? `<small>${esc(it.note)}</small>` : "") + eatBtn : `<button class="tr" data-t="${id}">Přeložit</button>`}</div>`;
+        }).join("") + `</div>` : `<p class="sub">Prázdno.</p>`;
       });
       box.innerHTML = h;
+      const icb = $("#invCampBtn"); if (icb) icb.onclick = () => { ov.hidden = true; openCamp(); };
       box.querySelectorAll(".item").forEach((d) => d.addEventListener("click", () => speak(IT[d.dataset.i].en)));
-      box.querySelectorAll(".tr").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); translate(b.dataset.t); }));
+      box.querySelectorAll(".tr[data-t]").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); translate(b.dataset.t); }));
+      box.querySelectorAll("[data-eat]").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); eatFoodItem(b.dataset.eat, false); draw(); }));
     };
     const translate = (id) => {
       const it = IT[id], opts = shuffle([it.cz, ...shuffle(Object.values(IT).map((x) => x.cz).filter((c) => c !== it.cz)).slice(0, 2)]);
@@ -536,35 +870,103 @@
     $("#invClose").onclick = () => { ov.hidden = true; };
   }
 
-  // ---------- zkouška z gramatiky ----------
+  // ---------- aktivní dublér (parťák k učení: Rose / Lena / Profesor B7) ----------
+  const BUDDIES = {
+    rose: { name: "Paní Rose", img: "art/cu/npc_rose.webp", ok: ["Výborně, drahý!", "Přesně tak, máš to v sobě.", "Jde ti to skvěle."], miss: ["To nevadí — přesně tahle chyba se pamatuje nejlíp.", "Zkusíme si tu větu říct ještě jednou v klidu.", "Klid, příště už to naskočí samo."] },
+    lena: { name: "Doktorka Lena", img: "art/cu/npc_lena.webp", ok: ["Klidný dech, pevná paměť.", "Dobrá práce. Mozek si to ukládá.", "Přesné."], miss: ["Žádný stres. Chyba je jen signál, kam zaměřit pozornost.", "Zhluboka se nadechni, zopakujeme si to za chvíli.", "V pořádku — krátká chyba upevní stopu."] },
+    robot: { name: "Profesor B7", img: "art/cu/npc_robot.webp", ok: ["PERFEKTNÍ! +100 % efektivity!", "VÝBORNĚ, ŽÁKU! Další!", "SYNAPSE ZPEVNĚNY!"], miss: ["KALIBRACE! Chyba zaznamenána — přepisujeme obvod.", "ZAJÍMAVÉ! Zkusíme to znovu za tři kroky.", "NEVZDÁVEJ TO! Tuhle mezeru hned zacelíme."] }
+  };
+  function buddyHtml(kind, extra) {
+    const bid = world.buddy; if (!bid || !BUDDIES[bid]) return "";
+    const b = BUDDIES[bid], pool = b[kind] || b.ok;
+    const line = extra || pool[Math.floor(Math.random() * pool.length)];
+    return `<div class="buddy-bar"><img src="${b.img}" alt=""><div><b>${esc(b.name)}</b><span>${esc(line)}</span></div></div>`;
+  }
+  function segBar(cur, total, results) {
+    let h = `<div class="qsegs">`;
+    for (let k = 0; k < total; k++) {
+      const r = results[k];
+      h += `<i class="${r === 1 ? "ok" : r === 0 ? "miss" : k === cur ? "cur" : ""}"></i>`;
+    }
+    return h + `</div>`;
+  }
+
+  // ---------- zkouška z gramatiky (generování před pravidlem + lešení + Trenér B + oprava chyb) ----------
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function openGram(topic, title, onPass) {
     const T = window.GRAM[topic], q = $("#quiz"), box = $("#quizBody"); q.hidden = false;
     const qs = shuffle(T.q.slice()).slice(0, 3).map((x) => ({ t: "q", d: x }));
     qs.splice(2, 0, { t: "build", d: shuffle(T.build.slice())[0] });
     qs.push({ t: "type", d: shuffle(T.type.slice())[0] });
-    let i = 0, ok = 0;
-    box.innerHTML = `<h2 class="ink">Zkouška</h2><p class="sub">${esc(title)}</p><h3 class="ghead">${esc(T.name)}</h3><div class="rule">${T.rule}</div>
-      <p class="sub small">5 otázek. Projdeš se 4 správnými odpověďmi. Když to nevyjde, předměty zůstanou a můžeš to zkusit znovu.</p><button class="play" id="gGo">Začít zkoušku</button>`;
-    $("#gGo").onclick = ask;
+    let i = 0, ok = 0, retryMode = false;
+    const res = [], missed = [];
     $("#quizClose").onclick = () => { q.hidden = true; };
-    const head = () => `<h2 class="ink">Zkouška</h2><p class="sub">${esc(T.name)} · ${i + 1} z ${qs.length}</p>`;
-    const next = (good, full) => { if (good) { ok++; beep(990, 90); } else beep(180, 160); if (full) speak(full); setTimeout(() => { i++; ask(); }, good ? 900 : 2200); };
+
+    function showIntro() {
+      box.innerHTML = `<h2 class="ink">Zkouška</h2><p class="sub">${esc(title)} · ~2 min</p><h3 class="ghead">${esc(T.name)}</h3><div class="rule">${T.rule}</div>
+        ${buddyHtml("ok", "Během zkoušky si kdykoli můžeš otevřít tahák (? Pravidlo). Chybné otázky si na konci můžeš hned opravit.")}
+        <p class="sub small">5 otázek. Projdeš se 4 správnými odpověďmi. Když to nevyjde, předměty zůstanou.</p><button class="play" id="gGo">Začít zkoušku ▶</button>`;
+      $("#gGo").onclick = ask;
+    }
+    // Generování před pravidlem: u nového tématu 1 bleskový odhad intuitivně (otevře informační mezeru bez penalizace)
+    if (!world.gramDone[topic] && T.q && T.q.length) {
+      const [sent, right, wrong, cz] = T.q[0], full = cap(sent.includes("___") ? sent.replace("___", right) : right);
+      box.innerHTML = `<h2 class="ink">Zkus odhadnout</h2><p class="sub">${esc(T.name)} · rozcvička před pravidlem (bez bodů)</p>
+        <p class="gsent">${esc(sent).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p><p class="qhow">${esc(cz || "")}</p><div class="qopts"></div>
+        <button class="ghost" id="gSkipPre" style="margin-top:10px">Rovnou k pravidlu ▶</button>`;
+      $("#gSkipPre").onclick = showIntro;
+      shuffle([right, ...wrong]).forEach((o) => {
+        const b = document.createElement("button"); b.className = "scrap"; b.textContent = o;
+        b.onclick = () => {
+          const g = o === right; b.classList.add(g ? "right" : "wrong");
+          if (!g) [...box.querySelectorAll(".qopts button")].forEach((x) => { if (x.textContent === right) x.classList.add("right"); });
+          if (g) beep(920, 80); else softTick();
+          speak(full);
+          box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>`;
+          setTimeout(showIntro, g ? 900 : 1500);
+        };
+        box.querySelector(".qopts").appendChild(b);
+      });
+    } else {
+      showIntro();
+    }
+
+    const head = () => `<div class="qtop"><h2 class="ink">${retryMode ? "Opravná šance" : "Zkouška"}</h2><button type="button" class="qscaf" id="gRuleBtn">? Pravidlo</button></div>
+      <p class="sub">${esc(T.name)} · ${i + 1} z ${qs.length}</p>${segBar(i, qs.length, res)}
+      <div class="rule qrule" id="gRuleBox" hidden>${T.rule}</div>`;
+    const wireRule = () => {
+      const rb = $("#gRuleBtn"), rbox = $("#gRuleBox");
+      if (rb && rbox) rb.onclick = () => { rbox.hidden = !rbox.hidden; rb.classList.toggle("on", !rbox.hidden); };
+    };
+    const next = (good, full, it) => {
+      res[i] = good ? 1 : 0;
+      if (good) { ok++; beep(990, 90); gainXP(4); }
+      else { softTick(); if (!retryMode) missed.push(it); }
+      if (full) speak(full);
+      if (!good) {
+        const tip = document.createElement("div"); tip.className = "coach-tip";
+        tip.innerHTML = buddyHtml("miss") + `<div class="rule small">${T.rule}</div>`;
+        box.appendChild(tip);
+      }
+      setTimeout(() => { i++; ask(); }, good ? 850 : 2100);
+    };
     function ask() {
       if (i >= qs.length) return finish();
       const it = qs[i];
       if (it.t === "q") {
         const [sent, right, wrong, cz] = it.d, full = cap(sent.includes("___") ? sent.replace("___", right) : right);
         box.innerHTML = head() + `<p class="gsent">${esc(sent).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p><p class="qhow">${esc(cz || "")}</p><div class="qopts"></div>`;
+        wireRule();
         shuffle([right, ...wrong]).forEach((o) => { const b = document.createElement("button"); b.className = "scrap"; b.textContent = o;
           b.onclick = () => { if (box.dataset.lock === "1") return; box.dataset.lock = "1"; const g = o === right; b.classList.add(g ? "right" : "wrong");
             if (!g) [...box.querySelectorAll(".qopts button")].forEach((x) => { if (x.textContent === right) x.classList.add("right"); });
-            box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>`; setTimeout(() => { box.dataset.lock = "0"; }, 50); next(g, full); };
+            box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>`; setTimeout(() => { box.dataset.lock = "0"; }, 50); next(g, full, it); };
           box.querySelector(".qopts").appendChild(b); });
       } else if (it.t === "build") {
         const [cz, en, extra] = it.d, target = en.split(" "), tiles = shuffle(target.concat(extra));
         const pick = [];
         box.innerHTML = head() + `<p class="qhow">Slož anglicky:</p><p class="gsent cz">${esc(cz)}</p><div class="gline" id="gLine"></div><div class="gtiles" id="gTiles"></div><button class="play" id="gChk">Zkontrolovat</button>`;
+        wireRule();
         const paint = () => {
           $("#gLine").innerHTML = pick.map((k, j) => `<button class="tile on" data-j="${j}">${esc(tiles[k])}</button>`).join("") || `<span class="ph">klepni na slova dole</span>`;
           $("#gTiles").innerHTML = tiles.map((w, k) => `<button class="tile${pick.includes(k) ? " used" : ""}" data-k="${k}"${pick.includes(k) ? " disabled" : ""}>${esc(w)}</button>`).join("");
@@ -573,23 +975,36 @@
         };
         paint();
         $("#gChk").onclick = () => { const said = pick.map((k) => tiles[k]).join(" "); const g = said.toLowerCase() === en.toLowerCase();
-          $("#gLine").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(g ? en : en + "  (ne: " + (said || "…") + ")")}</span>`; $("#gChk").disabled = true; next(g, en + "."); };
+          $("#gLine").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(g ? en : en)}</span>${g ? "" : `<small class="gwas">tvůj návrh: ${esc(said || "…")}</small>`}`; $("#gChk").disabled = true; next(g, en + ".", it); };
       } else {
         const [sent, right] = it.d, base = sent.match(/\(([^)]+)\)/), clean = sent.replace(/\s*\([^)]*\)/, "");
         box.innerHTML = head() + `<p class="qhow">Napiš chybějící slovo${base ? ` (základ: <b>${esc(base[1])}</b>)` : ""}:</p><p class="gsent">${esc(clean).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p>
           <input id="gIn" class="gin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="anglicky…"><button class="play" id="gChk">Zkontrolovat</button>`;
+        wireRule();
         const inp = $("#gIn"); setTimeout(() => inp.focus(), 100);
         const chk = () => { const v = inp.value.trim().toLowerCase().replace(/[’]/g, "'"), g = v === right.toLowerCase(), full = cap(clean.replace("___", right));
-          box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>${g ? "" : `<br><small>napsal jsem: ${esc(v || "…")}</small>`}`; $("#gChk").disabled = true; inp.disabled = true; next(g, full); };
+          box.querySelector(".gsent").innerHTML = `<span class="${g ? "okt" : "badt"}">${esc(full)}</span>${g ? "" : `<br><small>tvůj návrh: ${esc(v || "…")}</small>`}`; $("#gChk").disabled = true; inp.disabled = true; next(g, full, it); };
         $("#gChk").onclick = chk; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") chk(); });
       }
     }
     function finish() {
-      const pass = ok >= 4;
+      const pass = retryMode ? ok === qs.length : ok >= 4;
+      if (window.MEM) MEM.review("gram:" + topic, pass, Date.now(), { day: world.day });
+      const canRetry = !pass && !retryMode && missed.length > 0 && missed.length <= 3;
       box.innerHTML = `<h2 class="ink">Zkouška</h2><p class="sub">${esc(T.name)}</p><p class="qscore">${ok} / ${qs.length}</p>
-        <p class="qhow">${pass ? "Prošel jsem. Funguje to." : "Ještě ne. Zopakuju si pravidlo a zkusím to znovu."}</p>${pass ? "" : `<div class="rule">${T.rule}</div>`}
-        <button class="play" id="gDone">${pass ? "Hotovo" : "Zkusit znovu"}</button>`;
-      $("#gDone").onclick = () => { if (pass) { q.hidden = true; const first = !world.gramDone[topic]; world.gramDone[topic] = true; persist(); gainXP(first ? 25 : 5); onPass && onPass(); } else openGram(topic, title, onPass); };
+        ${buddyHtml(pass ? "ok" : "miss", pass ? "Skvěle! Pravidlo už máš pod kůží." : "Skoro! Oprav si jen tyhle chyby a zkouška je tvoje.")}
+        ${pass ? "" : `<div class="rule">${T.rule}</div>`}
+        ${canRetry ? `<button class="play" id="gRetry">Opravit jen ${missed.length} chyby ▶</button>` : ""}
+        <button class="${canRetry ? "ghost" : "play"}" id="gDone">${pass ? "Hotovo" : "Zkusit celou znovu"}</button>`;
+      const rb = $("#gRetry");
+      if (rb) rb.onclick = () => { retryMode = true; qs.length = 0; missed.forEach((m) => qs.push(m)); missed.length = 0; res.length = 0; i = 0; ok = 0; ask(); };
+      $("#gDone").onclick = () => {
+        if (pass) {
+          q.hidden = true; const first = !world.gramDone[topic]; world.gramDone[topic] = true;
+          markWin(`Gramatika: ${T.name}`);
+          gainXP(first ? 15 : 5); onPass && onPass();
+        } else openGram(topic, title, onPass);
+      };
     }
   }
 
@@ -620,7 +1035,7 @@
       if (id === "melee" && (world.perks.melee || 0) >= 2) return;
       const b = document.createElement("button"); b.className = "perk";
       b.innerHTML = `<img src="art/ico/${ico}.webp" alt=""><b>${esc(name)}</b><small>${esc(what)}</small>`;
-      b.onclick = () => { world.perks[id] = (world.perks[id] || 0) + 1; persist(); toast(`${name}: ${what}`); if (n > 1) levelUp(n - 1); else ov.hidden = true; };
+      b.onclick = () => { world.perks[id] = (world.perks[id] || 0) + 1; setHp(curHp() + (id === "hp" ? 4 : 2)); persist(); toast(`${name}: ${what}`); if (n > 1) levelUp(n - 1); else ov.hidden = true; };
       box.querySelector(".perks").appendChild(b);
     });
     $("#invClose").onclick = () => { ov.hidden = true; };
@@ -630,36 +1045,95 @@
     const lena = (world.residents || []).includes("lena") ? 2 : 0;
     return { maxhp: 12 + (world.plv - 1) + world.perks.hp * 3 + lena, ap: 8 + world.perks.ap, aim: world.perks.aim * 5 };
   }
-  // lidé, kteří bydlí v trezoru (pozvaní z pustiny): krátké rozhovory ve společenské místnosti
+  // lidé, kteří bydlí v trezoru (pozvaní z pustiny): večerní Kruh židlí ve společenské místnosti
   const RES_LINES = {
-    rose: [["Hello, dear! Would you like some tea?", "Ahoj, drahý! Dáš si čaj?"], ["When I was young, I was a teacher, too. Like my son.", "Když jsem byla mladá, byla jsem taky učitelka. Jako můj syn."],
-      ["Yesterday Mia caught a mouse. She was very proud.", "Včera Mia chytila myš. Byla moc pyšná."], ["My husband drove a bus. Every morning at six. He was never late.", "Můj manžel řídil autobus. Každé ráno v šest. Nikdy nepřišel pozdě."],
-      ["It is good to have neighbors again.", "Je dobré mít zase sousedy."]],
-    lena: [["Sit down. Breathe. Your heart is strong.", "Sedni si. Dýchej. Srdce máš silné."], ["Eat, sleep, walk. That is my medicine.", "Jez, spi, choď. To je můj lék."],
-      ["Anna was a good doctor. She was a good friend.", "Anna byla dobrá lékařka. Byla to dobrá kamarádka."], ["You look tired. Did you sleep last night?", "Vypadáš unaveně. Spal jsi v noci?"]]
+    rose: [
+      { en: "Yesterday Mia sat by the dark pipe and waited two hours. Then a tiny mouse ran out. Mia didn't catch it — she just sat there, proud of the chase.", cz: "Včera Mia seděla u tmavé trubky a dvě hodiny čekala. Pak vyběhla malinká myš. Mia ji nechytila — jen tam seděla, pyšná na to, že hlídala." },
+      { en: "My husband drove a blue bus every morning at six. One winter day the engine died, so he made hot tea for twelve strangers on the road.", cz: "Můj manžel každé ráno v šest řídil modrý autobus. Jednou v zimě motor zhasl, tak uvařil horký čaj dvanácti cizím lidem u silnice." },
+      { en: "When I came down the ladder, my knees shook. But then I smelled warm soup. It is good to have neighbors again.", cz: "Když jsem lezla dolů po žebříku, třásla se mi kolena. Ale pak jsem ucítila teplou polévku. Je dobré mít zase sousedy." }
+    ],
+    lena: [
+      { en: "Anna always kept a blue pencil behind her ear. When a patient cried, she drew a tiny bird on their wrist so they could breathe.", cz: "Anna vždycky nosila za uchem modrou tužku. Když pacient plakal, nakreslila mu na zápěstí malého ptáčka, aby se dokázal nadechnout." },
+      { en: "For ten years I locked my hospital door every night. Last night, here in the vault, I forgot to lock it — and I slept until morning.", cz: "Deset let jsem v nemocnici každou noc zamykala dveře. Včera tady v trezoru jsem zapomněla zamknout — a spala jsem až do rána." },
+      { en: "Sit down. Breathe. Eat, sleep, walk — and say one honest thing a day. That is my real medicine.", cz: "Sedni si. Dýchej. Jez, spi, choď — a řekni denně jednu upřímnou větu. To je můj skutečný lék." }
+    ]
   };
+  const CIRCLE_REPLIES = [
+    { en: "I was afraid today, but I came back.", cz: "Dneska jsem měl strach, ale vrátil jsem se.", honest: true,
+      rose: ["Fear means you are awake, dear. Thank you for telling me the truth.", "Strach znamená, že jsi živý, drahý. Děkuju, žes mi řekl pravdu."],
+      lena: ["Good. Only liars say they are never afraid. Your heart is strong.", "Dobře. Jen lháři tvrdí, že nemají strach. Srdce máš silné."],
+      praise: (nm) => ({ from: nm, text: "Díky, žes u stolu řekl pravdu, i když to nebylo lehké.", en: "I was afraid today, but I came back." }) },
+    { en: "I learned a few new words. Slowly, one by one.", cz: "Naučil jsem se pár nových slov. Pomalu, jedno po druhém.", honest: true,
+      rose: ["One brick a day builds a whole house. I am proud of you.", "Jedna cihla denně postaví celý dům. Jsem na tebe pyšná."],
+      lena: ["That is how memory grows. Quietly, while you keep going.", "Přesně tak roste paměť. Potichu, zatímco jdeš dál."],
+      praise: (nm) => ({ from: nm, text: "Každý den kousek. Trezor díky tobě zase ožívá.", en: "Slowly, one by one." }) },
+    { en: "Everything is fine. No problems.", cz: "Všechno je v pohodě. Žádné problémy.", honest: false,
+      rose: ["Alright, dear. The kettle is always hot when you want to talk.", "Dobře, drahý. Konvice je vždycky horká, až si budeš chtít popovídat."],
+      lena: ["Fine is a shield. Put it down when you are ready.", "‚V pohodě‘ je štít. Až budeš chtít, můžeš ho odložit."] }
+  ];
   function residentTalk(n, room) {
-    const N = NPCS[n], L = RES_LINES[n] || [["Hello.", "Ahoj."]]; let i = Math.floor(Math.random() * L.length);
+    const N = NPCS[n], L = RES_LINES[n] || [{ en: "Hello.", cz: "Ahoj." }];
+    let i = Math.floor(Math.random() * L.length), phase = "story", replyRes = null;
     const box = $("#roomBody");
+    const idTag = (world.identity || [])[0];
+    const idNote = idTag === "brave" ? "Všiml jsem si, že neutíkáš, když jde do tuhého." : idTag === "careful" ? "Líbí se mi, jak si věci napřed v klidu prohlédneš." : idTag === "curious" ? "Pořád se ptáš a hledáš odpovědi — to je vzácné." : "";
     const draw = () => {
-      const [en, cz] = L[i % L.length];
-      box.innerHTML = `<button class="scrap back" id="resBack">◀ Zpět</button><h2 class="ink">${esc(N.name)}</h2><div class="qimg gimg"><img src="${N.portrait}" alt=""></div>
-        <div class="lesson" id="resLine">${renderEnglish(en)}</div><details class="czt"><summary>Překlad</summary><p>${esc(cz)}</p></details>
-        <p class="sub small">${n === "lena" ? "Lena v ošetřovně: o 2 životy víc v každém boji." : "Rozmazané slovo klepnutím přečtu."}</p><button class="play" id="resNext">Další ▶</button>`;
-      speak(en);
-      const ln = $("#resLine"); const rr = () => { ln.innerHTML = renderEnglish(en); readable(ln, rr); }; readable(ln, rr);
-      $("#resNext").onclick = () => { i++; draw(); }; $("#resBack").onclick = () => openRoomPage(room);
+      const item = L[i % L.length];
+      let h = `<button class="scrap back" id="resBack">◀ Zpět</button><h2 class="ink">Kruh židlí · ${esc(N.name)}</h2><div class="qimg gimg"><img src="${N.portrait}" alt=""></div>`;
+      if (phase === "story") {
+        h += `<div class="lesson" id="resLine">${renderEnglish(item.en)}</div>
+          <div class="qact-row"><button type="button" class="pin-s" id="resPin">📌 Uložit větu</button><button type="button" class="qslow" id="resSlow">🐢 Pomalu</button></div>
+          <details class="czt"><summary>Překlad</summary><p>${esc(item.cz)}</p></details>
+          ${idNote ? `<p class="sub small"><i>„${esc(idNote)}“</i></p>` : ""}
+          <p class="sub small">${n === "lena" ? "Lena v ošetřovně: o 2 životy víc v každém boji." : "Večerní vyprávění u stolu. Klepni na světlé slovo, pokud si ho chceš procvičit."}</p>
+          <div class="qact-row"><button class="ghost" id="resNext">Jiný příběh</button><button class="play" id="resCircle">Odpovědět o svém dni ▶</button></div>`;
+        box.innerHTML = h;
+        speak(item.en);
+        const ln = $("#resLine"); const rr = () => { ln.innerHTML = renderEnglish(item.en); readable(ln, rr); }; readable(ln, rr);
+        $("#resPin").onclick = () => stealPhrase(item.en, item.cz, N.name);
+        $("#resSlow").onclick = () => speak(item.en, 0.72);
+        $("#resNext").onclick = () => { i++; draw(); };
+        $("#resCircle").onclick = () => { phase = "ask"; draw(); };
+      } else if (phase === "ask") {
+        const qEn = n === "rose" ? "And you, dear? How was your day?" : "And you? Tell me honestly — how was your day?";
+        const qCz = n === "rose" ? "A ty, drahý? Jaký jsi měl den?" : "A ty? Řekni mi upřímně — jaký jsi měl den?";
+        h += `<div class="lesson">${renderEnglish(qEn)}</div><p class="sub small">${esc(qCz)}</p><div class="qopts">` +
+          CIRCLE_REPLIES.map((r, idx) => `<button type="button" class="scrap" data-cr="${idx}"><b>${esc(r.en)}</b><br><small>${esc(r.cz)}</small></button>`).join("") + `</div>`;
+        box.innerHTML = h;
+        speak(qEn);
+        box.querySelectorAll("[data-cr]").forEach((b) => b.onclick = () => {
+          const r = CIRCLE_REPLIES[+b.dataset.cr];
+          speak(r.en);
+          const pair = r[n] || r.rose;
+          replyRes = { en: pair[0], cz: pair[1], honest: r.honest };
+          if (r.honest) {
+            gainXP(10); markWin(`Kruh židlí: ${N.name}`);
+            if (r.praise) { const pr = r.praise(N.name); addPraise(pr.from, pr.text, pr.en); }
+          }
+          phase = "after"; draw();
+        });
+      } else {
+        h += `<div class="lesson" id="resLine">${renderEnglish(replyRes.en)}</div>
+          <details class="czt" open><summary>Překlad</summary><p>${esc(replyRes.cz)}</p></details>
+          <p class="sub small">${replyRes.honest ? "💛 Upřímné sdílení prohloubilo důvěru (+10 XP, vzkaz přibyl na Nástěnku pochval)." : "Kdykoli budeš chtít, židle u stolu je volná."}</p>
+          <button class="play" id="resDone">Zpět do místnosti</button>`;
+        box.innerHTML = h;
+        setTimeout(() => speak(replyRes.en), 450);
+        const ln = $("#resLine"); const rr = () => { ln.innerHTML = renderEnglish(replyRes.en); readable(ln, rr); }; readable(ln, rr);
+        $("#resDone").onclick = () => openRoomPage(room);
+      }
+      $("#resBack").onclick = () => openRoomPage(room);
     };
     draw();
   }
   function openChar() {
     const ov = $("#inv"), box = $("#invBody"), c = charStats(), cur = xpTotal(world.plv - 1 || 0) * (world.plv > 1 ? 1 : 0), nxt = xpTotal(world.plv);
     const pct = Math.round(100 * (world.xp - cur) / (nxt - cur));
-    box.innerHTML = `<h2 class="ink">Postava</h2><p class="lvbig">${world.plv}</p><p class="sub">Úroveň ${world.plv}. Zkušenosti ${world.xp} / ${nxt}.</p>
+    box.innerHTML = `<h2 class="ink">Postava</h2><p class="lvbig">${world.plv}</p><p class="sub">Úroveň ${world.plv} · Den ${world.day}. Zkušenosti ${world.xp} / ${nxt}.</p>
       <div class="cond"><span>XP</span><div class="gauge"><i class="hi" style="width:${pct}%"></i></div><b>${pct} %</b></div>
-      <ul class="rwords"><li><b>Životy</b> <span>${c.maxhp}</span></li><li><b>Akční body</b> <span>${c.ap}</span></li><li><b>Přesnost navíc</b> <span>+${c.aim} %</span></li>
-      <li><b>Slova</b> <span>${words.size}</span></li>${PERKS.filter(([id]) => world.perks[id]).map(([id, name, what]) => `<li><b>${esc(name)} ×${world.perks[id]}</b> <span>${esc(what)}</span></li>`).join("")}</ul>
-      <p class="sub small">Zkušenosti dostávám za nová slova, testíky, zkoušky z gramatiky, průzkum, opravy a boj. Nepřátelé, kteří se vracejí, jsou silnější podle mé úrovně a podle toho, jak daleko od trezoru jsem.</p>`;
+      <ul class="rwords"><li><b>Zdraví</b> <span>${curHp()} / ${maxHp()} HP</span></li><li><b>Akční body</b> <span>${c.ap}${world.fed ? " (+1 nasycený)" : ""}</span></li><li><b>Přesnost navíc</b> <span>+${c.aim} %</span></li>
+      <li><b>Slova</b> <span>${words.size}</span></li><li><b>Vzpomínky ze snů</b> <span>${(world.dreams || []).length} / ${(window.DREAMS || []).length}</span></li>${PERKS.filter(([id]) => world.perks[id]).map(([id, name, what]) => `<li><b>${esc(name)} ×${world.perks[id]}</b> <span>${esc(what)}</span></li>`).join("")}</ul>
+      <p class="sub small">Zdraví doplníš jídlem (v batohu, v boji i v táboře) nebo spánkem. Ve spánku se odemykají vzpomínky a flashbacky v Deníku.</p>`;
     $("#invClose").onclick = () => { ov.hidden = true; };
     ov.hidden = false;
   }
@@ -707,68 +1181,268 @@
     for (const t of tries) if (t !== w && GL[t]) return t;
     return null;
   }
+  let wordPop = null;
+  function closeWordPop() { if (wordPop) { wordPop.remove(); wordPop = null; } }
+  function showWordPop(en, cz, isKnown, rerender) {
+    closeWordPop();
+    const allCz = Object.values(GL).filter((c) => c && c !== cz);
+    const distractors = shuffle([...new Set(allCz)]).slice(0, 2);
+    const opts = shuffle([cz, ...distractors]);
+    const pop = document.createElement("div"); pop.className = "wpop";
+    pop.innerHTML = `<div class="wpop-card"><div class="wpop-h"><b>${esc(en)}</b><span>${isKnown ? "Vzpomeneš si? (posílí paměť)" : "Odhadni význam:"}</span></div>
+      <div class="wpop-opts">${opts.map((o) => `<button type="button" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>
+      <div class="wpop-foot"><button type="button" class="wpop-peek" id="wpPeek">${isKnown ? "Jen nahlédnout (bez posunu)" : "Uložit rovnou"}</button><button type="button" class="wpop-x" id="wpX">✕</button></div></div>`;
+    document.body.appendChild(pop); wordPop = pop;
+    pop.onclick = (e) => { if (e.target === pop) closeWordPop(); };
+    $("#wpX").onclick = closeWordPop;
+    $("#wpPeek").onclick = () => {
+      closeWordPop();
+      if (!isKnown) { addWord(en, cz); rerender(); }
+      else { toast(`${en} = ${cz} (nahlédnutí — procvič v testíku)`); }
+    };
+    pop.querySelectorAll("[data-o]").forEach((b) => b.onclick = () => {
+      const good = b.dataset.o === cz;
+      if (good) {
+        beep(960, 80);
+        if (isKnown) { if (window.MEM) MEM.review(en, true, Date.now(), { day: world.day }); gainXP(2); toast(`✓ ${en} = ${cz} (paměť posílena!)`); }
+        else { addWord(en, cz); }
+      } else {
+        softTick();
+        if (isKnown) { if (window.MEM) MEM.review(en, false, Date.now(), { day: world.day }); toast(`${en} = ${cz} — mozek si to teď líp uloží.`); }
+        else { addWord(en, cz); }
+      }
+      closeWordPop(); rerender();
+    });
+  }
   function readable(node, rerender) {
     node.querySelectorAll(".unk, .fade").forEach((sp) => {
       sp.style.cursor = "pointer";
       sp.addEventListener("click", (ev) => {
         ev.stopPropagation(); const w = sp.textContent.toLowerCase(); speak(w);
-        if (words.has(w)) { if (window.MEM) MEM.review(w, true); toast(`${w} = ${words.get(w)}`); rerender(); return; }
-        if (GL[w]) { addWord(w, GL[w]); rerender(); return; }
-        const b = baseForm(w);
-        if (b) { if (!words.has(b)) addWord(b, GL[b]); toast(`${w} → ${b} = ${GL[b]}`); rerender(); } else toast("Tohle slovo zatím nepřečtu.");
+        const key = words.has(w) ? w : (GL[w] ? w : baseForm(w));
+        if (!key || !GL[key]) return toast("Tohle slovo zatím nepřečtu.");
+        showWordPop(key, words.get(key) || GL[key], words.has(key), rerender);
       });
     });
   }
 
-  // ---------- testík: obrazovka nebo místnost ----------
-  // pool: [{en, cz, img}] ; vybere nejslabší slova, typy otázek: anglicky -> česky, česky -> anglicky, poslech, obrázek
-  function openQuiz({ title, pool, n, onEnd }) {
-    const seen = new Set(); pool = pool.filter((p) => !seen.has(p.en) && seen.add(p.en));
+  // ---------- testík: Žebřík žádoucích nesnází + Trenér B + Azimut + druhá šance ----------
+  // pool: [{en, cz, img}] ; mixuje obtížnost podle MEM.box (výběr -> cloze věta -> dlaždice písmen -> psaní)
+  function clozeFor(en) {
+    const entry = window.A1 && A1.words && A1.words[en.toLowerCase()];
+    if (!entry || !entry[2]) return null;
+    const re = new RegExp(`\\b${en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+    if (!re.test(entry[2])) return null;
+    return { sent: entry[2].replace(re, "___"), full: entry[2], cz: entry[3] || "" };
+  }
+  function openQuiz({ title, pool, n, onEnd, forceMode }) {
+    const seen = new Set(); pool = pool.filter((p) => p && p.en && !seen.has(p.en) && seen.add(p.en));
+    if (!pool.length) { if (onEnd) onEnd(0, 0); return; }
     const str = (en) => { const v = window.MEM && MEM.strength(en); return v === null || v === undefined ? 1 : v; };
-    const items = shuffle(pool.slice().sort((a, b) => str(a.en) - str(b.en)).slice(0, Math.min(n || 10, pool.length)));
+    const picked = pool.slice().sort((a, b) => str(a.en) - str(b.en)).slice(0, Math.min(n || 8, pool.length));
+    // Začni zmrzlinou: 1. otázka je nejsilnější slovo z výběru pro okamžitý rozjezd dopaminu
+    let items = shuffle(picked);
+    if (items.length >= 3) {
+      let bestI = 0;
+      items.forEach((x, idx) => { if (str(x.en) > str(items[bestI].en)) bestI = idx; });
+      const [warm] = items.splice(bestI, 1);
+      items.unshift(warm);
+    }
     const q = $("#quiz"), box = $("#quizBody"); q.hidden = false; box.scrollTop = 0;
-    let i = 0, ok = 0; const miss = [];
-    const others = (key, x) => shuffle([...new Set(pool.map((p) => p[key]).filter((a) => a !== x))]).slice(0, 2);
+    let i = 0, ok = 0, baseTotal = items.length, illusions = 0;
+    const miss = [], retried = new Set(), res = [];
+    const fallbackPool = window.A1 && A1.words ? Object.entries(A1.words).map(([en, d]) => ({ en, cz: d[0] })) : pool;
+    const others = (key, x) => {
+      const local = [...new Set(pool.map((p) => p[key]).filter((a) => a && a !== x))];
+      if (local.length >= 2) return shuffle(local).slice(0, 2);
+      const extra = [...new Set(fallbackPool.map((p) => p[key]).filter((a) => a && a !== x && !local.includes(a)))];
+      return shuffle(local.concat(shuffle(extra).slice(0, 2 - local.length))).slice(0, 2);
+    };
     const has = (en) => !!(window.AUDIO && window.AUDIO[audioKey(en)]);
+    const isSimpleWord = (en) => /^[a-z]{3,11}$/i.test(en);
+
+    function pickType(it, idx) {
+      if (forceMode) return forceMode;
+      const bx = window.MEM ? MEM.box(it.en) : 0;
+      if (idx === 0) return it.img ? "img" : "en2cz"; // warm-up 1. otázka
+      if (bx >= 5 && isSimpleWord(it.en)) return "type";
+      if (bx >= 3 && isSimpleWord(it.en)) return "tiles";
+      if (bx === 2 && clozeFor(it.en)) return "cloze";
+      const types = ["en2cz", "cz2en"];
+      if (soundOn && has(it.en)) types.push("listen");
+      if (it.img) types.push("img");
+      if (clozeFor(it.en)) types.push("cloze");
+      if (bx >= 1 && isSimpleWord(it.en)) types.push("tiles");
+      return types[Math.floor(Math.random() * types.length)];
+    }
+
+    function coachBlock(en, cz, wasIllusion) {
+      const entry = window.A1 && A1.words && A1.words[en.toLowerCase()];
+      const note = window.MEM ? MEM.getNote(en) : "";
+      const ex = entry && entry[2] ? `<div class="coach-ex"><b>${esc(entry[2])}</b><small>${esc(entry[3] || "")}</small></div>` : "";
+      const mn = `<div class="coach-note"><span>${note ? "📌 Kotva: " + esc(note) : "Přidej si vlastní vzpomínku nebo obrázek:"}</span><button type="button" class="pin-s" id="qAnc">📌 Kotva</button></div>`;
+      const msg = wasIllusion ? "Iluze vědění! Myslel sis, že to víš — teď si to mozek přepíše napevno." : null;
+      return `<div class="coach-tip">${buddyHtml("miss", msg)}${ex}${mn}</div>`;
+    }
+
     function ask() {
       if (i >= items.length) return finish();
-      const it = items[i], types = ["en2cz", "cz2en"];
-      if (soundOn && has(it.en)) types.push("listen");
-      if (it.img) types.push("img", "img");
-      const ty = types[Math.floor(Math.random() * types.length)];
-      let prompt, key;
-      if (ty === "en2cz") { prompt = `<p class="qword">${esc(it.en)}</p><p class="qhow">Co to znamená?</p>`; key = "cz"; }
-      else if (ty === "cz2en") { prompt = `<p class="qword cz">${esc(it.cz)}</p><p class="qhow">Jak se to řekne anglicky?</p>`; key = "en"; }
-      else if (ty === "listen") { prompt = `<button class="qlisten" id="qAgain"><img class="ico" src="art/ico/headphones.webp" alt=""></button><p class="qhow">Co slyšíš? Klepni a pustí se znovu.</p>`; key = "en"; }
-      else { prompt = `<div class="qimg"><img src="${it.img}" alt=""></div><p class="qhow">Co to je, anglicky?</p>`; key = "en"; }
-      const right = it[key], opts = shuffle([right, ...others(key, right)]);
-      box.innerHTML = `<h2 class="ink">Testík</h2><p class="sub">${esc(title)} · ${i + 1} z ${items.length}</p>${prompt}<div class="qopts"></div>`;
+      const it = items[i], isRetry = !!it._retry;
+      let ty = isRetry ? (clozeFor(it.en) ? "cloze" : "cz2en") : pickType(it, i);
+      let sure = false;
+      const headerHtml = () => `<div class="qtop"><h2 class="ink">${isRetry ? "Opravná šance" : "Testík"}</h2>
+        <button type="button" class="qconf${sure ? " on" : ""}" id="qConf" title="Azimut: označ, když si jsi jistý">${sure ? "🎯 Jistý" : "🤔 Tipuju"}</button></div>
+        <p class="sub">${esc(title)} · ${i + 1} z ${items.length}</p>${segBar(i, items.length, res)}`;
+
+      const recordAnswer = (good, sayText) => {
+        res[i] = good ? 1 : 0;
+        const ill = !good && sure;
+        if (ill) illusions++;
+        if (window.MEM) MEM.review(it.en, good, Date.now(), { day: world.day, illusion: ill });
+        if (good) {
+          ok++; beep(990, 90); gainXP(2);
+          if (sayText) speak(sayText);
+          setTimeout(() => { i++; ask(); }, 750);
+        } else {
+          if (!miss.some((m) => m.en === it.en)) miss.push(it);
+          softTick();
+          speak(sayText || it.en);
+          // aktivní druhá šance: vrátí slovo za 3 otázky (max 1× za test)
+          if (!retried.has(it.en)) {
+            retried.add(it.en);
+            const at = Math.min(items.length, i + 3);
+            items.splice(at, 0, Object.assign({}, it, { _retry: true }));
+          }
+          box.insertAdjacentHTML("beforeend", coachBlock(it.en, it.cz, ill));
+          const tm = setTimeout(() => { i++; ask(); }, 2200);
+          const ab = $("#qAnc");
+          if (ab) ab.onclick = () => {
+            clearTimeout(tm);
+            const cur = window.MEM ? MEM.getNote(it.en) : "";
+            const val = window.prompt(`Tvoje paměťová kotva pro „${it.en}“ (${it.cz}):`, cur);
+            if (val !== null && window.MEM) { MEM.setNote(it.en, val); toast("Kotva uložena."); }
+            i++; ask();
+          };
+        }
+      };
+
+      const wireConf = () => {
+        const cb = $("#qConf");
+        if (cb) cb.onclick = () => { sure = !sure; cb.classList.toggle("on", sure); cb.textContent = sure ? "🎯 Jistý" : "🤔 Tipuju"; };
+      };
+
+      function renderTiles() {
+        const letters = shuffle(it.en.toLowerCase().split(""));
+        const pick = [];
+        const paintTiles = () => {
+          box.innerHTML = headerHtml() + `<p class="qhow">Poskládej anglicky:</p><p class="qword cz">${esc(it.cz)}</p>
+            <div class="gline" id="ltLine"></div><div class="gtiles" id="ltPool"></div>
+            <div class="qact-row"><button class="play" id="ltChk">Zkontrolovat</button><button class="ghost" id="ltMode">⌨️ Psát</button></div>`;
+          wireConf();
+          $("#ltLine").innerHTML = pick.map((k, j) => `<button class="tile on" data-j="${j}">${esc(letters[k])}</button>`).join("") || `<span class="ph">klepni na písmena dole</span>`;
+          $("#ltPool").innerHTML = letters.map((ch, k) => `<button class="tile${pick.includes(k) ? " used" : ""}" data-k="${k}"${pick.includes(k) ? " disabled" : ""}>${esc(ch)}</button>`).join("");
+          $("#ltLine").querySelectorAll("[data-j]").forEach((b) => b.onclick = () => { pick.splice(+b.dataset.j, 1); paintTiles(); });
+          $("#ltPool").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { pick.push(+b.dataset.k); paintTiles(); });
+          $("#ltMode").onclick = () => renderType();
+          $("#ltChk").onclick = () => {
+            if ($("#ltChk").disabled) return;
+            const said = pick.map((k) => letters[k]).join(""), good = said.toLowerCase() === it.en.toLowerCase();
+            $("#ltLine").innerHTML = `<span class="${good ? "okt" : "badt"}">${esc(it.en)}</span>`;
+            $("#ltChk").disabled = true;
+            recordAnswer(good, it.en);
+          };
+        };
+        paintTiles();
+      }
+
+      function renderType() {
+        const cl = clozeFor(it.en);
+        const hintWord = it.en[0] + " " + "_ ".repeat(Math.max(1, it.en.length - 1)).trim();
+        box.innerHTML = headerHtml() + `<p class="qhow">Napiš anglicky${cl ? " do věty" : ""}:</p>
+          ${cl ? `<p class="gsent">${esc(cl.sent).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p><p class="qhow">${esc(it.cz)} · ${esc(cl.cz)}</p>` : `<p class="qword cz">${esc(it.cz)}</p>`}
+          <input id="qIn" class="gin" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="napiš anglicky…">
+          <div class="qact-row"><button class="play" id="qChk">Zkontrolovat</button><button class="ghost" id="qHint">💡 První písmeno</button>${isSimpleWord(it.en) ? `<button class="ghost" id="qToTiles">🔤 Dlaždice</button>` : ""}</div>`;
+        wireConf();
+        const inp = $("#qIn"); setTimeout(() => inp.focus(), 80);
+        $("#qHint").onclick = () => { inp.placeholder = hintWord; speak(it.en, 0.8); toast(`Začíná na „${it.en[0].toUpperCase()}“ (${it.en.length} písmen)`); };
+        const tt = $("#qToTiles"); if (tt) tt.onclick = () => renderTiles();
+        const chk = () => {
+          if ($("#qChk").disabled) return;
+          const v = inp.value.trim().toLowerCase().replace(/[’]/g, "'"), good = v === it.en.toLowerCase();
+          $("#qChk").disabled = true; inp.disabled = true;
+          const target = cl ? cl.full : it.en;
+          const line = document.createElement("p"); line.className = "gsent";
+          line.innerHTML = `<span class="${good ? "okt" : "badt"}">${esc(target)}</span>`;
+          box.insertBefore(line, inp);
+          recordAnswer(good, target);
+        };
+        $("#qChk").onclick = chk; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") chk(); });
+      }
+      if (ty === "tiles") return renderTiles();
+      if (ty === "type") return renderType();
+
+      let prompt, key, right, sayAfter = it.en;
+      if (ty === "cloze") {
+        const cl = clozeFor(it.en);
+        prompt = `<p class="qhow">Doplň slovo do věty:</p><p class="gsent">${esc(cl.sent).replace("___", "<u>&nbsp;?&nbsp;</u>")}</p><p class="qhow">${esc(cl.cz)}</p>`;
+        key = "en"; right = it.en; sayAfter = cl.full;
+      } else if (ty === "en2cz") {
+        prompt = `<p class="qword">${esc(it.en)}</p><p class="qhow">Co to znamená?</p>`;
+        key = "cz"; right = it.cz;
+      } else if (ty === "cz2en") {
+        prompt = `<p class="qword cz">${esc(it.cz)}</p><p class="qhow">Jak se to řekne anglicky?</p>`;
+        key = "en"; right = it.en;
+      } else if (ty === "listen") {
+        prompt = `<div class="qlisten-row"><button class="qlisten" id="qAgain"><img class="ico" src="art/ico/headphones.webp" alt=""></button><button class="ghost qslow" id="qSlow">🐢 Pomalu</button></div><p class="qhow">Co slyšíš? Klepni pro zopakování.</p>`;
+        key = "en"; right = it.en;
+      } else {
+        prompt = `<div class="qimg"><img src="${it.img}" alt=""></div><p class="qhow">Co to je, anglicky?</p>`;
+        key = "en"; right = it.en;
+      }
+      const opts = shuffle([right, ...others(key, right)]);
+      box.innerHTML = headerHtml() + prompt + `<div class="qopts"></div>`;
+      wireConf();
       if (ty === "en2cz" || ty === "listen") speak(it.en);
       const ag = $("#qAgain"); if (ag) ag.onclick = () => speak(it.en);
-      const wrap = box.querySelector(".qopts"); let done = false;
+      const sl = $("#qSlow"); if (sl) sl.onclick = () => speak(it.en, 0.75);
+      const wrap = box.querySelector(".qopts"); let locked = false;
       opts.forEach((o) => {
         const b = document.createElement("button"); b.className = "scrap"; b.textContent = o;
         b.onclick = () => {
-          if (done) return; done = true;
+          if (locked) return; locked = true;
           const good = o === right;
-          if (window.MEM) MEM.review(it.en, good);
-          if (good) { ok++; b.classList.add("right"); beep(990, 90); if (ty === "cz2en" || ty === "img") speak(it.en); }
-          else { miss.push(it); b.classList.add("wrong"); [...wrap.children].forEach((x) => { if (x.textContent === right) x.classList.add("right"); }); beep(180, 160); speak(it.en); }
-          setTimeout(() => { i++; ask(); }, good ? 750 : 1600);
+          b.classList.add(good ? "right" : "wrong");
+          if (!good) [...wrap.children].forEach((x) => { if (x.textContent === right) x.classList.add("right"); });
+          recordAnswer(good, ty === "en2cz" ? null : sayAfter);
         };
         wrap.appendChild(b);
       });
     }
+
     function finish() {
       const pct = items.length ? Math.round(100 * ok / items.length) : 0;
+      markWin(`Testík: ${title} (${ok}/${items.length})`);
+      const growthMsg = pct >= 90
+        ? "Skvělá práce — paměťové stopy jsou pevné."
+        : pct >= 60
+          ? "Dobrý trénink! Právě tyhle drobné zádrhely se v mozku zapisují nejhlouběji."
+          : "Těžší kolo = nejlepší cvičení pro mozek. Příště už ta slova poznáš dřív.";
       box.innerHTML = `<h2 class="ink">Testík</h2><p class="sub">${esc(title)}</p>
-        <p class="qscore">${ok} / ${items.length}</p><p class="qhow">${pct >= 90 ? "Výborně. Tohle sedí." : pct >= 60 ? "Dobrý. Pár slov ještě zopakuju." : "Slova se mi ještě pletou. Zkusím to znovu."}</p>
-        ${miss.length ? `<ul class="rwords">${miss.map((m) => `<li><b>${esc(m.en)}</b> <span>${esc(m.cz)}</span></li>`).join("")}</ul>` : ""}
-        <button class="play" id="qDone">Hotovo</button>`;
-      box.querySelectorAll(".rwords li").forEach((li, k) => li.onclick = () => speak(miss[k].en));
-      $("#qDone").onclick = () => { q.hidden = true; gainXP(ok * 2); if (onEnd) onEnd(ok, items.length); };
+        <p class="qscore">${ok} / ${items.length}</p>
+        ${buddyHtml(pct >= 60 ? "ok" : "miss", growthMsg)}
+        ${illusions ? `<p class="sub small">🎯 Azimut zachytil ${illusions}× iluzi vědění — tato slova vrátím přednostně.</p>` : ""}
+        ${miss.length ? `<h3 class="ghead">Slova k ukotvení</h3><ul class="rwords">${miss.map((m, k) => `<li data-mk="${k}"><b>${esc(m.en)}</b> <span>${esc(m.cz)}</span><button type="button" class="mini-anc" data-anc="${esc(m.en)}">📌 Kotva</button></li>`).join("")}</ul>` : ""}
+        <button class="play" id="qDone">Hotovo ▶</button>`;
+      box.querySelectorAll("[data-mk]").forEach((li) => li.onclick = (e) => { if (!e.target.closest(".mini-anc")) speak(miss[+li.dataset.mk].en); });
+      box.querySelectorAll("[data-anc]").forEach((b) => b.onclick = (e) => {
+        e.stopPropagation();
+        const w = b.dataset.anc, cur = window.MEM ? MEM.getNote(w) : "";
+        const nv = prompt(`Vlastní paměťová kotva / asociace pro „${w}“:`, cur);
+        if (nv !== null && window.MEM) { MEM.setNote(w, nv); toast(`📌 Kotva pro „${w}“ uložena.`); }
+      });
+      $("#qDone").onclick = () => { q.hidden = true; if (onEnd) onEnd(ok, baseTotal); };
     }
-    $("#quizClose").onclick = () => { q.hidden = true; if (onEnd) onEnd(ok, i); };
+    $("#quizClose").onclick = () => { q.hidden = true; if (onEnd) onEnd(ok, Math.min(i, baseTotal)); };
     ask();
   }
   // slova z obrazovky (místnost nebo povrch), která už znám
@@ -833,7 +1507,32 @@
     else if (fixed("dilna") && !fixed("archiv")) t = "V archivu za sutinami je velký počítač. Kdybych archiv opravil, můžu ho zapnout: kurz angličtiny a staré zprávy.";
     else if (fixed("dilna")) t = "Trezor žije. Na další opravy a vylepšení potřebuju díly a slova z povrchu.";
     else t = "Trezor. Na opravy potřebuju díly a slova z povrchu.";
-    setPanel({ html: esc(t), inner: true, hint: "Klepni na místnost. Šachta vpravo vede na povrch. Proužek pod jménem místnosti je její kondice." });
+    const crumb = world.lastAct ? `Naposledy: ${world.lastAct}. ` : "";
+    setPanel({ html: esc(t), inner: true, hint: crumb + "Klepni na místnost, na šachtu vpravo, nebo si vyber dnešní krok podle energie:" });
+    // 3 dveře podle energie (Jak na ADHD: Začni zmrzlinou + Klidný režim + Spánek)
+    if (words.size >= 4) {
+      const qb = document.createElement("button"); qb.className = "camp-btn snack";
+      qb.innerHTML = `🍦 Chvilka (1 min · 5 slov)`;
+      qb.onclick = (ev) => {
+        ev.stopPropagation();
+        const pool = [...words.entries()].map(([en, cz]) => ({ en, cz }));
+        openQuiz({ title: "Rychlá chvilka (5 slov)", pool, n: 5, onEnd: () => vaultIdle() });
+      };
+      el.choices.appendChild(qb);
+    }
+    const calm = document.createElement("button"); calm.className = "camp-btn";
+    calm.innerHTML = fixed("archiv") ? `📖 Klidný režim (Počítač / Zprávy)` : `✍️ Lodní deník dne`;
+    calm.onclick = (ev) => {
+      ev.stopPropagation();
+      if (fixed("archiv") && window.PC) { world.flags.pc_on = true; persist(); PC.open(PC.news() ? "log" : "kurz"); }
+      else openShipLog();
+    };
+    el.choices.appendChild(calm);
+    const sb = document.createElement("button"); sb.className = "camp-btn";
+    const nd = nextDream();
+    sb.innerHTML = `🌙 Spát (Den ${world.day})${nd ? ` · ${esc(nd.title)}` : ""}`;
+    sb.onclick = (ev) => { ev.stopPropagation(); openCamp(); };
+    el.choices.appendChild(sb);
   }
   function goVault(first) {
     const un = unloadBag(); if (un) setTimeout(() => toast("Do skladu: " + un), 900);
@@ -909,21 +1608,35 @@
       <p class="sub small">${c < 50 ? "Světlo bliká. Slova odtud slábnou." : c < 75 ? "Drží se, ale něco už slábne." : "Místnost je v dobré kondici."} Testík ze slov místnosti ji zlepší.</p>`;
     if (known.length >= 3) h += `<button class="play" id="rpTest"><img class="ico" src="art/ico/pencil.webp" alt=""> Testík z místnosti<small>${known.length} slov</small></button>`;
     for (let k = 1; k <= L; k++) { const t = k === 1 ? r.lesson : r.levels[k - 2].lesson; h += `<div class="lesson" data-k="${k}">${L > 1 ? `<span class="lvl">${ROMAN[k]}</span>` : ""}${renderEnglish(t)}</div>`; }
-    h += `<p class="sub">Rozmazané slovo v textu klepnutím přečteš. Dole jsou slova z místnosti.</p><ul class="rwords"></ul>`;
+    h += `<p class="sub">Světlé slovo v textu klepnutím přeložíš a ztmavne. Dole jsou slova z místnosti.</p><ul class="rwords"></ul>`;
     if (nx) {
       const kk = knownIn(r, L + 1).length;
       h += `<div class="upg"><h3>Vylepšení: ${esc(nx.name)}</h3><p class="sub">${esc(nx.gives)}</p><div id="upReq"></div><div class="chips" id="upChips"></div>
         <button class="fix" id="rpUp"${canUp(r) ? "" : " disabled"}>${canUp(r) ? "Vylepšit ▶" : "Zatím nejde vylepšit"}</button>
         <p class="sub small">Nová slova najdu venku jako předměty. Kondici zvednu testíkem.</p></div>`;
     }
-    if (r.id === "dilna") h = h.replace('<p class="sub">Rozmazané slovo', gearCards() + '<p class="sub">Rozmazané slovo');
+    if (r.id === "dilna") h = h.replace('<p class="sub">Světlé slovo', gearCards() + '<p class="sub">Světlé slovo');
+    if (r.id === "kuchyne") h = h.replace('<p class="sub">Světlé slovo', cookCards() + '<p class="sub">Světlé slovo');
     if (r.id === "archiv") h = h.replace('<div class="cond">', `<button class="play pcbtn" id="rpPc"><img class="ico" src="art/ico/computer.webp" alt=""> Zapnout počítač<small>Kurz A1, gramatika, zprávy${window.PC && PC.news() ? " · nová zpráva!" : ""}</small></button><div class="cond">`);
-    if (r.id === "spolecenska" && (world.residents || []).length) h = h.replace('<p class="sub">Rozmazané slovo', `<h3 class="ghead">Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div><p class="sub">Rozmazané slovo`);
+    if (r.id === "spolecenska") {
+      let spH = "";
+      if ((world.residents || []).length) {
+        spH += `<h3 class="ghead">Kruh židlí · Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div>`;
+      }
+      const prList = world.praise || [];
+      spH += `<h3 class="ghead">💛 Nástěnka pochval (${prList.length})</h3>`;
+      spH += prList.length
+        ? `<div class="praise-list">` + prList.slice(0, 4).map((p) => `<div class="praise-card"><b>${esc(p.from)}</b><p>${esc(p.text)}</p>${p.en ? `<small data-say="${esc(p.en)}">🔊 „${esc(p.en)}“</small>` : ""}</div>`).join("") + `</div>`
+        : `<p class="sub small">Když pomůžeš lidem venku nebo si s nimi sedneš ke stolu, připnou ti sem vzkaz.</p>`;
+      h = h.replace('<p class="sub">Světlé slovo', spH + '<p class="sub">Světlé slovo');
+    }
     box.innerHTML = h; pg.hidden = false; pg.scrollTop = 0; box.parentElement.scrollTop = 0;
-    box.querySelectorAll(".gcard").forEach((c) => c.onclick = () => openGear(c.dataset.g));
+    box.querySelectorAll(".gcard[data-g]").forEach((c) => c.onclick = () => openGear(c.dataset.g));
     box.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => doCraft(b.dataset.c));
+    box.querySelectorAll("[data-cook]").forEach((b) => b.onclick = () => doCook(b.dataset.cook));
     const pcb = $("#rpPc"); if (pcb) pcb.onclick = () => { world.flags.pc_on = true; persist(); PC.open("kurz"); };
     box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => residentTalk(b.dataset.res, r));
+    box.querySelectorAll("[data-say]").forEach((s) => s.onclick = () => speak(s.dataset.say));
     box.querySelectorAll(".lesson").forEach((ls) => readable(ls, () => openRoomPage(r)));
     $("#roomClose").onclick = () => { pg.hidden = true; vaultIdle(); };
     const ul = box.querySelector(".rwords");
@@ -1144,7 +1857,7 @@
       k.mk("image", { href: d.img, x: f.x * k.C + k.C / 2 - w / 2, y: k.WALL + f.y * k.C + k.C + 2 - h, width: w, height: h }, pre); });
     const line = () => {
       const [en, cz] = B.lines[i];
-      setPanel({ who: B.name, html: renderEnglish(en), hint: "Klepni na rozmazané slovo a přečteš ho. " + cz });
+      setPanel({ who: B.name, html: renderEnglish(en), hint: "Klepni na světlé slovo a přeložíš ho. " + cz });
       setDetail(`<img src="${B.img}" alt="">`, { top: true });
       const rr = () => { el.line.innerHTML = renderEnglish(en); readable(el.line, rr); }; readable(el.line, rr);
       speak(en);
@@ -1167,6 +1880,13 @@
       api: Object.assign(baseApi(), {
         beep,
         useBomb() { if (godOn) return; if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
+        getFood: () => getEdibles(false),
+        eatFood: (id) => {
+          const it = IT[id]; if (!it || !it.heal || !consumeOne(id)) return 0;
+          if (it.fed) world.fed = 1;
+          persist(); updateParts();
+          return foodHeal(id, false);
+        },
         onSee(type) { const f = FOES[type]; if (f && f.beast && !world.beasts.includes(f.beast)) { world.beasts.push(f.beast); persist(); toast(`Nová stránka v bestiáři: ${f.name}`); } },
         onKill(f) {
           const L = (window.LOOT || {})[f.type] || [[]], c = { id: "c" + world.tripNo + "_" + f.id + "_" + Date.now() % 10000, type: f.type, x: f.x, y: f.y, loot: f.loot || L[f.id % L.length], searched: false };
@@ -1181,8 +1901,10 @@
         onPeacefulExit: opts.onPeacefulExit,
         onWin(hp, wid) {
           fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
+          if (typeof hp === "number" && !godOn) setHp(hp);
+          if (world.fed > 0) world.fed = 0;
           if (!opts.npcFight) { t.cleared = true; t.wave = false; }
-          persist();
+          persist(); paintHp();
           if (opts.onWin) return opts.onWin();
           toast(R.boss ? (R.bossWin || `${R.boss.name} padl.`) : "Je po boji. Prohledej těla."); speak("Quiet.");
           setTimeout(() => { if (!scene) return; R.objects.filter((o) => o.afterFight && (!o.when || flag(o.when)) && (!o.unless || !flag(o.unless)) && !(o.npc && npcGone(o.npc))).forEach((o) => { if (!scene.kit.objs.some((x) => x.id === o.id)) scene.addObj(Object.assign({}, o)); }); scene.idle(); }, 900);
@@ -1194,13 +1916,15 @@
   function loseTrip() {
     if (tripSnap) { const sn = JSON.parse(tripSnap); world.trips = sn.trips; }
     world.bag = {};
+    world.fed = 0;
+    if (!godOn) world.hp = Math.max(4, Math.ceil(charStats().maxhp * 0.55));
     persist(); updateParts();
     if (scene) { scene.stop(); scene = null; }
-    const mb = $("#mapBtn"); if (mb) mb.hidden = true;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
     el.dark.style.transition = "opacity .8s ease"; el.dark.style.opacity = 1;
     setPanel({ html: esc("Tma."), inner: true, hint: "" });
     setTimeout(() => {
-      wakeMsg = "Tma. Pak beton a jedna žárovka. Zase jsem se probudil tady. Co jsem venku našel, je pryč. Slova si ale pamatuju.";
+      wakeMsg = "Tma. Pak beton a jedna žárovka. Zase jsem se probudil tady — pomlácený, ale živý. Co jsem venku našel, je pryč. Najím se nebo se vyspím.";
       enterRoom();
     }, 1600);
   }
@@ -1214,8 +1938,9 @@
         dmg: s.dmg[L] + (w.melee ? (world.perks.melee || 0) : 0), mag: s.mag ? s.mag[L] : 0, aim: (s.aim ? s.aim[L] : 0) + (w.melee ? 0 : light), stun: s.stun ? s.stun[L] : 0,
         jam: w.melee || godOn ? 0 : (1 - gearRel(id) / 100) * 0.4 };
     });
+    const fedAp = world.fed > 0 ? 1 : 0;
     return {
-      hp: godOn ? 99 : c.maxhp, maxhp: godOn ? 99 : c.maxhp, ap: godOn ? Math.max(c.ap, 12) : c.ap, aim: godOn ? c.aim + 15 : c.aim, weapons, pref: world.pref,
+      hp: godOn ? 99 : curHp(), maxhp: godOn ? 99 : c.maxhp, ap: (godOn ? Math.max(c.ap, 12) : c.ap) + fedAp, aim: godOn ? c.aim + 15 : c.aim, weapons, pref: world.pref,
       bombs: godOn ? Math.max(6, (world.store.firebomb || 0) + (world.bag.firebomb || 0)) : (world.store.firebomb || 0) + (world.bag.firebomb || 0),
       armor: GEAR.vest.stats.armor[vl] || 0, armorRel: gearRel("vest") / 100,
       crit: (type) => { if (godOn) return true; const f = FOES[type]; return !!(f && f.weak && f.weak.every((w) => words.has(w))); }
@@ -1227,7 +1952,7 @@
     if (!window.NPC || !window.NPCS[id]) return;
     syncFlags();
     NPC.talk(id, Object.assign(baseApi(), {
-      world, persist, gainXP, bagAdd: (ids) => bagAdd(ids), itemName, gotDisk, gotWeapon,
+      world, persist, gainXP, bagAdd: (ids) => bagAdd(ids), itemName, gotDisk, gotWeapon, addPraise, stealPhrase,
       lineEl: () => el.line, readable,
       setPanel: (p) => { setPanel(p); if (p.whoHtml) el.who.innerHTML = p.who; },
       invite(nid) { world.residents = world.residents || []; if (!world.residents.includes(nid)) world.residents.push(nid); persist(); setTimeout(() => toast(`${NPCS[nid].name} půjde do trezoru. Najdu ji ve společenské místnosti.`), 800); },
@@ -1352,8 +2077,9 @@
 
   // ---------- konec sektoru A1: rádio na věži, Prověrka A1, zpráva na Sever ----------
   function finale(R, t, o) {
+    const myName = (world.playerName || "Seven").trim() || "Seven";
     if (!godOn && !flag("guard_dead")) { setPanel({ html: esc("Rádio. Strážce mě k němu nepustí."), inner: true, hint: "" }); return; }
-    if (world.a1done) { setPanel({ html: renderEnglish("NORTH: We hear you, Seven. See you in Sector A2."), inner: true, hint: "Sektor A1 je hotový." }); speak("We hear you, Seven."); return; }
+    if (world.a1done) { setPanel({ html: renderEnglish(`NORTH: We hear you, ${myName}. See you in Sector A2.`), inner: true, hint: "Sektor A1 je hotový." }); speak(`We hear you, ${myName}.`); return; }
     setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
     setPanel({ who: "Rádio", html: renderEnglish("IDENTIFY YOURSELF. PROVE YOUR ENGLISH."), hint: "Rádio se zapne jen tomu, kdo umí A1. Prověrka: slova, poslech, gramatika, čtení a psaní. Projdu s 80 %." });
     speak("Identify yourself. Prove your English.");
@@ -1362,34 +2088,47 @@
     el.choices.appendChild(b);
   }
   function sendNorth() {
-    const target = ["Hello", "North.", "My", "name", "is", "Seven.", "I", "am", "from", "Vault", "7."];
+    const myName = (world.playerName || "Seven").trim().replace(/\.+$/, "") || "Seven";
+    const target = ["Hello", "North.", "My", "name", "is", myName + ".", "I", "am", "from", "Vault", "7."];
     const tiles = shuffle(target.slice()); const pick = [];
+    let extraQuote = "";
     setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
     const paint = () => {
-      setPanel({ who: "Rádio", html: `<span class="gline">${pick.map((k) => esc(tiles[k])).join(" ") || "…"}</span>`, hint: "Slož zprávu pro Sever: pozdrav, jméno (Seven) a odkud jsem (Vault 7)." });
+      setPanel({ who: "Rádio", html: `<span class="gline">${pick.map((k) => esc(tiles[k])).join(" ") || "…"}${extraQuote ? " " + esc(extraQuote) : ""}</span>`, hint: `Slož zprávu pro Sever: pozdrav, jméno (${myName}) a odkud jsem (Vault 7).` });
       tiles.forEach((w, k) => { if (pick.includes(k)) return; const b = document.createElement("button"); b.className = "tile"; b.textContent = w; b.onclick = (ev) => { ev.stopPropagation(); pick.push(k); speak(w.replace(/\.$/, "")); paint(); }; el.choices.appendChild(b); });
       if (pick.length) { const u = document.createElement("button"); u.className = "ghost"; u.textContent = "Zpět"; u.onclick = (ev) => { ev.stopPropagation(); pick.pop(); paint(); }; el.choices.appendChild(u); }
+      const sw = (world.swipe || []).slice(0, 3);
+      if (sw.length && pick.length < target.length) {
+        sw.forEach((s) => {
+          const qb = document.createElement("button"); qb.className = "ghost" + (extraQuote === s.en ? " on" : "");
+          qb.textContent = `📌 + „${s.en.slice(0, 34)}${s.en.length > 34 ? "…" : ""}“`;
+          qb.onclick = (ev) => { ev.stopPropagation(); extraQuote = extraQuote === s.en ? "" : s.en; paint(); };
+          el.choices.appendChild(qb);
+        });
+      }
       if (pick.length === target.length) {
         const said = pick.map((k) => tiles[k]).join(" ");
-        if (said === target.join(" ")) { setTimeout(northAnswers, 500); }
+        if (said === target.join(" ")) { setTimeout(() => northAnswers(myName, extraQuote), 500); }
         else { el.hint.textContent = "Tak to nezní dobře. Začni pozdravem: Hello North. Pak: My name is… a I am from…"; const r = document.createElement("button"); r.className = "fix"; r.textContent = "Zkusit znovu"; r.onclick = (ev) => { ev.stopPropagation(); pick.length = 0; paint(); }; el.choices.appendChild(r); }
       }
     };
     paint();
   }
-  function northAnswers() {
+  function northAnswers(myName, extraQuote) {
+    myName = myName || (world.playerName || "Seven").trim() || "Seven";
     holdUp = true; world.a1done = true; world.flags.a1done = true; persist(); gainXP(300);
-    speak("Hello North. My name is Seven. I am from Vault 7.");
+    markWin("Spojení se Severem (Sektor A1)");
+    speak(`Hello North. My name is ${myName}. I am from Vault 7.` + (extraQuote ? " " + extraQuote : ""));
     const L = (window.LOGS || []).find((l) => l.id === "north");
     let i = 0;
     const next = () => {
       if (i >= L.text.length) {
         setDetail(null);
-        setPanel({ html: `<div class="title"><h1>Sektor A1</h1><p>Hotovo. Umím angličtinu na úrovni A1.</p></div>`, hint: "Sever mě slyší. Cesta do sektoru A2 se otevře v další kapitole. Pustina A1 zůstává: můžu se vracet, opakovat a dosbírat, co chybí." });
+        setPanel({ html: `<div class="title"><h1>Sektor A1</h1><p>Hotovo, ${esc(myName)}. Umím angličtinu na úrovni A1.</p></div>`, hint: "Sever mě slyší. Cesta do sektoru A2 se otevře v další kapitole. Pustina A1 zůstává: můžu se vracet, opakovat a dosbírat, co chybí." });
         const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Pokračovat ▶"; b.onclick = (ev) => { ev.stopPropagation(); holdUp = false; flushLevelUp(); if (scene) scene.idle(); }; el.choices.appendChild(b);
         return;
       }
-      const s = L.text[i++];
+      const s = L.text[i++].replace(/\bSeven\b/g, myName);
       setTimeout(() => {
         setPanel({ who: "Sever", html: renderEnglish(s), hint: L.cz });
         const rr = () => { el.line.innerHTML = renderEnglish(s); readable(el.line, rr); }; readable(el.line, rr);
@@ -1495,7 +2234,7 @@
     const page = (k) => {
       if (k < pend.length) {
         const R = SCREENS()[pend[k]];
-        setPanel({ who: "Deník", html: renderEnglish(R.journal), hint: "Klepni na rozmazané slovo a přečteš ho. " + R.journalCz });
+        setPanel({ who: "Deník", html: renderEnglish(R.journal), hint: "Klepni na světlé slovo a přeložíš ho. " + R.journalCz });
         const rr = () => { el.line.innerHTML = renderEnglish(R.journal); readable(el.line, rr); }; readable(el.line, rr);
       } else setPanel({ html: esc("Slezu zpátky dolů. Poklop za sebou zavřu."), inner: true, hint: "" });
       setDetail(`<img src="art/cu/hatch.webp" alt="">`, {});
@@ -1560,7 +2299,7 @@
       li.className = "instax " + st + (i % 2 ? " r" : " l");
       li.innerHTML = `<div class="photo"><img src="art/ch/${c.id}.webp" alt="">${st === "locked" ? '<b class="lk"><img class="ico" src="art/ico/lock.webp" alt=""></b>' : ""}${st === "done" ? '<b class="ok"><img class="ico" src="art/ico/check.webp" alt=""></b>' : ""}</div>
         <div class="cap"><span class="no">${i + 1}.</span> ${esc(st === "locked" && i > 3 ? "???" : c.t)}</div>`;
-      li.addEventListener("click", () => { if (st === "locked") { li.classList.add("shake"); setTimeout(() => li.classList.remove("shake"), 350); toast("Tuhle stránku zatím nejde přečíst."); } else showIntro(c, i); });
+      li.addEventListener("click", () => { if (st === "locked") { li.classList.add("shake"); setTimeout(() => li.classList.remove("shake"), 350); toast("Tuhle vzpomínku odemkneš ve spánku (tábor v pustině nebo spánek v trezoru)."); } else showIntro(c, i); });
       ol.appendChild(li);
     });
     const next = CHAPTERS.find((c) => isOpen(c) && !done.has(c.id)) || CHAPTERS[0];
@@ -1570,25 +2309,149 @@
   function showIntro(c, i) {
     picked = c; $("#chapterList").hidden = true; $("#playBtn").hidden = true;
     const box = $("#intro"); box.hidden = false;
+    const dr = (window.DREAMS || []).find((d) => d.id === c.id);
     box.innerHTML = `<div class="instax big"><div class="photo"><img src="art/ch/${c.id}.webp" alt=""></div><div class="cap"><span class="no">${i + 1}.</span> ${esc(c.t)}</div></div>
       <p class="introtxt">${esc(c.intro || "")}</p><p class="sub">${esc(c.d)}</p>
-      <button class="play" id="introGo">📖 Číst zápis</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
+      <button class="play" id="introGo">${dr ? "🌙 Prožít vzpomínku" : "📖 Číst zápis"}</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
     $("#introGo").addEventListener("click", () => {
+      if (dr) { el.diary.hidden = true; playDream(dr, { replay: true }); return; }
       if (c.id === "ep1" || window["EPISODE_" + c.id]) return startChapter();
       el.diary.hidden = true;
-      toast(`Kapitola ${i + 1} (${c.t}) je náhled z deníku — celý Sektor A1 máš otevřený na mapě.`);
       openMap(mode !== "out");
     });
     $("#introBack").addEventListener("click", renderChapters);
   }
+  // ---------- Můj sešit: Lodní deník + Zlodějský pytel + Seinfeldův kalendář + Nástěnka pochval ----------
+  const SHIP_PLACES = [
+    ["the vault", "trezoru"], ["my room", "svého pokoje"], ["the road", "na silnici"], ["the gas station", "k benzínce"],
+    ["the town", "do města"], ["the school", "do školy"], ["the hospital", "do nemocnice"], ["the farm", "na farmu"], ["the tower", "k věži"]
+  ];
+  const SHIP_TWISTS = [
+    ["I was tired", "byl jsem unavený"], ["it was dark", "byla tma"], ["I forgot a word", "zapomněl jsem slovo"],
+    ["it was quiet", "bylo ticho"], ["a dog ran out", "vyběhl pes"], ["I was afraid", "měl jsem strach"], ["I was hungry", "měl jsem hlad"]
+  ];
+  const SHIP_ACTIONS = [
+    ["tried again", "zkusil jsem to znovu"], ["drank hot tea", "dal jsem si horký čaj"], ["kept walking", "šel jsem dál"],
+    ["wrote it down", "zapsal jsem si to"], ["made a fire", "rozdělal jsem oheň"], ["helped a friend", "pomohl jsem příteli"], ["went home", "vrátil jsem se domů"]
+  ];
+  let shipSub = "log", shipPick = [0, 0, 0];
+  function renderShipLog(sub) {
+    if (sub) shipSub = sub;
+    const pane = $("#paneLog"); if (!pane) return;
+    const sw = world.swipe || [], cal = new Set(world.calDays || []), pr = world.praise || [], logs = world.shipLog || [];
+    let h = `<div class="subtabs">
+      <button type="button" data-sub="log" class="${shipSub === "log" ? "on" : ""}">✍️ Deník</button>
+      <button type="button" data-sub="swipe" class="${shipSub === "swipe" ? "on" : ""}">📌 Pytel (${sw.length})</button>
+      <button type="button" data-sub="cal" class="${shipSub === "cal" ? "on" : ""}">📅 Kalendář (${cal.size})</button>
+      <button type="button" data-sub="praise" class="${shipSub === "praise" ? "on" : ""}">💛 Pochvaly (${pr.length})</button>
+    </div>`;
+    if (shipSub === "log") {
+      const p = SHIP_PLACES[shipPick[0] % SHIP_PLACES.length];
+      const tw = SHIP_TWISTS[shipPick[1] % SHIP_TWISTS.length];
+      const ac = SHIP_ACTIONS[shipPick[2] % SHIP_ACTIONS.length];
+      const sent = `Today I went to ${p[0]}, but ${tw[0]}, so I ${ac[0]}.`;
+      const myName = world.playerName || "";
+      h += `<div class="shiplog-name">
+          <label for="slName">Moje jméno v zápisníku (<b>My name is…</b>):</label>
+          <div class="sl-name-row"><input id="slName" class="gin" maxlength="18" value="${esc(myName)}" placeholder="Seven"><button type="button" class="ghost" id="slSaveName">Uložit</button></div>
+        </div>
+        <h3 class="ghead">Jedna věta z dneška (20 sekund)</h3>
+        <p class="sub small">Poskládej svoji anglickou větu dne: <b>kam → ale → tak jsem…</b></p>
+        <div class="shiplog-preview" id="slPrev">${esc(sent)}</div>
+        <div class="shiplog-group"><small>Today I went to…</small><div class="sl-chips">${SHIP_PLACES.map(([en, cz], idx) => `<button type="button" class="sl-chip${shipPick[0] === idx ? " on" : ""}" data-sp="0:${idx}"><b>${esc(en)}</b><i>${esc(cz)}</i></button>`).join("")}</div></div>
+        <div class="shiplog-group"><small>…but…</small><div class="sl-chips">${SHIP_TWISTS.map(([en, cz], idx) => `<button type="button" class="sl-chip${shipPick[1] === idx ? " on" : ""}" data-sp="1:${idx}"><b>${esc(en)}</b><i>${esc(cz)}</i></button>`).join("")}</div></div>
+        <div class="shiplog-group"><small>…so I…</small><div class="sl-chips">${SHIP_ACTIONS.map(([en, cz], idx) => `<button type="button" class="sl-chip${shipPick[2] === idx ? " on" : ""}" data-sp="2:${idx}"><b>${esc(en)}</b><i>${esc(cz)}</i></button>`).join("")}</div></div>
+        <div class="qact-row"><button type="button" class="ghost" id="slHear">🔊 Poslechnout</button><button type="button" class="play" id="slSave">💾 Zapsat Den ${world.day} (+10 XP)</button></div>`;
+      if (logs.length) {
+        h += `<h3 class="ghead">Zapsané dny (${logs.length})</h3><div class="shiplog-list">` +
+          logs.slice(0, 12).map((e, idx) => `<div class="sl-entry" data-le="${idx}"><b>Den ${e.day}</b><span>${esc(e.text)}</span><small>🔊</small></div>`).join("") + `</div>`;
+      }
+    } else if (shipSub === "swipe") {
+      h += `<h3 class="ghead">📌 Zlodějský pytel vět</h3><p class="sub small">Tvoje oblíbené anglické věty z Anniných logů, snů a rozhovorů. Můžeš je poslouchat i použít při vysílání na Sever.</p>`;
+      if (sw.length) {
+        h += `<div class="swipe-list">` + sw.map((s, idx) => `<div class="swipe-card">
+          <div class="swipe-txt" data-swp="${idx}"><b>${esc(s.en)}</b>${s.cz ? `<span>${esc(s.cz)}</span>` : ""}<small>${esc(s.src || "Zápis")} · klepnutím poslechneš</small></div>
+          <div class="swipe-btns"><button type="button" class="qslow" data-sws="${idx}" title="Pomalu">🐢</button><button type="button" class="wpop-x" data-swd="${idx}" title="Odebrat">✕</button></div>
+        </div>`).join("") + `</div>`;
+      } else {
+        h += `<p class="sub">Pytel je zatím prázdný. Klepni na <b>📌 Uložit větu</b> u Annina logu, ve snu nebo v rozhovoru s lidmi.</p>`;
+      }
+    } else if (shipSub === "cal") {
+      const today = new Date();
+      const cells = [];
+      for (let k = 27; k >= 0; k--) {
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - k);
+        const iso = d.toISOString().slice(0, 10);
+        cells.push({ iso, day: d.getDate(), on: cal.has(iso), today: k === 0 });
+      }
+      h += `<h3 class="ghead">📅 Seinfeldův kalendář (${cal.size} křížků)</h3>
+        <p class="sub small">Každý den, kdy se naučíš jediné slovo, dáš testík nebo zapíšeš větu, přibude tužkou křížek. Když den vynecháš, nic nepadá na nulu — zítra prostě nakreslíš další.</p>
+        <div class="seinfeld-grid">${cells.map((c) => `<div class="sf-day${c.on ? " on" : ""}${c.today ? " today" : ""}"><span>${c.day}</span>${c.on ? `<b>✕</b>` : ""}</div>`).join("")}</div>`;
+    } else {
+      h += `<h3 class="ghead">💛 Nástěnka pochval</h3><p class="sub small">Vzkazy od lidí z pustiny a trezoru, kterým jsi pomohl nebo si s nimi večer sedl ke stolu.</p>`;
+      if (pr.length) {
+        h += `<div class="praise-list">` + pr.map((p) => `<div class="praise-card"><b>${esc(p.from)}</b><p>${esc(p.text)}</p>${p.en ? `<small data-psay="${esc(p.en)}">🔊 „${esc(p.en)}“</small>` : ""}</div>`).join("") + `</div>`;
+      } else {
+        h += `<p class="sub">Zatím prázdná. Pomoz lidem v pustině (Vik, Mira, Rose, Karel, Lena) nebo si sedni ke stolu ve Společenské místnosti.</p>`;
+      }
+    }
+    pane.innerHTML = h;
+    pane.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => renderShipLog(b.dataset.sub));
+    pane.querySelectorAll("[data-sp]").forEach((b) => b.onclick = () => {
+      const [g, idx] = b.dataset.sp.split(":").map(Number);
+      shipPick[g] = idx;
+      const p = SHIP_PLACES[shipPick[0] % SHIP_PLACES.length], tw = SHIP_TWISTS[shipPick[1] % SHIP_TWISTS.length], ac = SHIP_ACTIONS[shipPick[2] % SHIP_ACTIONS.length];
+      speak([p[0], tw[0], ac[0]][g]);
+      renderShipLog("log");
+    });
+    const sn = $("#slSaveName");
+    if (sn) sn.onclick = () => {
+      const v = ($("#slName").value || "").trim().replace(/[^a-zA-Z0-9áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ _-]/g, "").slice(0, 18);
+      world.playerName = v; persist();
+      toast(v ? `Tvoje jméno v zápisníku i pro Sever: ${v}` : "Jméno vráceno na Seven.");
+    };
+    const sh = $("#slHear");
+    if (sh) sh.onclick = () => speak($("#slPrev").textContent);
+    const ss = $("#slSave");
+    if (ss) ss.onclick = () => {
+      const text = $("#slPrev").textContent.trim();
+      world.shipLog = world.shipLog || [];
+      world.shipLog.unshift({ day: world.day || 1, date: new Date().toISOString().slice(0, 10), text });
+      if (world.shipLog.length > 40) world.shipLog.length = 40;
+      if (window.MEM) {
+        text.toLowerCase().replace(/[^a-z']/g, " ").split(/\s+/).forEach((w) => {
+          const k = words.has(w) ? w : baseForm(w);
+          if (k && words.has(k)) MEM.review(k, true, Date.now(), { day: world.day });
+        });
+      }
+      speak(text); beep(960, 90);
+      gainXP(10); markWin("Lodní deník");
+      toast("Zapsáno do Lodního deníku (+10 XP)!");
+      renderShipLog("log");
+    };
+    pane.querySelectorAll("[data-le]").forEach((d) => d.onclick = () => { const e = logs[+d.dataset.le]; if (e) speak(e.text); });
+    pane.querySelectorAll("[data-swp]").forEach((d) => d.onclick = () => { const s = sw[+d.dataset.swp]; if (s) speak(s.en); });
+    pane.querySelectorAll("[data-sws]").forEach((b) => b.onclick = () => { const s = sw[+b.dataset.sws]; if (s) speak(s.en, 0.72); });
+    pane.querySelectorAll("[data-swd]").forEach((b) => b.onclick = () => { world.swipe.splice(+b.dataset.swd, 1); persist(); renderShipLog("swipe"); });
+    pane.querySelectorAll("[data-psay]").forEach((s) => s.onclick = () => speak(s.dataset.psay));
+  }
+  function openShipLog(sub) {
+    shipSub = sub || "log";
+    openDiary("log");
+  }
+
   function tab(which) {
     $("#paneCh").hidden = which !== "ch"; $("#paneWd").hidden = which !== "wd"; $("#paneBe").hidden = which !== "be";
-    if (which === "ch") renderChapters(); if (which === "be") renderBeasts();
+    const pl = $("#paneLog"); if (pl) pl.hidden = which !== "log";
+    if (which === "ch") renderChapters(); if (which === "be") renderBeasts(); if (which === "log") renderShipLog();
     $("#tabCh").classList.toggle("on", which === "ch"); $("#tabWd").classList.toggle("on", which === "wd"); $("#tabBe").classList.toggle("on", which === "be");
+    const tl = $("#tabLog"); if (tl) tl.classList.toggle("on", which === "log");
   }
   $("#tabCh").addEventListener("click", () => tab("ch"));
   $("#tabWd").addEventListener("click", () => tab("wd"));
+  const tabLogBtn = $("#tabLog"); if (tabLogBtn) tabLogBtn.addEventListener("click", () => tab("log"));
   $("#tabBe").addEventListener("click", () => tab("be"));
+  const hpBtn = $("#hpBtn"); if (hpBtn) hpBtn.addEventListener("click", (e) => { e.stopPropagation(); openCamp(); });
   $("#invBtn").addEventListener("click", (e) => { e.stopPropagation(); openInv(); });
   $("#lvBtn").addEventListener("click", (e) => { e.stopPropagation(); openChar(); });
   $("#playBtn").addEventListener("click", () => { if (inRoom) el.diary.hidden = true; else enterRoom(); });
@@ -1617,6 +2480,7 @@
     if (!Array.isArray(world.fixed)) world.fixed = [];
     if (!Array.isArray(world.disks)) world.disks = [];
     if (!Array.isArray(world.beasts)) world.beasts = [];
+    if (!Array.isArray(world.dreams)) world.dreams = [];
     ["lvl", "gear", "found", "store", "bag", "flags", "trips"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
     world.hatch = true; world.comic = true; done.add("ep1");
     (V && V.rooms ? V.rooms : []).forEach((r) => {
@@ -1676,6 +2540,7 @@
       toast("Božský mód vypnut.");
     }
     paintSettings();
+    paintHp();
   }
   if (setGod) {
     setGod.addEventListener("click", toggleGod);
@@ -1710,7 +2575,7 @@
   }
 
   // ---------- počítač, mapa ----------
-  if (window.PC) PC.init({ world, words, addWord, speak, esc, toast, renderEnglish, readable, openQuiz, openGram, gainXP, persist, beep, shuffle, audioKey, soundOn: () => soundOn, onPcClose: () => { if (mode === "vault") { renderVault(); } } });
+  if (window.PC) PC.init({ world, words, addWord, speak, esc, toast, renderEnglish, readable, openQuiz, openGram, gainXP, persist, beep, softTick, stealPhrase, shuffle, audioKey, soundOn: () => soundOn, onPcClose: () => { if (mode === "vault") { renderVault(); } } });
   const mapBtn = $("#mapBtn"); if (mapBtn) mapBtn.addEventListener("click", (e) => { e.stopPropagation(); if (fightCtl) return toast("Během boje ne."); openMap(mode !== "out"); });
 
   // ---------- start ----------

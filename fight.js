@@ -200,6 +200,28 @@
         b.onclick = (e) => { e.stopPropagation(); reload(); };
         box.appendChild(b);
       }
+      if (A.getFood && hp < st.maxhp) {
+        const foods = A.getFood();
+        if (foods && foods.length) {
+          const f = foods[0];
+          const fb = btn(`Jíst: ${f.name} (+${f.heal >= st.maxhp ? "plné" : f.heal} HP) · 2 AP`, "heal");
+          fb.disabled = ap < 2;
+          fb.onclick = (e) => {
+            e.stopPropagation();
+            if (ap < 2) return;
+            ap -= 2;
+            const gained = A.eatFood ? A.eatFood(f.id, hp, st.maxhp) : f.heal;
+            const before = hp;
+            hp = Math.min(st.maxhp, hp + (gained || f.heal));
+            if (root.VIBE) root.VIBE([18, 20, 22]);
+            A.beep && A.beep(760, 90);
+            A.speak && A.speak(f.say || "Warm food. I feel better.");
+            floater(k.pos.x, k.pos.y, "+" + (hp - before) + " HP", "heal");
+            playerPanel(`Sníš ${f.name} (+${hp - before} HP).`, "ok");
+          };
+          box.appendChild(fb);
+        }
+      }
       const e2 = btn("Konec tahu", "endt"); e2.onclick = (e) => { e.stopPropagation(); endTurn(); }; box.appendChild(e2);
       if (cfg.passive && !provoked) {
         const cal = btn("Zpět k průzkumu", "reload");

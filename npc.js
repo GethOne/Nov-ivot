@@ -43,6 +43,7 @@
         else if (a === "disk") C.gotDisk(v);
         else if (a === "weapon") C.gotWeapon(v);
         else if (a === "invite") C.invite(id);
+        else if (a === "praise") C.addPraise && C.addPraise(v.from || N.name, v.text, v.en);
         else if (a === "fight" || a === "trade" || a === "end" || a === "gone") stop = [a, v];
       });
       C.persist();
@@ -96,6 +97,10 @@
         });
         const tr = document.createElement("button"); tr.className = "ghost tr2"; tr.innerHTML = showCz ? "Skrýt překlad" : "Překlad";
         tr.onclick = (ev) => { ev.stopPropagation(); showCz = !showCz; paint(); }; box.appendChild(tr);
+        if (C.stealPhrase && n.say) {
+          const pin = document.createElement("button"); pin.className = "ghost tr2"; pin.innerHTML = "📌 Uložit větu";
+          pin.onclick = (ev) => { ev.stopPropagation(); C.stealPhrase(n.say, n.cz || "", N.name); }; box.appendChild(pin);
+        }
       };
       C.speak(n.say);
       paint();
