@@ -178,7 +178,7 @@ header {
   min-height: 50px;
   justify-content: flex-start;
 }
-header button#soundBtn, header button#settingsBtn, header #invBtn, header #mapBtn, header #lvBtn {
+header button#soundBtn, header button#settingsBtn, header #hpBtn, header #invBtn, header #mapBtn, header #lvBtn {
   background: #22242a;
   border: 1.5px solid #09090b;
   border-radius: 3px;
@@ -187,15 +187,21 @@ header button#soundBtn, header button#settingsBtn, header #invBtn, header #mapBt
   box-shadow: 1px 2px 0 #070709;
   color: var(--white);
   display: inline-flex; align-items: center; gap: 3px;
+  touch-action: manipulation;
 }
-header button#soundBtn:hover, header button#settingsBtn:hover, header #invBtn:hover, header #mapBtn:hover, header #lvBtn:hover {
+header button#soundBtn:hover, header button#settingsBtn:hover, header #hpBtn:hover, header #invBtn:hover, header #mapBtn:hover, header #lvBtn:hover {
   border-color: var(--yel);
 }
 header #soundBtn .ico, header #invBtn .ico, header #mapBtn .ico { height: 22px; }
 header #settingsBtn .ico-svg { width: 20px; height: 20px; display: block; color: var(--white); }
+header #hpBtn { font: 800 13px var(--letter); color: #f4d8d2; padding: 4px 7px; }
+header #hpBtn .ico { height: 18px; }
+header #hpBtn.low { border-color: var(--redc); background: #36191b; color: #ffcdc6; animation: hpPulse 1.4s ease-in-out infinite; }
+header #hpBtn.fed { border-color: var(--yel); }
+@keyframes hpPulse { 50% { box-shadow: 0 0 8px rgba(196, 68, 56, .7); } }
 header #lvBtn { font: 800 14px var(--letter); color: var(--yel); }
 header #lvBtn .ico { height: 20px; }
-header #lvBtn[hidden], header #invBtn[hidden], header #mapBtn[hidden], #parts[hidden] { display: none; }
+header #hpBtn[hidden], header #lvBtn[hidden], header #invBtn[hidden], header #mapBtn[hidden], #parts[hidden] { display: none; }
 
 /* Vyseknutý okrový štítek názvu lokace (jako "PROBUZENÍ" / "TREZOR — 2051") */
 #place {
@@ -215,6 +221,18 @@ header #lvBtn[hidden], header #invBtn[hidden], header #mapBtn[hidden], #parts[hi
   text-overflow: ellipsis;
   clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 50%, 100% 100%, 0 100%);
   box-shadow: 2px 2px 0 var(--gutter);
+}
+@media (max-width: 460px) {
+  header { gap: 4px; padding: 6px 54px 6px 6px; }
+  header button#soundBtn, header button#settingsBtn, header #hpBtn, header #invBtn, header #mapBtn, header #lvBtn {
+    padding: 3px 5px; min-height: 30px; gap: 2px;
+  }
+  header #soundBtn .ico, header #invBtn .ico, header #mapBtn .ico { height: 18px; }
+  header #settingsBtn .ico-svg { width: 17px; height: 17px; }
+  header #hpBtn { font-size: 11.5px; padding: 3px 5px; }
+  header #hpBtn .ico, header #lvBtn .ico { height: 16px; }
+  header #lvBtn { font-size: 12px; }
+  #place { flex: 1 1 76px; min-width: 76px; max-width: none; font-size: 11.5px; padding: 6px 10px 6px 7px; }
 }
 
 header #needs { position: static; transform: none; display: flex; gap: 6px; margin-left: auto; }
@@ -1148,3 +1166,98 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
 .lang-wrap .b-timer, .lang-wrap .tt-bar { border: 2px solid var(--border-ink); border-image: none; border-radius: 2px; background: #0d0e11; height: 10px; overflow: hidden; }
 .lang-wrap #tfill, .lang-wrap .tt-bar .on { background: var(--hatch), var(--org); }
 .lang-wrap input[type=checkbox] { accent-color: var(--yel); width: 18px; height: 18px; }
+
+/* ---------- Kuchyně, jídlo v terénu, táboření a snové flashbacky ---------- */
+.healtag {
+  display: inline-block; margin-left: 5px; padding: 1px 6px;
+  font: 800 11px var(--letter); letter-spacing: .04em; text-transform: uppercase;
+  background: #1f392c; color: #9be5b4; border: 1.5px solid #0a0a0d; border-radius: 2px;
+}
+.fed-tag { color: var(--yel); }
+.tr.eat {
+  margin-top: 6px; background: #21402e; color: #c7f7d7; border-color: #0b0b0e;
+  touch-action: manipulation;
+}
+.tr.eat:hover { background: #2c573e; border-color: var(--yel); }
+.inv-camp {
+  display: block; width: 100%; margin: 6px 0 12px; padding: 10px 12px;
+  font: 800 14.5px var(--letter); text-transform: uppercase; letter-spacing: .04em;
+  background: linear-gradient(180deg, #2b241b, #1d1c22); color: var(--yel);
+  border: 2px solid rgba(216, 173, 86, .8); border-radius: 3px;
+  box-shadow: 2px 3px 0 #09090b; cursor: pointer; touch-action: manipulation;
+}
+.inv-camp:hover { filter: brightness(1.08); }
+.camp-btn {
+  background: #23222b !important; color: var(--yel) !important;
+  border-color: rgba(216, 173, 86, .75) !important;
+  touch-action: manipulation;
+}
+.camp-hp {
+  display: flex; align-items: center; gap: 10px; margin: 10px 0 14px;
+  padding: 9px 11px; background: #191b20; border: 2px solid #0a0a0d; border-radius: 3px;
+}
+.camp-hp span { font: 800 13px var(--letter); text-transform: uppercase; color: var(--pencil); }
+.camp-hp .gauge { flex: 1; }
+.camp-hp b { font: 800 13.5px var(--letter); color: var(--white); white-space: nowrap; }
+.camp-actions { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 14px; }
+.camp-go { margin: 0 !important; font-size: 18px !important; touch-action: manipulation; }
+.camp-alt {
+  width: 100%; text-align: left; padding: 10px 12px;
+  background: #1f222a; color: var(--white); border: 2px solid #0a0a0d; border-radius: 3px;
+  font: 800 15px var(--letter); text-transform: uppercase; letter-spacing: .04em;
+  box-shadow: 2px 3px 0 #09090b; cursor: pointer; touch-action: manipulation;
+}
+.camp-alt small { display: block; font: 400 13.5px var(--hand); text-transform: none; color: var(--pencil); margin-top: 2px; }
+.camp-alt:hover { border-color: var(--yel); }
+.camp-dreams { margin-top: 12px; }
+.dream-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.fbtn.heal { background: #1f3c2b !important; color: #bdf5cf !important; border-color: #0a0a0d !important; }
+.fbtn.heal:hover:not(:disabled) { border-color: var(--yel) !important; }
+#room .flo.heal { fill: #8ef0ae; }
+
+/* Snový flashback během spánku */
+.dream-ov {
+  background: radial-gradient(circle at 50% 24%, #1e1c28 0%, #09090e 78%) !important;
+  z-index: 10 !important;
+}
+.dream-sheet {
+  max-width: 560px; margin: 0 auto; padding-top: max(20px, env(safe-area-inset-top)) !important;
+}
+.dream-head { margin-bottom: 10px; }
+.dream-badge {
+  display: inline-block; padding: 3px 9px; margin-bottom: 6px;
+  font: 800 11px var(--letter); letter-spacing: .09em; text-transform: uppercase;
+  background: #232030; color: var(--yel); border: 1.5px solid rgba(216, 173, 86, .7);
+}
+.dream-head h2 {
+  margin: 0; font: 800 26px/1.1 var(--letter); text-transform: uppercase;
+  letter-spacing: .05em; color: var(--white); text-shadow: 2px 2px 0 #000;
+}
+.dream-art {
+  position: relative; margin: 10px 0 14px; overflow: hidden;
+  border: 3px solid #070709; background: #0e0e13;
+  box-shadow: 0 0 0 2px rgba(216, 173, 86, .55), 0 12px 30px rgba(0, 0, 0, .82);
+  animation: dreamFade .55s ease-out;
+}
+.dream-art img { display: block; width: 100%; max-height: min(310px, 38dvh); object-fit: cover; filter: contrast(1.06) saturate(.92); }
+.dream-art.mood-cold { box-shadow: 0 0 0 2px rgba(121, 163, 166, .65), 0 12px 30px rgba(0, 0, 0, .82); }
+.dream-art.mood-dark { box-shadow: 0 0 0 2px rgba(185, 72, 62, .7), 0 12px 30px rgba(0, 0, 0, .88); }
+@keyframes dreamFade { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: scale(1); } }
+.dream-text {
+  padding: 13px 14px; margin-bottom: 12px;
+  background: rgba(20, 21, 28, .92); border: 2px solid #09090b;
+  box-shadow: 3px 4px 0 #070709;
+}
+.dream-en { margin: 0 0 8px; font: 700 18px/1.45 var(--hand); color: var(--white); }
+.dream-cz { margin: 0; font: 400 15.5px/1.4 var(--hand); color: var(--pencil); border-top: 1px dashed rgba(255, 255, 255, .14); padding-top: 7px; }
+.dream-acts { display: flex; flex-direction: column; gap: 8px; }
+.dream-opt {
+  width: 100%; text-align: left; padding: 11px 13px;
+  background: #1d212a; color: var(--white); border: 2px solid #09090b; border-radius: 3px;
+  box-shadow: 2px 3px 0 #070709; cursor: pointer; touch-action: manipulation;
+}
+.dream-opt:hover { border-color: var(--yel); background: #262b36; }
+.dream-opt b { display: block; font: 700 16px/1.3 var(--hand); color: var(--yel); }
+.dream-opt small { display: block; font: 400 14px/1.3 var(--hand); color: var(--pencil); margin-top: 2px; }
+.dream-tip { text-align: center; opacity: .8; margin-top: 10px !important; }
+

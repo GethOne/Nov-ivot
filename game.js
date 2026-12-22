@@ -29,16 +29,18 @@
   const done = new Set(saved.done || []);   // dokončené kapitoly
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
   const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
-    disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false }, saved.world || {});
-  ["disks", "logsRead", "residents"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
+    disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false, hp: null, day: 1, fed: 0, dreams: [] }, saved.world || {});
+  ["disks", "logsRead", "residents", "dreams"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
   ["lessons", "gramDone", "flags", "npc", "found"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
+  if (typeof world.day !== "number" || world.day < 1) world.day = 1;
+  if (typeof world.fed !== "number" || world.fed < 0) world.fed = 0;
   if (world.loc === "out") world.loc = "vault";   // venku se po načtení nezačíná: výprava se musí začít znovu ze šachty
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
   function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, god: godOn, done: [...done], world }); }
 
-  // Kapitoly deníku. Každá kapitola je lekce angličtiny. Zatím je hotová jen první.
+  // Kapitoly deníku. Kapitola 1 je probuzení v bunkru, kapitoly 2–8 jsou vzpomínky a flashbacky ze spánku.
   const CHAPTERS = [
     { id: "ep1", ic: "🛏️", t: "Probuzení", d: "Lekce 1: pozdrav, jméno, tělo a věci v pokoji, ano a ne", intro: "Ticho. Beton. Jedna žárovka. Někdo mluví a já mu nerozumím. Nevím, kdo jsem ani který je rok." },
     { id: "c2", ic: "🏠", intro: "Dům, který znám a neznám zároveň. Na lednici visí fotka. Poznávám v ní někoho?", t: "Domov", d: "Lekce 2: rodina, dům, každodenní věci", after: "ep1" },
@@ -49,7 +51,7 @@
     { id: "c7", ic: "🎞️", intro: "Stránka je slepená. Něco se vrací dřív, než chci.", t: "Vzpomínka", d: "Flashback: něco se vrací", after: "c6" },
     { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A hlas, který zná moje jméno.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
   ];
-  const isOpen = (c) => godOn || c.id === "ep1" || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
+  const isOpen = (c) => godOn || c.id === "ep1" || (world.dreams || []).includes(c.id) || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
 
   // ---------- zvuk ----------
   let audioCtx = null;
@@ -367,7 +369,15 @@
       }, 3000);
       scene.begin(Object.assign(baseApi(), {
         onSeen(oid) { const a = world.seen.room || (world.seen.room = []); if (!a.includes(oid)) { a.push(oid); persist(); } },
-        idleExtra(objs) { testButton(objs, window.ROOM1.self, "Můj pokoj"); },
+        idleExtra(objs) {
+          testButton(objs, window.ROOM1.self, "Můj pokoj");
+          if (world.hatch || godOn) {
+            const sb = document.createElement("button"); sb.className = "camp-btn";
+            sb.innerHTML = `🌙 Vyspat se v posteli (Den ${world.day})`;
+            sb.onclick = (ev) => { ev.stopPropagation(); openCamp(); };
+            el.choices.appendChild(sb);
+          }
+        },
         doorOpen: () => world.hatch,
         leave: () => goVault(),
         give(o) { Object.entries(o).forEach(([k, v]) => { needs[k] = Math.min(100, needs[k] + v); if (needs[k] > 40) warned[k] = 0; }); paintNeeds(); },
@@ -482,8 +492,234 @@
   function setPlace(t) { $("#place").textContent = t; }
   function updateParts() {
     const p = $("#parts"); if (!p) return;
-    p.hidden = !world.hatch; p.querySelector("b").textContent = matCount(); paintLevel();
+    p.hidden = !world.hatch; p.querySelector("b").textContent = matCount(); paintLevel(); paintHp();
     const ib = $("#invBtn"); if (ib) ib.hidden = !world.hatch;
+  }
+  // ---------- zdraví, kuchyně, jídlo v terénu, táboření a sny ----------
+  function maxHp() { return godOn ? 99 : charStats().maxhp; }
+  function curHp() {
+    const m = maxHp();
+    if (godOn) return 99;
+    if (typeof world.hp !== "number" || isNaN(world.hp)) world.hp = m;
+    world.hp = Math.max(1, Math.min(m, Math.round(world.hp)));
+    return world.hp;
+  }
+  function setHp(v) {
+    if (godOn) { paintHp(); return 99; }
+    const m = maxHp();
+    world.hp = Math.max(1, Math.min(m, Math.round(v)));
+    persist(); paintHp();
+    return world.hp;
+  }
+  function paintHp() {
+    const b = $("#hpBtn"); if (!b) return;
+    b.hidden = !world.hatch && !godOn;
+    const h = curHp(), m = maxHp();
+    b.querySelector("b").textContent = godOn ? "99" : `${h}/${m}`;
+    b.classList.toggle("low", !godOn && h <= Math.ceil(m * 0.4));
+    b.classList.toggle("fed", world.fed > 0);
+  }
+  function kitchenLv() { const r = V.rooms.find((x) => x.id === "kuchyne"); return r ? lvl(r) : 0; }
+  function foodHeal(id, byFire) {
+    const it = IT[id]; if (!it || !it.heal) return 0;
+    if (it.heal >= 90) return maxHp();
+    const kl = kitchenLv();
+    const kBonus = kl >= 3 ? 2 : kl >= 2 ? 1 : 0;
+    return it.heal + kBonus + (byFire ? 2 : 0);
+  }
+  const totalItem = (id) => (world.bag[id] || 0) + (world.store[id] || 0);
+  function consumeOne(id) {
+    if (godOn) return true;
+    if ((world.bag[id] || 0) > 0) { world.bag[id]--; if (!world.bag[id]) delete world.bag[id]; return true; }
+    if ((world.store[id] || 0) > 0) { world.store[id]--; if (!world.store[id]) delete world.store[id]; return true; }
+    return false;
+  }
+  const FOOD_ORDER = ["ration", "soup", "roast", "stew", "can", "water", "meat"];
+  function getEdibles(byFire) {
+    return FOOD_ORDER.filter((id) => IT[id] && IT[id].heal && itemKnown(id) && totalItem(id) > 0).map((id) => {
+      const it = IT[id];
+      return { id, name: it.cz, en: it.en, icon: it.icon, qty: totalItem(id), heal: foodHeal(id, byFire), cooked: !!it.cooked, drink: !!it.drink, fed: !!it.fed,
+        say: it.drink ? "Water. Much better." : it.cooked ? "Warm food. I feel stronger." : "Food. That helps." };
+    });
+  }
+  function eatFoodItem(id, byFire, silent) {
+    const it = IT[id]; if (!it || !it.heal || !itemKnown(id) || totalItem(id) <= 0) return 0;
+    const h0 = curHp(), m = maxHp();
+    if (!godOn && h0 >= m && !it.fed) { if (!silent) toast("Zdraví už máš plné."); return 0; }
+    const gain = foodHeal(id, byFire);
+    if (!consumeOne(id)) return 0;
+    const h1 = setHp(Math.min(m, h0 + gain));
+    if (it.fed) world.fed = 1;
+    persist(); updateParts();
+    if (!silent) {
+      vibe([16, 18, 22]); beep(740, 90);
+      speak(it.drink ? "Water. Much better." : it.cooked ? "Warm food. I feel stronger." : "Food. That helps.");
+      const diff = h1 - h0;
+      toast(it.fed ? `Sníš ${it.cz}: zdraví doplněno + bonus +1 AP do příštího boje!` : `${it.drink ? "Napiješ se" : "Sníš"} ${it.cz} (+${diff} HP).`);
+    }
+    return Math.max(1, h1 - h0);
+  }
+  function cookCards() {
+    if (!fixed("kuchyne")) return "";
+    const kl = kitchenLv();
+    const kBonus = kl >= 3 ? "+2 HP" : kl >= 2 ? "+1 HP" : "základ";
+    let h = `<h3 class="ghead">Vaření na cesty</h3><p class="sub small">Uvařené jídlo si bereš s sebou do terénu i do boje. Bonus kuchyně (${ROMAN[kl]}): <b>${kBonus}</b> ke každému jídlu.</p><div class="crafts">`;
+    h += (window.COOK || []).map((c) => {
+      const it = IT[c.id];
+      const okLv = kl >= c.kuchyne, okMat = hasItems(c.from), ok = okLv && (godOn || okMat);
+      const healTxt = c.heal >= 90 ? "plné HP + 1 AP" : `+${foodHeal(c.id, false)} HP`;
+      const reqTxt = Object.entries(c.from).map(([i, n]) => `${n}× ${esc(itemKnown(i) ? IT[i].cz : IT[i].en.toUpperCase())} (${have(i)})`).join(" + ");
+      const lvTag = okLv ? "" : ` · vyžaduje Kuchyni ${ROMAN[c.kuchyne]}`;
+      return `<div class="craft"><img src="${it.icon}" alt=""><div><b>${esc(it.cz)} <span class="healtag">${healTxt}</span></b><small>${reqTxt}${lvTag} · mám ${totalItem(c.id)}</small></div><button class="fix" data-cook="${c.id}"${ok ? "" : " disabled"}>Uvařit</button></div>`;
+    }).join("") + `</div>`;
+    return h;
+  }
+  function doCook(cid) {
+    const c = (window.COOK || []).find((x) => x.id === cid); if (!c) return;
+    if (kitchenLv() < c.kuchyne || (!godOn && !hasItems(c.from))) return;
+    if (!godOn) useItems(c.from);
+    world.store[cid] = (world.store[cid] || 0) + 1;
+    (c.learn || []).forEach(([en, cz]) => { if (!words.has(en)) addWord(en, cz); });
+    gainXP(10); persist(); updateParts();
+    vibe([18, 22, 18]); beep(820, 90); speak("Warm food.");
+    toast(`Uvařeno: ${IT[cid].cz} (připraveno do terénu i do boje).`);
+    openRoomPage(V.rooms.find((r) => r.id === "kuchyne"));
+  }
+  function nextDream() {
+    const list = window.DREAMS || [];
+    const unseen = list.find((d) => !(world.dreams || []).includes(d.id));
+    return unseen || null;
+  }
+  function openCamp() {
+    if (fightCtl) return toast("Během boje nemůžeš tábořit — použij tlačítko Jíst v boji.");
+    const ov = $("#camp"), box = $("#campBody"), out = mode === "out";
+    const draw = () => {
+      const h = curHp(), m = maxHp(), pct = Math.round(100 * h / Math.max(1, m));
+      const woodN = totalItem("wood"), foods = getEdibles(out && woodN > 0);
+      const kl = kitchenLv(), nd = nextDream(), allDreams = window.DREAMS || [];
+      let html = `<h2 class="ink">${out ? "Táboření v pustině" : "Odpočinek a spánek"}</h2>`;
+      html += `<p class="sub">Den <b>${world.day}</b>${world.fed ? " · <b class='fed-tag'>Nasycený (+1 AP do boje)</b>" : ""}</p>`;
+      html += `<div class="camp-hp"><span>Zdraví</span><div class="gauge"><i class="${pct <= 40 ? "low" : pct <= 75 ? "mid" : "hi"}" style="width:${pct}%"></i></div><b>${h} / ${m} HP</b></div>`;
+      html += `<h3 class="ghead">Najíst se ${out ? "(v terénu)" : "(ze zásob)"}</h3>`;
+      if (foods.length) {
+        html += `<p class="sub small">${kl > 0 ? `Kuchyně ${ROMAN[kl]} je aktivní.` : "Oprav Kuchyni v trezoru, ať můžeš vařit teplá jídla (+6 až plné HP)."}${out && woodN > 0 ? " U táboráku jídlo ohřeješ (+2 HP navíc)." : ""}</p>`;
+        html += `<div class="crafts">` + foods.map((f) => {
+          const healLbl = f.heal >= m ? "plné HP" : `+${f.heal} HP`;
+          const dis = !godOn && h >= m && !f.fed ? " disabled" : "";
+          return `<div class="craft"><img src="${f.icon}" alt=""><div><b>${esc(f.name)} ×${f.qty} <span class="healtag">${healLbl}${f.fed ? " +1 AP" : ""}</span></b><small>${esc(f.en.toUpperCase())}</small></div><button class="fix" data-eat="${f.id}"${dis}>${f.drink ? "Napít se" : "Sníst"}</button></div>`;
+        }).join("") + `</div>`;
+      } else {
+        html += `<p class="sub small">Nemáš žádné přeložené jídlo ani vodu. Najdi konzervu, vodu nebo maso venku (a přelož je v Batohu), případně uvař teplé jídlo v Kuchyni.</p>`;
+      }
+      html += `<h3 class="ghead">${out ? "Přenocovat venku" : "Spánek v bezpečí"}</h3>`;
+      if (out) {
+        const fireHeal = Math.max(4, Math.ceil(m * 0.75)), coldHeal = Math.max(3, Math.ceil(m * 0.45));
+        const hasFire = godOn || (itemKnown("wood") && woodN > 0);
+        html += `<div class="camp-actions">`;
+        html += `<button class="play camp-go" id="campFire"${hasFire ? "" : " disabled"}>🔥 Rozdělat táborák a spát<small>${godOn ? "Božský mód: zdarma" : `Spotřebuje 1× dřevo (máš ${woodN})`} · doplní +${fireHeal} HP · ${nd ? `sen: ${esc(nd.title)}` : "klidný spánek"}</small></button>`;
+        html += `<button class="ghost camp-alt" id="campCold">🌙 Přespat bez ohně<small>Zdarma · doplní +${coldHeal} HP · ${nd ? `sen: ${esc(nd.title)}` : "noc v pustině"}</small></button>`;
+        html += `</div>`;
+      } else {
+        html += `<div class="camp-actions"><button class="play camp-go" id="campVault">🌙 Vyspat se do rána<small>Bezpečný spánek · doplní zdraví na 100 % · ${nd ? `nový flashback: ${esc(nd.title)}` : "všechny vzpomínky už máš v deníku"}</small></button></div>`;
+      }
+      const seenCount = (world.dreams || []).length;
+      html += `<div class="camp-dreams"><h3 class="ghead">Vzpomínky ze spánku (${seenCount}/${allDreams.length})</h3><p class="sub small">${nd ? `Při příštím spánku se ti bude zdát vzpomínka <b>${esc(nd.title)}</b> a odemkne se v Deníku.` : "Všechny vzpomínky z deníku už máš odemčené. Můžeš si je kdykoli přehrát v Deníku nebo níže:"}</p>`;
+      if (seenCount > 0 || godOn) {
+        html += `<div class="dream-chips">` + allDreams.filter((d) => godOn || (world.dreams || []).includes(d.id)).map((d) => `<button class="wchip got" data-dr="${d.id}"><b>${esc(d.title)}</b><i>přehrát sen</i></button>`).join("") + `</div>`;
+      }
+      html += `</div>`;
+      box.innerHTML = html;
+      box.querySelectorAll("[data-eat]").forEach((b) => b.onclick = () => { eatFoodItem(b.dataset.eat, out && woodN > 0); draw(); });
+      const cf = $("#campFire"); if (cf) cf.onclick = () => { ov.hidden = true; doSleep({ where: "fire", useWood: true }); };
+      const cc = $("#campCold"); if (cc) cc.onclick = () => { ov.hidden = true; doSleep({ where: "cold", useWood: false }); };
+      const cv = $("#campVault"); if (cv) cv.onclick = () => { ov.hidden = true; doSleep({ where: "vault", useWood: false }); };
+      box.querySelectorAll("[data-dr]").forEach((b) => b.onclick = () => {
+        const dr = allDreams.find((x) => x.id === b.dataset.dr);
+        if (dr) { ov.hidden = true; playDream(dr, { replay: true }); }
+      });
+    };
+    draw(); ov.hidden = false; box.parentElement.scrollTop = 0;
+    $("#campClose").onclick = () => { ov.hidden = true; };
+  }
+  function doSleep(opts) {
+    opts = opts || {};
+    const m = maxHp();
+    if (opts.useWood && !godOn) consumeOne("wood");
+    const gain = opts.where === "vault" ? m : opts.where === "fire" ? Math.max(4, Math.ceil(m * 0.75)) : Math.max(3, Math.ceil(m * 0.45));
+    const h0 = curHp(), h1 = setHp(Math.min(m, h0 + gain));
+    world.day = (world.day || 1) + 1;
+    persist(); updateParts();
+    vibe([25, 40, 25]);
+    const dr = nextDream();
+    const wakeMsgTxt = opts.where === "vault"
+      ? `Den ${world.day}. Vyspal ses v bezpečí trezoru (zdraví ${h1}/${m} HP).`
+      : opts.where === "fire"
+        ? `Den ${world.day}. Ráno u dohořívajícího ohně (+${h1 - h0} HP, zdraví ${h1}/${m}).`
+        : `Den ${world.day}. Studená noc v pustině, ale nabral jsi síly (+${h1 - h0} HP).`;
+    if (dr) {
+      playDream(dr, { onEnd: () => { toast(wakeMsgTxt); if (mode === "vault") vaultIdle(); } });
+    } else {
+      el.dark.style.transition = "opacity .55s ease"; el.dark.style.opacity = 1;
+      speak("Good morning.");
+      setTimeout(() => {
+        el.dark.style.opacity = 0;
+        toast(wakeMsgTxt);
+        if (mode === "vault") vaultIdle();
+      }, 650);
+    }
+  }
+  function playDream(dr, opts) {
+    opts = opts || {};
+    const ov = $("#dream"), box = $("#dreamBody");
+    if (!ov || !box || !dr) return;
+    let si = 0, extra = null;
+    const finishDream = () => {
+      ov.hidden = true;
+      const first = !(world.dreams || []).includes(dr.id);
+      if (first) {
+        world.dreams = world.dreams || [];
+        world.dreams.push(dr.id);
+        done.add(dr.id);
+        (dr.words || []).forEach(([en, cz]) => { if (!words.has(en)) addWord(en, cz); });
+        gainXP(25);
+        persist(); updateCount();
+        toast(`Vzpomínka „${dr.title}“ se zapsala do Deníku (+25 XP).`);
+      }
+      if (opts.onEnd) opts.onEnd();
+    };
+    const render = () => {
+      const step = dr.steps[si];
+      if (!step) return finishDream();
+      const enText = extra ? extra.en : step.en;
+      const czText = extra ? extra.cz : step.cz;
+      let html = `<div class="dream-head"><span class="dream-badge">FLASHBACK · ${esc(dr.subtitle)}</span><h2>${esc(dr.title)}</h2></div>`;
+      html += `<div class="dream-art mood-${dr.mood || "warm"}"><img src="${dr.img}" alt=""></div>`;
+      html += `<div class="dream-text"><p class="dream-en">${renderEnglish(enText)}</p><p class="dream-cz">${esc(czText)}</p></div>`;
+      html += `<div class="dream-acts"></div>`;
+      html += `<p class="sub small dream-tip">Klepni na rozmazané anglické slovo, pokud ho chceš přeložit a uložit do Deníku.</p>`;
+      box.innerHTML = html;
+      const enEl = box.querySelector(".dream-en");
+      const refreshRead = () => { enEl.innerHTML = renderEnglish(enText); readable(enEl, refreshRead); };
+      readable(enEl, refreshRead);
+      if (extra) speak(extra.en); else if (step.voice) speak(step.voice);
+      const acts = box.querySelector(".dream-acts");
+      if (!extra && step.choices && step.choices.length) {
+        step.choices.forEach((ch) => {
+          const b = document.createElement("button"); b.className = "dream-opt";
+          b.innerHTML = `<b>${esc(ch.en)}</b><small>${esc(ch.cz)}</small>`;
+          b.onclick = () => { speak(ch.en); extra = { en: ch.replyEn, cz: ch.replyCz }; render(); };
+          acts.appendChild(b);
+        });
+      } else {
+        const b = document.createElement("button"); b.className = "play";
+        b.textContent = si + 1 >= dr.steps.length ? (opts.replay ? "Zavřít vzpomínku ▶" : "Probudit se ▶") : "Dál ve snu ▶";
+        b.onclick = () => { extra = null; si++; render(); };
+        acts.appendChild(b);
+      }
+    };
+    ov.hidden = false; box.parentElement.scrollTop = 0;
+    $("#dreamClose").onclick = finishDream;
+    render();
   }
   // ---------- předměty: batoh (výprava) a sklad (doma). Použít jde jen přeložený předmět ----------
   const IT = window.ITEMS || {};
@@ -508,21 +744,34 @@
   function openInv() {
     const ov = $("#inv"), box = $("#invBody"), out = mode === "out";
     const draw = () => {
-      const lists = out ? [["Batoh", world.bag, "Co najdu, nesu domů. Když padnu, batoh je pryč."]] : [["Sklad", world.store, "Z přeložených předmětů můžu v dílně opravovat a vyrábět."], ["Batoh", world.bag, ""]];
-      if (out && Object.keys(world.store).some((id) => world.store[id] > 0 && IT[id] && !itemKnown(id) && IT[id].kind === "spec")) lists.push(["Doma ve skladu (zvláštní věci)", Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].kind === "spec")), "Klíče a zvláštní věci můžu přeložit i tady."]);
+      const lists = out ? [["Batoh", world.bag, "Co najdu, nesu domů. Když padnu, batoh je pryč."]] : [["Sklad", world.store, "Z přeložených předmětů můžu v dílně opravovat a v kuchyni vařit."], ["Batoh", world.bag, ""]];
+      if (out) {
+        const prov = Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].heal && itemKnown(id)));
+        if (Object.keys(prov).length) lists.push(["Zásoby jídla na cestu", prov, "Uvařené jídlo z kuchyně a pití — můžeš sníst rovnou v terénu."]);
+        if (Object.keys(world.store).some((id) => world.store[id] > 0 && IT[id] && !itemKnown(id) && IT[id].kind === "spec")) lists.push(["Doma ve skladu (zvláštní věci)", Object.fromEntries(Object.entries(world.store).filter(([id, n]) => n > 0 && IT[id] && IT[id].kind === "spec")), "Klíče a zvláštní věci můžu přeložit i tady."]);
+      }
+      const hCur = curHp(), hMax = maxHp();
       let h = `<h2 class="ink">${out ? "Batoh" : "Sklad"}</h2>`;
-      h += `<p class="sub">Peníze: <b>${world.money || 0} $</b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0) ? ` · zápalné láhve: <b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0)}</b>` : ""}</p>`;
+      h += `<p class="sub">Zdraví: <b>${hCur}/${hMax} HP</b> · Den <b>${world.day}</b> · Peníze: <b>${world.money || 0} $</b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0) ? ` · zápalné láhve: <b>${(world.store.firebomb || 0) + (world.bag.firebomb || 0)}</b>` : ""}</p>`;
+      h += `<button class="fix inv-camp" id="invCampBtn">${out ? "🔥 Tábořit a přespat v pustině" : "🌙 Spát a snít v trezoru"}</button>`;
       if (!out) h += `<p class="sub">Materiál na opravy místností: <b>${matCount()}</b> (jen přeložené).</p>`;
       lists.forEach(([title, bag, note], li) => {
         const ids = Object.keys(bag).filter((id) => bag[id] > 0 && IT[id]);
         if (li > 0 && !ids.length) return;
         if (lists.length > 1) h += `<h3 class="ghead">${title}</h3>`;
         if (note) h += `<p class="sub small">${note}</p>`;
-        h += ids.length ? `<div class="items">` + ids.map((id) => `<div class="item${itemKnown(id) ? "" : " unknown"}" data-i="${id}"><img src="${IT[id].icon}" alt=""><b>${bag[id] > 1 ? "×" + bag[id] : ""}</b><span>${esc(itemLabel(id))}</span>${itemKnown(id) ? (IT[id].note ? `<small>${esc(IT[id].note)}</small>` : "") : `<button class="tr" data-t="${id}">Přeložit</button>`}</div>`).join("") + `</div>` : `<p class="sub">Prázdno.</p>`;
+        h += ids.length ? `<div class="items">` + ids.map((id) => {
+          const known = itemKnown(id), it = IT[id];
+          const hl = known && it.heal ? foodHeal(id, false) : 0;
+          const eatBtn = known && hl ? `<button class="tr eat" data-eat="${id}">${it.drink ? "Napít se" : "Sníst"} (+${hl >= hMax ? "plné" : hl} HP)</button>` : "";
+          return `<div class="item${known ? "" : " unknown"}" data-i="${id}"><img src="${it.icon}" alt=""><b>${bag[id] > 1 ? "×" + bag[id] : ""}</b><span>${esc(itemLabel(id))}</span>${known ? (it.note ? `<small>${esc(it.note)}</small>` : "") + eatBtn : `<button class="tr" data-t="${id}">Přeložit</button>`}</div>`;
+        }).join("") + `</div>` : `<p class="sub">Prázdno.</p>`;
       });
       box.innerHTML = h;
+      const icb = $("#invCampBtn"); if (icb) icb.onclick = () => { ov.hidden = true; openCamp(); };
       box.querySelectorAll(".item").forEach((d) => d.addEventListener("click", () => speak(IT[d.dataset.i].en)));
-      box.querySelectorAll(".tr").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); translate(b.dataset.t); }));
+      box.querySelectorAll(".tr[data-t]").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); translate(b.dataset.t); }));
+      box.querySelectorAll("[data-eat]").forEach((b) => b.addEventListener("click", (ev) => { ev.stopPropagation(); eatFoodItem(b.dataset.eat, false); draw(); }));
     };
     const translate = (id) => {
       const it = IT[id], opts = shuffle([it.cz, ...shuffle(Object.values(IT).map((x) => x.cz).filter((c) => c !== it.cz)).slice(0, 2)]);
@@ -620,7 +869,7 @@
       if (id === "melee" && (world.perks.melee || 0) >= 2) return;
       const b = document.createElement("button"); b.className = "perk";
       b.innerHTML = `<img src="art/ico/${ico}.webp" alt=""><b>${esc(name)}</b><small>${esc(what)}</small>`;
-      b.onclick = () => { world.perks[id] = (world.perks[id] || 0) + 1; persist(); toast(`${name}: ${what}`); if (n > 1) levelUp(n - 1); else ov.hidden = true; };
+      b.onclick = () => { world.perks[id] = (world.perks[id] || 0) + 1; setHp(curHp() + (id === "hp" ? 4 : 2)); persist(); toast(`${name}: ${what}`); if (n > 1) levelUp(n - 1); else ov.hidden = true; };
       box.querySelector(".perks").appendChild(b);
     });
     $("#invClose").onclick = () => { ov.hidden = true; };
@@ -655,11 +904,11 @@
   function openChar() {
     const ov = $("#inv"), box = $("#invBody"), c = charStats(), cur = xpTotal(world.plv - 1 || 0) * (world.plv > 1 ? 1 : 0), nxt = xpTotal(world.plv);
     const pct = Math.round(100 * (world.xp - cur) / (nxt - cur));
-    box.innerHTML = `<h2 class="ink">Postava</h2><p class="lvbig">${world.plv}</p><p class="sub">Úroveň ${world.plv}. Zkušenosti ${world.xp} / ${nxt}.</p>
+    box.innerHTML = `<h2 class="ink">Postava</h2><p class="lvbig">${world.plv}</p><p class="sub">Úroveň ${world.plv} · Den ${world.day}. Zkušenosti ${world.xp} / ${nxt}.</p>
       <div class="cond"><span>XP</span><div class="gauge"><i class="hi" style="width:${pct}%"></i></div><b>${pct} %</b></div>
-      <ul class="rwords"><li><b>Životy</b> <span>${c.maxhp}</span></li><li><b>Akční body</b> <span>${c.ap}</span></li><li><b>Přesnost navíc</b> <span>+${c.aim} %</span></li>
-      <li><b>Slova</b> <span>${words.size}</span></li>${PERKS.filter(([id]) => world.perks[id]).map(([id, name, what]) => `<li><b>${esc(name)} ×${world.perks[id]}</b> <span>${esc(what)}</span></li>`).join("")}</ul>
-      <p class="sub small">Zkušenosti dostávám za nová slova, testíky, zkoušky z gramatiky, průzkum, opravy a boj. Nepřátelé, kteří se vracejí, jsou silnější podle mé úrovně a podle toho, jak daleko od trezoru jsem.</p>`;
+      <ul class="rwords"><li><b>Zdraví</b> <span>${curHp()} / ${maxHp()} HP</span></li><li><b>Akční body</b> <span>${c.ap}${world.fed ? " (+1 nasycený)" : ""}</span></li><li><b>Přesnost navíc</b> <span>+${c.aim} %</span></li>
+      <li><b>Slova</b> <span>${words.size}</span></li><li><b>Vzpomínky ze snů</b> <span>${(world.dreams || []).length} / ${(window.DREAMS || []).length}</span></li>${PERKS.filter(([id]) => world.perks[id]).map(([id, name, what]) => `<li><b>${esc(name)} ×${world.perks[id]}</b> <span>${esc(what)}</span></li>`).join("")}</ul>
+      <p class="sub small">Zdraví doplníš jídlem (v batohu, v boji i v táboře) nebo spánkem. Ve spánku se odemykají vzpomínky a flashbacky v Deníku.</p>`;
     $("#invClose").onclick = () => { ov.hidden = true; };
     ov.hidden = false;
   }
@@ -834,6 +1083,11 @@
     else if (fixed("dilna")) t = "Trezor žije. Na další opravy a vylepšení potřebuju díly a slova z povrchu.";
     else t = "Trezor. Na opravy potřebuju díly a slova z povrchu.";
     setPanel({ html: esc(t), inner: true, hint: "Klepni na místnost. Šachta vpravo vede na povrch. Proužek pod jménem místnosti je její kondice." });
+    const sb = document.createElement("button"); sb.className = "camp-btn";
+    const nd = nextDream();
+    sb.innerHTML = `🌙 Spát v trezoru (Den ${world.day})${nd ? ` · sen: ${esc(nd.title)}` : ""}`;
+    sb.onclick = (ev) => { ev.stopPropagation(); openCamp(); };
+    el.choices.appendChild(sb);
   }
   function goVault(first) {
     const un = unloadBag(); if (un) setTimeout(() => toast("Do skladu: " + un), 900);
@@ -917,11 +1171,13 @@
         <p class="sub small">Nová slova najdu venku jako předměty. Kondici zvednu testíkem.</p></div>`;
     }
     if (r.id === "dilna") h = h.replace('<p class="sub">Rozmazané slovo', gearCards() + '<p class="sub">Rozmazané slovo');
+    if (r.id === "kuchyne") h = h.replace('<p class="sub">Rozmazané slovo', cookCards() + '<p class="sub">Rozmazané slovo');
     if (r.id === "archiv") h = h.replace('<div class="cond">', `<button class="play pcbtn" id="rpPc"><img class="ico" src="art/ico/computer.webp" alt=""> Zapnout počítač<small>Kurz A1, gramatika, zprávy${window.PC && PC.news() ? " · nová zpráva!" : ""}</small></button><div class="cond">`);
     if (r.id === "spolecenska" && (world.residents || []).length) h = h.replace('<p class="sub">Rozmazané slovo', `<h3 class="ghead">Kdo tu bydlí</h3><div class="gcards">${world.residents.map((n) => `<button class="gcard" data-res="${n}"><img src="${NPCS[n].img}" alt=""><b>${esc(NPCS[n].name)}</b><small>${esc(NPCS[n].role)}</small></button>`).join("")}</div><p class="sub">Rozmazané slovo`);
     box.innerHTML = h; pg.hidden = false; pg.scrollTop = 0; box.parentElement.scrollTop = 0;
     box.querySelectorAll(".gcard").forEach((c) => c.onclick = () => openGear(c.dataset.g));
     box.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => doCraft(b.dataset.c));
+    box.querySelectorAll("[data-cook]").forEach((b) => b.onclick = () => doCook(b.dataset.cook));
     const pcb = $("#rpPc"); if (pcb) pcb.onclick = () => { world.flags.pc_on = true; persist(); PC.open("kurz"); };
     box.querySelectorAll("[data-res]").forEach((b) => b.onclick = () => residentTalk(b.dataset.res, r));
     box.querySelectorAll(".lesson").forEach((ls) => readable(ls, () => openRoomPage(r)));
@@ -1167,6 +1423,13 @@
       api: Object.assign(baseApi(), {
         beep,
         useBomb() { if (godOn) return; if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
+        getFood: () => getEdibles(false),
+        eatFood: (id) => {
+          const it = IT[id]; if (!it || !it.heal || !consumeOne(id)) return 0;
+          if (it.fed) world.fed = 1;
+          persist(); updateParts();
+          return foodHeal(id, false);
+        },
         onSee(type) { const f = FOES[type]; if (f && f.beast && !world.beasts.includes(f.beast)) { world.beasts.push(f.beast); persist(); toast(`Nová stránka v bestiáři: ${f.name}`); } },
         onKill(f) {
           const L = (window.LOOT || {})[f.type] || [[]], c = { id: "c" + world.tripNo + "_" + f.id + "_" + Date.now() % 10000, type: f.type, x: f.x, y: f.y, loot: f.loot || L[f.id % L.length], searched: false };
@@ -1181,8 +1444,10 @@
         onPeacefulExit: opts.onPeacefulExit,
         onWin(hp, wid) {
           fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
+          if (typeof hp === "number" && !godOn) setHp(hp);
+          if (world.fed > 0) world.fed = 0;
           if (!opts.npcFight) { t.cleared = true; t.wave = false; }
-          persist();
+          persist(); paintHp();
           if (opts.onWin) return opts.onWin();
           toast(R.boss ? (R.bossWin || `${R.boss.name} padl.`) : "Je po boji. Prohledej těla."); speak("Quiet.");
           setTimeout(() => { if (!scene) return; R.objects.filter((o) => o.afterFight && (!o.when || flag(o.when)) && (!o.unless || !flag(o.unless)) && !(o.npc && npcGone(o.npc))).forEach((o) => { if (!scene.kit.objs.some((x) => x.id === o.id)) scene.addObj(Object.assign({}, o)); }); scene.idle(); }, 900);
@@ -1194,13 +1459,15 @@
   function loseTrip() {
     if (tripSnap) { const sn = JSON.parse(tripSnap); world.trips = sn.trips; }
     world.bag = {};
+    world.fed = 0;
+    if (!godOn) world.hp = Math.max(4, Math.ceil(charStats().maxhp * 0.55));
     persist(); updateParts();
     if (scene) { scene.stop(); scene = null; }
-    const mb = $("#mapBtn"); if (mb) mb.hidden = true;
+    const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
     el.dark.style.transition = "opacity .8s ease"; el.dark.style.opacity = 1;
     setPanel({ html: esc("Tma."), inner: true, hint: "" });
     setTimeout(() => {
-      wakeMsg = "Tma. Pak beton a jedna žárovka. Zase jsem se probudil tady. Co jsem venku našel, je pryč. Slova si ale pamatuju.";
+      wakeMsg = "Tma. Pak beton a jedna žárovka. Zase jsem se probudil tady — pomlácený, ale živý. Co jsem venku našel, je pryč. Najím se nebo se vyspím.";
       enterRoom();
     }, 1600);
   }
@@ -1214,8 +1481,9 @@
         dmg: s.dmg[L] + (w.melee ? (world.perks.melee || 0) : 0), mag: s.mag ? s.mag[L] : 0, aim: (s.aim ? s.aim[L] : 0) + (w.melee ? 0 : light), stun: s.stun ? s.stun[L] : 0,
         jam: w.melee || godOn ? 0 : (1 - gearRel(id) / 100) * 0.4 };
     });
+    const fedAp = world.fed > 0 ? 1 : 0;
     return {
-      hp: godOn ? 99 : c.maxhp, maxhp: godOn ? 99 : c.maxhp, ap: godOn ? Math.max(c.ap, 12) : c.ap, aim: godOn ? c.aim + 15 : c.aim, weapons, pref: world.pref,
+      hp: godOn ? 99 : curHp(), maxhp: godOn ? 99 : c.maxhp, ap: (godOn ? Math.max(c.ap, 12) : c.ap) + fedAp, aim: godOn ? c.aim + 15 : c.aim, weapons, pref: world.pref,
       bombs: godOn ? Math.max(6, (world.store.firebomb || 0) + (world.bag.firebomb || 0)) : (world.store.firebomb || 0) + (world.bag.firebomb || 0),
       armor: GEAR.vest.stats.armor[vl] || 0, armorRel: gearRel("vest") / 100,
       crit: (type) => { if (godOn) return true; const f = FOES[type]; return !!(f && f.weak && f.weak.every((w) => words.has(w))); }
@@ -1560,7 +1828,7 @@
       li.className = "instax " + st + (i % 2 ? " r" : " l");
       li.innerHTML = `<div class="photo"><img src="art/ch/${c.id}.webp" alt="">${st === "locked" ? '<b class="lk"><img class="ico" src="art/ico/lock.webp" alt=""></b>' : ""}${st === "done" ? '<b class="ok"><img class="ico" src="art/ico/check.webp" alt=""></b>' : ""}</div>
         <div class="cap"><span class="no">${i + 1}.</span> ${esc(st === "locked" && i > 3 ? "???" : c.t)}</div>`;
-      li.addEventListener("click", () => { if (st === "locked") { li.classList.add("shake"); setTimeout(() => li.classList.remove("shake"), 350); toast("Tuhle stránku zatím nejde přečíst."); } else showIntro(c, i); });
+      li.addEventListener("click", () => { if (st === "locked") { li.classList.add("shake"); setTimeout(() => li.classList.remove("shake"), 350); toast("Tuhle vzpomínku odemkneš ve spánku (tábor v pustině nebo spánek v trezoru)."); } else showIntro(c, i); });
       ol.appendChild(li);
     });
     const next = CHAPTERS.find((c) => isOpen(c) && !done.has(c.id)) || CHAPTERS[0];
@@ -1570,13 +1838,14 @@
   function showIntro(c, i) {
     picked = c; $("#chapterList").hidden = true; $("#playBtn").hidden = true;
     const box = $("#intro"); box.hidden = false;
+    const dr = (window.DREAMS || []).find((d) => d.id === c.id);
     box.innerHTML = `<div class="instax big"><div class="photo"><img src="art/ch/${c.id}.webp" alt=""></div><div class="cap"><span class="no">${i + 1}.</span> ${esc(c.t)}</div></div>
       <p class="introtxt">${esc(c.intro || "")}</p><p class="sub">${esc(c.d)}</p>
-      <button class="play" id="introGo">📖 Číst zápis</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
+      <button class="play" id="introGo">${dr ? "🌙 Prožít vzpomínku" : "📖 Číst zápis"}</button><button class="ghost back" id="introBack">◀ Zpět na stránky</button>`;
     $("#introGo").addEventListener("click", () => {
+      if (dr) { el.diary.hidden = true; playDream(dr, { replay: true }); return; }
       if (c.id === "ep1" || window["EPISODE_" + c.id]) return startChapter();
       el.diary.hidden = true;
-      toast(`Kapitola ${i + 1} (${c.t}) je náhled z deníku — celý Sektor A1 máš otevřený na mapě.`);
       openMap(mode !== "out");
     });
     $("#introBack").addEventListener("click", renderChapters);
@@ -1589,6 +1858,7 @@
   $("#tabCh").addEventListener("click", () => tab("ch"));
   $("#tabWd").addEventListener("click", () => tab("wd"));
   $("#tabBe").addEventListener("click", () => tab("be"));
+  const hpBtn = $("#hpBtn"); if (hpBtn) hpBtn.addEventListener("click", (e) => { e.stopPropagation(); openCamp(); });
   $("#invBtn").addEventListener("click", (e) => { e.stopPropagation(); openInv(); });
   $("#lvBtn").addEventListener("click", (e) => { e.stopPropagation(); openChar(); });
   $("#playBtn").addEventListener("click", () => { if (inRoom) el.diary.hidden = true; else enterRoom(); });
@@ -1617,6 +1887,7 @@
     if (!Array.isArray(world.fixed)) world.fixed = [];
     if (!Array.isArray(world.disks)) world.disks = [];
     if (!Array.isArray(world.beasts)) world.beasts = [];
+    if (!Array.isArray(world.dreams)) world.dreams = [];
     ["lvl", "gear", "found", "store", "bag", "flags", "trips"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
     world.hatch = true; world.comic = true; done.add("ep1");
     (V && V.rooms ? V.rooms : []).forEach((r) => {
@@ -1676,6 +1947,7 @@
       toast("Božský mód vypnut.");
     }
     paintSettings();
+    paintHp();
   }
   if (setGod) {
     setGod.addEventListener("click", toggleGod);

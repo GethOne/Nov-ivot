@@ -25,15 +25,15 @@ window.VAULT = {
     },
     {
       id: "kuchyne", name: "Kuchyně", x: 10, y: 207, w: 138, h: 87, cat: "Jídlo", need: 6, parts: 4, requires: "dilna",
-      gives: "Teplé jídlo. Výpravy můžou být delší.",
+      gives: "Teplé jídlo na cesty: v kuchyni uvaříš teplou konzervu (+6 HP) a pečené maso (+7 HP), které můžeš sníst v terénu i v boji.",
       where: "Jídlo najdeš venku, až rádio objeví další místa.",
       words: [["food", "jídlo"], ["hungry", "hladový"], ["cook", "vařit"], ["eat", "jíst"], ["bread", "chléb"], ["rice", "rýže"], ["salt", "sůl"], ["pot", "hrnec"], ["knife", "nůž"], ["can", "konzerva"]],
       lesson: "This is the kitchen. I am hungry. I cook rice in a pot. I eat bread with salt. The food is warm. I am not hungry now.",
       levels: [
         { name: "Čistá voda", parts: 4, need: 13, cond: 70, words: [["water", "voda"], ["boil", "vařit vodu"], ["spoon", "lžíce"], ["plate", "talíř"], ["cup", "hrnek"]],
-          gives: "Čistá voda a jídlo pro víc lidí.", lesson: "I boil water in a pot. A plate, a spoon, a cup. There is food for two people now. Maybe for more." },
+          gives: "Horká polévka (+10 HP) a +1 HP navíc z každého jídla v terénu.", lesson: "I boil water in a pot. A plate, a spoon, a cup. There is food for two people now. Maybe for more." },
         { name: "Zahrádka", parts: 6, need: 18, cond: 80, words: [["garden", "zahrada"], ["seed", "semínko"], ["grow", "růst"], ["fresh", "čerstvý"], ["share", "dělit se"]],
-          gives: "Vlastní zelenina. Jídlo pro celou komunitu.", lesson: "Seeds grow in a small garden. Fresh food, every day. We share it." }
+          gives: "Vydatná porce (plné HP a +1 AP do příštího boje) + 2 HP navíc z každého jídla.", lesson: "Seeds grow in a small garden. Fresh food, every day. We share it." }
       ]
     },
     {

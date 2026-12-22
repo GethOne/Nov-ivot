@@ -8,7 +8,7 @@
 
 <link rel="icon" href="art/ico/book.webp">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="comic.css?v=6">
+<link rel="stylesheet" href="comic.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -16,6 +16,7 @@
     <button id="soundBtn" aria-label="Zvuk"><img class="ico" src="art/ico/sound.webp" alt=""></button>
     <button id="settingsBtn" aria-label="Nastavení" title="Nastavení"><svg class="ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.6" fill="#d8ad56" stroke="#111216" stroke-width="1.5"/><circle cx="16" cy="12" r="2.6" fill="#d8ad56" stroke="#111216" stroke-width="1.5"/><circle cx="11" cy="18" r="2.6" fill="#d8ad56" stroke="#111216" stroke-width="1.5"/></svg></button>
     <div id="place">Probuzení</div>
+    <button id="hpBtn" hidden aria-label="Zdraví, jídlo a táboření" title="Zdraví, jídlo a táboření"><img class="ico" src="art/ico/heart.webp" alt=""><b>12</b></button>
     <button id="lvBtn" hidden aria-label="Postava"><img class="ico" src="art/ico/star.webp" alt=""><b>1</b></button>
     <button id="mapBtn" hidden aria-label="Mapa kraje"><img class="ico" src="art/ico/map.webp" alt=""></button>
     <button id="invBtn" hidden aria-label="Batoh a sklad"><img class="ico" src="art/ico/backpack.webp" alt=""></button>
@@ -152,6 +153,22 @@
       </div>
     </div>
   </div>
+
+  <!-- táboření, jídlo a spánek -->
+  <div id="camp" class="overlay" hidden>
+    <div class="sheet paper">
+      <button class="close" id="campClose" aria-label="Zavřít"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="campBody"></div>
+    </div>
+  </div>
+
+  <!-- snový flashback během spánku -->
+  <div id="dream" class="overlay dream-ov" hidden>
+    <div class="sheet dream-sheet">
+      <button class="close" id="dreamClose" aria-label="Probudit se"><img class="ico" src="art/ico/cross.webp" alt=""></button>
+      <div id="dreamBody"></div>
+    </div>
+  </div>
 </div>
 
 <script src="ink.js"></script>
@@ -170,8 +187,9 @@
 <script src="episodes/out11.js"></script>
 <script src="episodes/out12.js"></script>
 <script src="episodes/out13.js"></script>
-<script src="vault.js"></script>
-<script src="items.js"></script>
+<script src="vault.js?v=7"></script>
+<script src="items.js?v=7"></script>
+<script src="dreams.js?v=7"></script>
 <script src="gram.js"></script>
 <script src="gram2.js"></script>
 <script src="a1.js"></script>
@@ -181,10 +199,10 @@
 <script src="pc.js"></script>
 <script src="gear.js"></script>
 <script src="anim.js"></script>
-<script src="fight.js?v=6"></script>
+<script src="fight.js?v=7"></script>
 <script src="audiopack/index.js"></script>
 <script src="memory.js"></script>
-<script src="walk.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="walk.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>
