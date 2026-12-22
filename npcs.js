@@ -42,11 +42,15 @@ window.NPCS = {
         { t: "No, but I have some food.", cz: "Ne, ale mám nějaké jídlo.", go: "nomoney" },
         { t: "No. And I will not pay.", cz: "Ne. A platit nebudu.", go: "warn" },
         { t: "Not yet. Goodbye.", cz: "Ještě ne. Na shledanou.", go: "end" }] },
-      pass: { say: "OK. Go. But be careful. The captain doesn't like visitors.", cz: "Dobře. Jdi. Ale buď opatrný. Kapitán nemá rád návštěvy.", do: [["flag", "gate_open"], ["xp", 20]], opts: [
+      pass: { say: "OK. Go. But be careful. The captain doesn't like visitors. Wait — don't look at my pocket.", cz: "Dobře. Jdi. Ale buď opatrný. Kapitán nemá rád návštěvy. Počkej — nekoukej mi do kapsy.", do: [["flag", "gate_open"], ["xp", 20]], opts: [
+        { t: "What is that small book?", cz: "Co je to za malý sešit?", go: "book", att: 1 },
         { t: "Who is the captain?", cz: "Kdo je kapitán?", go: "captain" },
         { t: "Thank you. Goodbye.", cz: "Děkuju. Na shledanou.", go: "end" }] },
+      book: { say: "Nothing! It is old. My little sister drew a yellow sun on page one. She went north. Go now, and don't tell the captain.", cz: "Nic! Je starý. Moje malá sestra nakreslila na první stranu žluté slunce. Odešla na sever. Teď jdi a kapitánovi ani slovo.", do: [["praise", { from: "Vik", text: "Dík, žes se nesmál tomu sešitu. U brány máš pokoj.", en: "My little sister drew a yellow sun." }]], opts: [
+        { t: "I won't tell him. Who is the captain?", cz: "Neřeknu mu to. Kdo je kapitán?", go: "captain" },
+        { t: "It is a good sun. Goodbye, Vik.", cz: "Je to pěkné slunce. Měj se, Viku.", go: "end", att: 1 }] },
       captain: { say: "Our boss. He has a red hat and a big gun. He lives at the train station. Don't go there.", cz: "Náš šéf. Má červený klobouk a velkou zbraň. Bydlí na nádraží. Nechoď tam.", opts: [] },
-      again: { say: "You again? Go, go. And don't talk to the captain.", cz: "Zase ty? Jdi, jdi. A s kapitánem nemluv.", opts: [
+      again: { say: "You again? Quiet today. Go, go — and don't talk to the captain.", cz: "Zase ty? Dneska je klid. Jdi, jdi — a s kapitánem nemluv.", opts: [
         { t: "Where is the captain?", cz: "Kde je kapitán?", go: "captain" },
         { t: "Bye.", cz: "Ahoj.", go: "end" }] }
     }
@@ -80,7 +84,7 @@ window.NPCS = {
       disk: { say: "A computer disk? Yes. Clothes and colors. It is in my shop, fifteen dollars.", cz: "Disketu? Jo. Oblečení a barvy. Je v obchodě, za patnáct dolarů.", opts: [
         { t: "OK. I would like to buy it.", cz: "Dobře. Chtěl bych ji koupit.", do: [["trade", "buy"]] },
         { t: "That is expensive.", cz: "To je drahé.", go: "cheap" }] },
-      cheap: { say: "Expensive? Everything is expensive now. But you are polite. Twelve dollars.", cz: "Drahé? Dneska je drahé všechno. Ale jsi zdvořilý. Dvanáct dolarů.", need: { att: 1 }, do: [["flag", "mira_discount"]], opts: [
+      cheap: { say: "Expensive? Under this desk I still keep my sister's blue dress. Nobody buys blue dresses now. But you said please. Twelve dollars.", cz: "Drahé? Pod tímhle pultem pořád schovávám sestřiny modré šaty. Modré šaty dneska nikdo nekupuje. Ale řekl jsi prosím. Dvanáct dolarů.", need: { att: 1 }, do: [["flag", "mira_discount"], ["praise", { from: "Mira", text: "Řekl jsi prosím. To v tomhle městě nikdo nedělá. Sleva platí.", en: "You said please. Twelve dollars." }]], opts: [
         { t: "Thank you. I would like to buy it.", cz: "Děkuju. Chtěl bych ji koupit.", do: [["trade", "buy"]] },
         { t: "Maybe later.", cz: "Možná později.", go: "menu" }] },
       tom: { say: "The boy from the school? His uncle has a farm in the east. A hard man. He has a gun.", cz: "Ten kluk ze školy? Jeho strýc má farmu na východě. Tvrdý chlap. Má zbraň.", do: [["flag", "tom_uncle"]], opts: [
@@ -123,9 +127,9 @@ window.NPCS = {
       again: { say: "Hello again, dear. Did you find Mia?", cz: "Ahoj zase, drahý. Našel jsi Miu?", opts: [
         { t: "Not yet. Sorry.", cz: "Ještě ne. Promiňte.", go: "end" },
         { t: "Tell me about the city before.", cz: "Povězte mi o městě dřív.", go: "before" }] },
-      before: { say: "Before? The city was beautiful. There were cafes, buses and music. On Sunday we went to the park. People were happy.", cz: "Dřív? Město bylo krásné. Byly tu kavárny, autobusy a hudba. V neděli jsme chodili do parku. Lidé byli šťastní.", do: [["xp", 5]], opts: [
+      before: { say: "Before? On Sunday morning the tram rang at six. My husband bought warm bread. We sat in the park, and my cup was always full.", cz: "Dřív? V neděli ráno v šest zvonila tramvaj. Manžel kupoval teplý chleba. Seděli jsme v parku a hrnek byl pořád plný.", do: [["xp", 5]], opts: [
         { t: "Thank you for the story.", cz: "Děkuju za vyprávění.", go: "end", att: 1 }] },
-      cat: { say: "Mia! My Mia! You found her! Oh, thank you, thank you!", cz: "Mio! Moje Mia! Ty jsi ji našel! Ach, děkuju, děkuju!", do: [["take", "cat"], ["flag", "cat_home"], ["att", 2], ["xp", 40], ["money", 10]], opts: [
+      cat: { say: "Mia! My Mia! Look, she has dust on her nose. Oh, thank you, thank you!", cz: "Mio! Moje Mia! Podívej, má prach na čumáku. Ach, děkuju, děkuju!", do: [["take", "cat"], ["flag", "cat_home"], ["att", 2], ["xp", 40], ["money", 10], ["praise", { from: "Paní Rose", text: "Přinesl jsi Miu domů. Zase v noci přede na peřině.", en: "Mia sleeps on my bed again." }]], opts: [
         { t: "Come to our vault. There is light, food and people.", cz: "Pojďte do našeho trezoru. Je tam světlo, jídlo a lidi.", need: "room_spolecenska", go: "invite" },
         { t: "You are welcome. Goodbye.", cz: "Rádo se stalo. Na shledanou.", go: "end" }] },
       invite: { say: "To a vault? At my age? Hm. Yes. Why not? A new life! Mia and I will come.", cz: "Do trezoru? V mém věku? Hm. Ano. Proč ne? Nový život! Přijdeme s Miou.", do: [["invite"], ["flag", "rose_home"], ["gone"]] },
@@ -230,15 +234,16 @@ window.NPCS = {
         { t: "Patient seven? What does it mean?", cz: "Pacient sedm? Co to znamená?", go: "anna" }] },
       anna: { say: "Anna was my teacher. She stayed in the vault with one patient. With you.", cz: "Anna byla moje učitelka. Zůstala v trezoru s jedním pacientem. S tebou.", opts: [
         { t: "Where is Anna now?", cz: "Kde je Anna teď?", go: "where" }] },
-      where: { say: "I don't know. I last saw her ten years ago. She was old and tired. She talked about the radio tower.", cz: "Nevím. Naposledy jsem ji viděla před deseti lety. Byla stará a unavená. Mluvila o rádiové věži.", opts: [
-        { t: "Thank you, doctor.", cz: "Děkuju, paní doktorko.", go: "gift", att: 1 }] },
+      where: { say: "I don't know. Ten years ago she asked me to stay. I was afraid, so I left. I still keep her cold metal key in my coat pocket.", cz: "Nevím. Před deseti lety mě prosila, ať zůstanu. Měla jsem strach, tak jsem odešla. Její studený kovový klíč pořád nosím v kapse pláště.", opts: [
+        { t: "It is hard to stay. Thank you, doctor.", cz: "Zůstat je těžké. Děkuju, paní doktorko.", go: "gift", att: 1 },
+        { t: "Thank you, doctor.", cz: "Děkuju, paní doktorko.", go: "gift" }] },
       gift: { say: "You killed the drones in my hospital. Now I can work again. Take this disk. It is about the body. Learn it.", cz: "Zničil jsi drony v mé nemocnici. Teď můžu zase pracovat. Vezmi si tuhle disketu. Je o těle. Nauč se ji.", do: [["disk", "telo"], ["xp", 20]], opts: [
         { t: "Thank you, Lena.", cz: "Děkuju, Leno.", go: "end" }] },
       again: { say: "You again. Sit down. Breathe. What do you need?", cz: "Zase ty. Sedni si. Dýchej. Co potřebuješ?", opts: [
         { t: "Come to our vault. We have a clinic. People need a doctor.", cz: "Pojďte do našeho trezoru. Máme ošetřovnu. Lidé potřebují lékaře.", need: ["room_osetrovna", { att: 1 }], go: "invite" },
         { t: "Tell me about Anna again.", cz: "Povězte mi zase o Anně.", go: "anna" },
         { t: "Nothing. I am fine. Bye.", cz: "Nic. Jsem v pořádku. Ahoj.", go: "end" }] },
-      invite: { say: "The vault... Anna's vault. Yes. Anna would want that. I will come.", cz: "Trezor... Annin trezor. Ano. Anna by to chtěla. Přijdu.", do: [["invite"], ["flag", "lena_home"], ["gone"]] },
+      invite: { say: "The vault... Anna's vault. Ten years late, I am coming back. Yes. Anna would want that.", cz: "Trezor... Annin trezor. O deset let později se vracím. Ano. Anna by to chtěla.", do: [["invite"], ["flag", "lena_home"], ["praise", { from: "Doktorka Lena", text: "Otevřel jsi dveře zpátky. Anna by měla radost.", en: "Ten years late, I am coming back." }], ["gone"]] },
       home: { say: "The clinic works. Your heart is strong. Go.", cz: "Ošetřovna funguje. Srdce máš silné. Jdi.", opts: [] }
     }
   },
@@ -268,8 +273,10 @@ window.NPCS = {
         { t: "He is in the old school. He is hungry, but he is OK.", cz: "Je ve staré škole. Má hlad, ale je v pořádku.", go: "tom2" },
         { t: "He is in the hospital.", cz: "Je v nemocnici.", bad: "The hospital? No, Tom hates hospitals. Where is he?", badCz: "V nemocnici? Ne, Tom nemocnice nesnáší. Kde je?" }] },
       tom2: { say: "Oh... thank you. Thank you! I will go now. Wait here.", cz: "Ach... děkuju. Děkuju! Hned jdu. Počkej tady.", opts: [
-        { t: "OK. I will wait.", cz: "Dobře. Počkám.", go: "gift" }] },
-      gift: { say: "Tom is home. I was wrong about you. Take my old shotgun. It works. And this disk. My wife was a teacher.", cz: "Tom je doma. Mýlil jsem se v tobě. Vezmi si moji starou brokovnici. Funguje. A tuhle disketu. Moje žena byla učitelka.", do: [["flag", "tom_safe"], ["weapon", "shotgun"], ["disk", "priroda"], ["att", 3], ["xp", 50]], opts: [
+        { t: "OK. I will wait.", cz: "Dobře. Počkám.", go: "tom_pause" }] },
+      tom_pause: { say: "He is inside now. He didn't say a word for ten minutes. He just sat on the floor and ate two hot potatoes.", cz: "Už je vevnitř. Deset minut neřekl ani slovo. Jen seděl na podlaze a jedl dvě horké brambory.", opts: [
+        { t: "He is safe now.", cz: "Teď už je v bezpečí.", go: "gift", att: 1 }] },
+      gift: { say: "I was wrong about you. Take my old shotgun. It works. And this disk. My wife was a teacher.", cz: "Mýlil jsem se v tobě. Vezmi si moji starou brokovnici. Funguje. A tuhle disketu. Moje žena byla učitelka.", do: [["flag", "tom_safe"], ["weapon", "shotgun"], ["disk", "priroda"], ["att", 3], ["xp", 50], ["praise", { from: "Farmář Karel", text: "Tom dneska snědl dvě horké brambory a usnul u stolu. Vejce a mléko máš u mě napořád.", en: "I was wrong about you. He is home." }]], opts: [
         { t: "Thank you, Karel.", cz: "Děkuju, Karle.", go: "end" }] },
       friend: { say: "Hello, friend. Do you need eggs or milk? For you, it is free.", cz: "Ahoj, příteli. Potřebuješ vejce nebo mléko? Pro tebe zdarma.", opts: [
         { t: "Yes, please. Thank you.", cz: "Ano, prosím. Děkuju.", need: "!farmer_food_today", do: [["give", "meat"], ["flag", "farmer_food_today"]], go: "end" },
