@@ -83,6 +83,18 @@
       if (!walking && !acting) renderWalkFrame(0, 0);
     }
 
+    function setWalkPhase(v, l, distTiles) {
+      view = v || view;
+      left = !!l;
+      if (acting) return;
+      if (timer) { clearInterval(timer); timer = 0; }
+      walking = true;
+      const sq = WALK_SEQ[view] || WALK_SEQ.side;
+      const idx = Math.floor(distTiles * 3.6) % sq.length;
+      const bob = -Math.abs(Math.sin(distTiles * Math.PI * 1.8)) * 1.3;
+      renderWalkFrame(sq[idx], Number(bob.toFixed(2)));
+    }
+
     function startWalk(v, l) {
       view = v || view;
       left = !!l;
@@ -98,9 +110,6 @@
           const bob = (stepIdx % 2 === 0) ? -1.1 : 0;
           renderWalkFrame(sq[stepIdx], bob);
         }, 105);
-      } else {
-        const sq = WALK_SEQ[view] || WALK_SEQ.side;
-        renderWalkFrame(sq[stepIdx % sq.length], -1);
       }
     }
 
@@ -214,7 +223,7 @@
     }
 
     renderWalkFrame(0, 0);
-    return { root: rootG, setPose, startWalk, stopWalk, playAttack, playThrow };
+    return { root: rootG, setPose, startWalk, setWalkPhase, stopWalk, playAttack, playThrow };
   }
 
   function spawnMuzzleFlash(fx, x, y, rad, sc) {

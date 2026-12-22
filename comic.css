@@ -178,7 +178,7 @@ header {
   min-height: 50px;
   justify-content: flex-start;
 }
-header button#soundBtn, header #invBtn, header #mapBtn, header #lvBtn {
+header button#soundBtn, header button#settingsBtn, header #invBtn, header #mapBtn, header #lvBtn {
   background: #22242a;
   border: 1.5px solid #09090b;
   border-radius: 3px;
@@ -188,10 +188,11 @@ header button#soundBtn, header #invBtn, header #mapBtn, header #lvBtn {
   color: var(--white);
   display: inline-flex; align-items: center; gap: 3px;
 }
-header button#soundBtn:hover, header #invBtn:hover, header #mapBtn:hover, header #lvBtn:hover {
+header button#soundBtn:hover, header button#settingsBtn:hover, header #invBtn:hover, header #mapBtn:hover, header #lvBtn:hover {
   border-color: var(--yel);
 }
 header #soundBtn .ico, header #invBtn .ico, header #mapBtn .ico { height: 22px; }
+header #settingsBtn .ico-svg { width: 20px; height: 20px; display: block; color: var(--white); }
 header #lvBtn { font: 800 14px var(--letter); color: var(--yel); }
 header #lvBtn .ico { height: 20px; }
 header #lvBtn[hidden], header #invBtn[hidden], header #mapBtn[hidden], #parts[hidden] { display: none; }
@@ -318,21 +319,46 @@ header #diaryBtn:active { transform: translateY(3px); }
 
 /* Zvětšený vložený komiksový detail (closeup) */
 #detail {
-  position: absolute; left: 4%; right: 4%; bottom: 4%; z-index: 3; margin: 0 auto; line-height: 0; overflow: visible;
-  width: fit-content; max-width: 92%;
+  position: absolute; left: 5%; right: 5%; bottom: 3%; z-index: 3; margin: 0 auto; line-height: 0; overflow: hidden;
+  width: fit-content; max-width: 86%; max-height: 45%;
   border: 3px solid #09090c; border-image: none; background: #141519;
   box-shadow: 0 0 0 3px var(--yel), 0 10px 28px rgba(0, 0, 0, .82);
   transform: none;
   animation: inset .22s cubic-bezier(.2, 1.25, .4, 1);
 }
-#detail.top { top: 4%; bottom: auto; }
-#detail.tall { left: 6%; right: 6%; bottom: 2%; width: auto; max-width: none; }
+#detail.top { top: 3%; bottom: auto; }
+#detail.tall { left: 6%; right: 6%; bottom: 2%; width: auto; max-width: none; max-height: 76%; overflow: visible; }
 #detail[hidden] { display: none; }
-#detail img { width: auto; max-width: 100%; height: auto; max-height: 230px; display: block; margin: 0 auto; }
+#detail img { width: auto; max-width: 100%; height: auto; max-height: min(172px, 22dvh); object-fit: contain; display: block; margin: 0 auto; }
 #detail svg { width: 100%; height: auto; display: block; max-height: none; }
 @keyframes inset { from { opacity: 0; transform: scale(.88); } }
 #detail .kk { cursor: pointer; }
 #detail .kk.press rect { fill: rgba(216, 173, 86, .45); }
+
+/* Nastavení (Zvuk, Vibrace, Reset) */
+.set-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.set-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 12px; background: #1c1e24; border: 2px solid #0a0a0d; border-radius: 3px;
+  box-shadow: 2px 2px 0 #09090b;
+}
+.set-row b { display: block; font: 800 14.5px var(--letter); text-transform: uppercase; letter-spacing: .04em; color: var(--white); }
+.set-row small { display: block; font: 400 13px/1.3 var(--hand); color: var(--pencil); margin-top: 2px; }
+.set-toggle {
+  flex: 0 0 auto; min-width: 68px; padding: 7px 12px;
+  font: 800 13.5px var(--letter); text-transform: uppercase; letter-spacing: .06em;
+  background: #272931; color: #9a9488; border: 2px solid #0a0a0d; border-radius: 3px;
+  box-shadow: 2px 2px 0 #09090b; cursor: pointer;
+}
+.set-toggle.on { background: var(--yel); color: #121116; }
+.set-row.danger { border-color: rgba(185, 72, 62, .55); }
+.set-danger {
+  flex: 0 0 auto; min-width: 82px; padding: 7px 12px;
+  font: 800 13px var(--letter); text-transform: uppercase; letter-spacing: .05em;
+  background: #2b1819; color: #f0b5ae; border: 2px solid #8a3129; border-radius: 3px;
+  box-shadow: 2px 2px 0 #09090b; cursor: pointer;
+}
+.set-danger.armed { background: var(--redc); color: #fff; border-color: #0a0a0d; }
 
 /* Toast notifikace */
 #toast {

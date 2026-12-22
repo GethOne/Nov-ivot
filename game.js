@@ -18,6 +18,12 @@
   const saved = store.load();
   const words = new Map(Object.entries(saved.words || {})); // en -> cz
   let soundOn = saved.sound !== false;
+  let vibOn = saved.vib !== false;
+  function vibe(pattern) {
+    if (!vibOn) return;
+    try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern); } catch (e) { /* nic */ }
+  }
+  window.VIBE = vibe;
   const done = new Set(saved.done || []);   // dokončené kapitoly
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
   const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
@@ -28,7 +34,7 @@
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
-  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, done: [...done], world }); }
+  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, done: [...done], world }); }
 
   // Kapitoly deníku. Každá kapitola je lekce angličtiny. Zatím je hotová jen první.
   const CHAPTERS = [
@@ -1556,8 +1562,42 @@
   $("#diaryClose").addEventListener("click", () => { if (inRoom) el.diary.hidden = true; else enterRoom(); });
 
   const soundBtn = $("#soundBtn");
-  function paintSound() { soundBtn.innerHTML = `<img class="ico" src="art/ico/${soundOn ? "sound" : "mute"}.webp" alt="">`; }
-  soundBtn.addEventListener("click", () => { soundOn = !soundOn; persist(); paintSound(); if (!soundOn) { try { if (player) player.pause(); speechSynthesis.cancel(); } catch (e) {} } });
+  const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setOv = $("#settings"), setReset = $("#setReset");
+  function paintSettings() {
+    if (setSound) { setSound.textContent = soundOn ? "ZAP" : "VYP"; setSound.classList.toggle("on", soundOn); setSound.setAttribute("aria-pressed", String(soundOn)); }
+    if (setVib) { setVib.textContent = vibOn ? "ZAP" : "VYP"; setVib.classList.toggle("on", vibOn); setVib.setAttribute("aria-pressed", String(vibOn)); }
+    if (setVibSub && !(navigator && typeof navigator.vibrate === "function")) {
+      setVibSub.textContent = "Hmatová odezva při střelbě a akcích (toto zařízení vibrace nepodporuje)";
+    }
+  }
+  function paintSound() { soundBtn.innerHTML = `<img class="ico" src="art/ico/${soundOn ? "sound" : "mute"}.webp" alt="">`; paintSettings(); }
+  function toggleSound() { soundOn = !soundOn; persist(); paintSound(); if (!soundOn) { try { if (player) player.pause(); speechSynthesis.cancel(); } catch (e) {} } }
+  soundBtn.addEventListener("click", toggleSound);
+  if (setSound) setSound.addEventListener("click", () => { toggleSound(); vibe(12); });
+  if (setVib) setVib.addEventListener("click", () => { vibOn = !vibOn; persist(); paintSettings(); if (vibOn) vibe([20, 25, 25]); });
+  const settingsBtn = $("#settingsBtn");
+  if (settingsBtn && setOv) {
+    let resetArmed = false;
+    settingsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      resetArmed = false;
+      if (setReset) { setReset.textContent = "Reset"; setReset.classList.remove("armed"); }
+      paintSettings();
+      setOv.hidden = false;
+    });
+    $("#settingsClose").addEventListener("click", () => { setOv.hidden = true; });
+    if (setReset) setReset.addEventListener("click", () => {
+      if (!resetArmed) {
+        resetArmed = true;
+        setReset.textContent = "Opravdu?";
+        setReset.classList.add("armed");
+        vibe(25);
+        return;
+      }
+      store.clear();
+      location.href = location.pathname;
+    });
+  }
 
   // ---------- počítač, mapa ----------
   if (window.PC) PC.init({ world, words, addWord, speak, esc, toast, renderEnglish, readable, openQuiz, openGram, gainXP, persist, beep, shuffle, audioKey, soundOn: () => soundOn, onPcClose: () => { if (mode === "vault") { renderVault(); } } });
