@@ -36,7 +36,12 @@
     const objs = room.objects.filter((o) => !(o.part && taken.has(o.id))).map((o) => Object.assign({ seen: false, picked: taken.has(o.id) }, o));
     // předměty k sebrání (díly): samostatné obrázky, po sebrání zmizí
     const sprites = {};
-    const tallImg = (o) => mk("image", { href: ART + o.img, x: o.x * C + C / 2 - 24, y: WALL + o.y * C + C + 4 - 76, width: 48, height: 76, class: "npcimg" }, scene);
+    const tallImg = (o) => {
+      const g = mk("g", { class: "npcwrap" }, scene);
+      mk("ellipse", { cx: o.x * C + C / 2, cy: WALL + o.y * C + C - 2, rx: 14, ry: 4.5, fill: "rgba(8,8,12,.56)" }, g);
+      mk("image", { href: ART + o.img, x: o.x * C + C / 2 - 24, y: WALL + o.y * C + C + 4 - 76, width: 48, height: 76, class: "npcimg" }, g);
+      return g;
+    };
     objs.filter((o) => o.img).forEach((o) => {
       if (o.tall) { sprites[o.id] = tallImg(o); return; }
       const im = mk("image", { href: ART + o.img, x: o.x * C - 4, y: WALL + o.y * C - 10, width: C + 8, height: C + 8, class: o.go ? "exitimg" : o.corpse ? "corpse" : "pickup" }, scene);
@@ -76,7 +81,7 @@
     // ---------- logika ----------
     const blocked = new Set();
     const key = (x, y) => x + "," + y;
-    objs.forEach((o) => { if (o.block !== false && !o.part && o.y >= 0) for (let i = 0; i < o.w; i++) for (let j = 0; j < o.h; j++) blocked.add(key(o.x + i, o.y + j)); });
+    objs.forEach((o) => { if (o.block !== false && !o.part) for (let i = 0; i < o.w; i++) for (let j = 0; j < o.h; j++) if (o.y + j >= 0) blocked.add(key(o.x + i, o.y + j)); });
     const free = (x, y) => x >= 0 && y >= 0 && x < COLS && y < ROWS && !blocked.has(key(x, y));
     function bfs(from, goals) {
       const gs = new Set(goals.map((g) => key(g[0], g[1]))), q = [[from.x, from.y]], prev = { [key(from.x, from.y)]: null };

@@ -318,16 +318,18 @@ header #diaryBtn:active { transform: translateY(3px); }
 
 /* Zvětšený vložený komiksový detail (closeup) */
 #detail {
-  position: absolute; left: 4%; right: 4%; bottom: 4%; z-index: 3; margin: 0; line-height: 0; overflow: visible;
+  position: absolute; left: 4%; right: 4%; bottom: 4%; z-index: 3; margin: 0 auto; line-height: 0; overflow: visible;
+  width: fit-content; max-width: 92%;
   border: 3px solid #09090c; border-image: none; background: #141519;
   box-shadow: 0 0 0 3px var(--yel), 0 10px 28px rgba(0, 0, 0, .82);
   transform: none;
   animation: inset .22s cubic-bezier(.2, 1.25, .4, 1);
 }
 #detail.top { top: 4%; bottom: auto; }
-#detail.tall { left: 6%; right: 6%; bottom: 2%; }
+#detail.tall { left: 6%; right: 6%; bottom: 2%; width: auto; max-width: none; }
 #detail[hidden] { display: none; }
-#detail img, #detail svg { width: 100%; height: auto; display: block; max-height: none; }
+#detail img { width: auto; max-width: 100%; height: auto; max-height: 230px; display: block; margin: 0 auto; }
+#detail svg { width: 100%; height: auto; display: block; max-height: none; }
 @keyframes inset { from { opacity: 0; transform: scale(.88); } }
 #detail .kk { cursor: pointer; }
 #detail .kk.press rect { fill: rgba(216, 173, 86, .45); }
@@ -775,7 +777,9 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
   rx: 2;
   pointer-events: none;
 }
-#room .foe image, #room .foe .foe-rig { transition: transform .14s ease; }
+#room .foe image, #room .foe .foe-rig { transition: transform .14s ease; transform-box: fill-box; transform-origin: center bottom; }
+#room .foe:not(.flying):not(.dead) .foe-body { transform-box: fill-box; transform-origin: center bottom; animation: stalker-breathe 2.6s ease-in-out infinite; }
+@keyframes stalker-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.022); } }
 #room .foe image.hit, #room .foe .foe-rig.hit { filter: brightness(2.2) saturate(.3); }
 #room .foe image.lunge, #room .foe .foe-rig.lunge { transform: translateX(-8px) scale(1.08); }
 #room .foe.dead { opacity: 0; transition: opacity .75s; }
@@ -978,7 +982,7 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
 #roomBox .acts.aim button small { flex-basis: 100%; padding-left: 30px; font: 400 13px var(--hand); color: var(--pencil-dark); text-transform: none; }
 #roomBox .acts.aim button:disabled { opacity: .4; }
 #room image.corpse { transform-box: fill-box; transform-origin: center; transform: rotate(90deg) scale(.88); filter: grayscale(.75) brightness(.72); }
-.npcimg { pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65)); }
+.npcimg { pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .65)); transform-box: fill-box; transform-origin: center bottom; animation: stalker-breathe 3.1s ease-in-out infinite; }
 
 /* Mapa kraje */
 #mapBody .wmap { position: relative; line-height: 0; margin: 10px 0 12px; border: 3px solid var(--border-ink); box-shadow: 0 6px 20px rgba(0, 0, 0, .65); }
