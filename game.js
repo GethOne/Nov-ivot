@@ -1266,12 +1266,13 @@
       const bx = window.MEM ? MEM.box(it.en) : 0;
       if (idx === 0) return it.img ? "img" : "en2cz"; // warm-up 1. otázka
       if (bx >= 5 && isSimpleWord(it.en)) return "type";
-      if (bx === 4 && isSimpleWord(it.en)) return "tiles";
-      if (bx >= 2 && bx <= 3 && clozeFor(it.en)) return "cloze";
+      if (bx >= 3 && isSimpleWord(it.en)) return "tiles";
+      if (bx === 2 && clozeFor(it.en)) return "cloze";
       const types = ["en2cz", "cz2en"];
       if (soundOn && has(it.en)) types.push("listen");
       if (it.img) types.push("img");
       if (clozeFor(it.en)) types.push("cloze");
+      if (bx >= 1 && isSimpleWord(it.en)) types.push("tiles");
       return types[Math.floor(Math.random() * types.length)];
     }
 
@@ -1330,11 +1331,11 @@
         if (cb) cb.onclick = () => { sure = !sure; cb.classList.toggle("on", sure); cb.textContent = sure ? "🎯 Jistý" : "🤔 Tipuju"; };
       };
 
-      if (ty === "tiles") {
+      function renderTiles() {
         const letters = shuffle(it.en.toLowerCase().split(""));
         const pick = [];
         const paintTiles = () => {
-          box.innerHTML = headerHtml() + `<p class="qhow">Poskládej anglicky (úroveň paměti ${MEM.box(it.en)}):</p><p class="qword cz">${esc(it.cz)}</p>
+          box.innerHTML = headerHtml() + `<p class="qhow">Poskládej anglicky:</p><p class="qword cz">${esc(it.cz)}</p>
             <div class="gline" id="ltLine"></div><div class="gtiles" id="ltPool"></div>
             <div class="qact-row"><button class="play" id="ltChk">Zkontrolovat</button><button class="ghost" id="ltMode">⌨️ Psát</button></div>`;
           wireConf();
@@ -1342,8 +1343,9 @@
           $("#ltPool").innerHTML = letters.map((ch, k) => `<button class="tile${pick.includes(k) ? " used" : ""}" data-k="${k}"${pick.includes(k) ? " disabled" : ""}>${esc(ch)}</button>`).join("");
           $("#ltLine").querySelectorAll("[data-j]").forEach((b) => b.onclick = () => { pick.splice(+b.dataset.j, 1); paintTiles(); });
           $("#ltPool").querySelectorAll("[data-k]").forEach((b) => b.onclick = () => { pick.push(+b.dataset.k); paintTiles(); });
-          $("#ltMode").onclick = () => { ty = "type"; renderType(); };
+          $("#ltMode").onclick = () => renderType();
           $("#ltChk").onclick = () => {
+            if ($("#ltChk").disabled) return;
             const said = pick.map((k) => letters[k]).join(""), good = said.toLowerCase() === it.en.toLowerCase();
             $("#ltLine").innerHTML = `<span class="${good ? "okt" : "badt"}">${esc(it.en)}</span>`;
             $("#ltChk").disabled = true;
@@ -1351,10 +1353,9 @@
           };
         };
         paintTiles();
-        return;
       }
 
-      const renderType = () => {
+      function renderType() {
         const cl = clozeFor(it.en);
         const hintWord = it.en[0] + " " + "_ ".repeat(Math.max(1, it.en.length - 1)).trim();
         box.innerHTML = headerHtml() + `<p class="qhow">Napiš anglicky${cl ? " do věty" : ""}:</p>
@@ -1364,7 +1365,7 @@
         wireConf();
         const inp = $("#qIn"); setTimeout(() => inp.focus(), 80);
         $("#qHint").onclick = () => { inp.placeholder = hintWord; speak(it.en, 0.8); toast(`Začíná na „${it.en[0].toUpperCase()}“ (${it.en.length} písmen)`); };
-        const tt = $("#qToTiles"); if (tt) tt.onclick = () => { ty = "tiles"; ask(); };
+        const tt = $("#qToTiles"); if (tt) tt.onclick = () => renderTiles();
         const chk = () => {
           if ($("#qChk").disabled) return;
           const v = inp.value.trim().toLowerCase().replace(/[’]/g, "'"), good = v === it.en.toLowerCase();
@@ -1376,7 +1377,8 @@
           recordAnswer(good, target);
         };
         $("#qChk").onclick = chk; inp.addEventListener("keydown", (e) => { if (e.key === "Enter") chk(); });
-      };
+      }
+      if (ty === "tiles") return renderTiles();
       if (ty === "type") return renderType();
 
       let prompt, key, right, sayAfter = it.en;
