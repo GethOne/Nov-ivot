@@ -348,10 +348,10 @@ header #diaryBtn:active { transform: translateY(3px); }
   flex: 0 0 auto; min-width: 68px; padding: 7px 12px;
   font: 800 13.5px var(--letter); text-transform: uppercase; letter-spacing: .06em;
   background: #272931; color: #9a9488; border: 2px solid #0a0a0d; border-radius: 3px;
-  box-shadow: 2px 2px 0 #09090b; cursor: pointer;
+  box-shadow: 2px 2px 0 #09090b; cursor: pointer; touch-action: manipulation;
 }
 .set-toggle.on { background: var(--yel); color: #121116; }
-.set-row.god { border-color: rgba(216, 173, 86, .75); background: linear-gradient(180deg, #25221b, #1a1b20); }
+.set-row.god { border-color: rgba(216, 173, 86, .75); background: linear-gradient(180deg, #25221b, #1a1b20); cursor: pointer; touch-action: manipulation; }
 .set-row.god b { color: var(--yel); }
 header button#settingsBtn.god { border-color: var(--yel); box-shadow: 0 0 0 1px var(--yel), 1px 2px 0 #070709; }
 .god-nav { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -360,7 +360,7 @@ header button#settingsBtn.god { border-color: var(--yel); box-shadow: 0 0 0 1px 
   flex: 1 1 30%; min-width: 96px; padding: 8px 10px;
   font: 800 13px var(--letter); text-transform: uppercase; letter-spacing: .04em;
   background: #232830; color: var(--yel); border: 2px solid #0a0a0d; border-radius: 3px;
-  box-shadow: 2px 2px 0 #09090b; cursor: pointer;
+  box-shadow: 2px 2px 0 #09090b; cursor: pointer; touch-action: manipulation;
 }
 .god-nav button:hover { border-color: var(--yel); background: #2c323c; }
 #room .foe.passive { cursor: crosshair; }

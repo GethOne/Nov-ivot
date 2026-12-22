@@ -1614,18 +1614,22 @@
   const soundBtn = $("#soundBtn"), settingsBtn = $("#settingsBtn");
   const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setGod = $("#setGod"), godNav = $("#godNav"), setOv = $("#settings"), setReset = $("#setReset");
   function unlockAllGod() {
+    if (!Array.isArray(world.fixed)) world.fixed = [];
+    if (!Array.isArray(world.disks)) world.disks = [];
+    if (!Array.isArray(world.beasts)) world.beasts = [];
+    ["lvl", "gear", "found", "store", "bag", "flags", "trips"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
     world.hatch = true; world.comic = true; done.add("ep1");
-    V.rooms.forEach((r) => {
+    (V && V.rooms ? V.rooms : []).forEach((r) => {
       if (r.id === "bunkr") return;
       if (!world.fixed.includes(r.id)) world.fixed.push(r.id);
       world.lvl[r.id] = 3;
     });
-    Object.keys(GEAR).forEach((id) => {
+    Object.keys(window.GEAR || {}).forEach((id) => {
       world.found[id] = true;
       world.gear[id] = 3;
       (GEAR[id].words || []).forEach(([en, cz]) => { if (!words.has(en)) words.set(en, cz); });
     });
-    Object.entries(IT).forEach(([id, it]) => {
+    Object.entries(IT || {}).forEach(([id, it]) => {
       const minQ = it.kind === "spec" && id !== "firebomb" && id !== "bottle" ? 1 : 10;
       world.store[id] = Math.max(world.store[id] || 0, minQ);
       if (it.en && !words.has(it.en)) words.set(it.en, it.cz);
@@ -1634,7 +1638,7 @@
     world.money = Math.max(world.money || 0, 500);
     world.flags.gate_open = true;
     if (window.A1 && A1.disks) A1.disks.forEach((d) => { if (!world.disks.includes(d.id)) world.disks.push(d.id); });
-    BESTIARY.forEach((b) => { if (b.img && !world.beasts.includes(b.id)) world.beasts.push(b.id); });
+    (BESTIARY || []).forEach((b) => { if (b.img && !world.beasts.includes(b.id)) world.beasts.push(b.id); });
     MAPNODES.forEach((n) => {
       if (!world.trips[n.id]) world.trips[n.id] = { looked: [], taken: [], done: false };
     });
@@ -1657,7 +1661,8 @@
   soundBtn.addEventListener("click", toggleSound);
   if (setSound) setSound.addEventListener("click", () => { toggleSound(); vibe(12); });
   if (setVib) setVib.addEventListener("click", () => { vibOn = !vibOn; persist(); paintSettings(); if (vibOn) vibe([20, 25, 25]); });
-  if (setGod) setGod.addEventListener("click", () => {
+  function toggleGod(ev) {
+    if (ev) ev.stopPropagation();
     godOn = !godOn; window.GOD = godOn;
     if (godOn) {
       unlockAllGod();
@@ -1671,7 +1676,12 @@
       toast("Božský mód vypnut.");
     }
     paintSettings();
-  });
+  }
+  if (setGod) {
+    setGod.addEventListener("click", toggleGod);
+    const godRow = setGod.closest(".set-row.god");
+    if (godRow) godRow.addEventListener("click", (ev) => { if (ev.target !== setGod) toggleGod(ev); });
+  }
   const godMap = $("#godMap"), godVault = $("#godVault"), godComic = $("#godComic");
   if (godMap) godMap.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } openMap(mode !== "out"); });
   if (godVault) godVault.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } goVault(); });
