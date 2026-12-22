@@ -16,7 +16,7 @@
     const W = (st.weapons && st.weapons.length) ? st.weapons : [{ id: "fists", name: "Pěsti", icon: "art/ico/hand.webp", melee: true, dmg: 1, ap: 3, apAim: 4, range: 1, aim: 0, jam: 0 }];
     let wi = Math.max(0, W.findIndex((w) => w.id === st.pref)), bombs = st.bombs || 0, throwing = false;
     const mags = {}; W.forEach((w) => { if (!w.melee) mags[w.id] = w.mag; });
-    let hp = st.hp, phase = "player", ap = AP_MAX, over = false, menu = null;
+    let hp = st.hp, phase = "player", ap = AP_MAX, over = false, menu = null, provoked = !cfg.passive;
     const wpn = () => W[wi];
     const foes = cfg.foes.map((f, i) => {
       const d = FOES[f.type], g = k.mk("g", { class: "foe" + (d.fly ? " flying" : "") }, lay);
@@ -201,6 +201,11 @@
         box.appendChild(b);
       }
       const e2 = btn("Konec tahu", "endt"); e2.onclick = (e) => { e.stopPropagation(); endTurn(); }; box.appendChild(e2);
+      if (cfg.passive && !provoked) {
+        const cal = btn("Zpět k průzkumu", "reload");
+        cal.onclick = (e) => { e.stopPropagation(); cleanup(); A.onPeacefulExit && A.onPeacefulExit(); };
+        box.appendChild(cal);
+      }
       drawRange(); paintChances();
     }
     function btn(t, c) { const b = document.createElement("button"); b.className = "fbtn " + c; b.textContent = t; return b; }
@@ -258,6 +263,7 @@
       return false;
     }
     function attack(f, part, p, cost) {
+      provoked = true;
       const w = wpn();
       ap -= cost; rng.innerHTML = ""; turnToward(f); paintChances();
       if (!w.melee) {
@@ -289,6 +295,7 @@
       }, 350);
     }
     function throwAt(f, p) {
+      provoked = true;
       ap -= THROW; bombs--; A.useBomb && A.useBomb(); rng.innerHTML = ""; turnToward(f);
       let tx = f.x, ty = f.y, missed = false;
       if (Math.random() * 100 >= p) { const dd = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; tx += dd[0]; ty += dd[1]; missed = true; }
@@ -314,6 +321,10 @@
     function foeSees(f) { return f.d.fly || !covered(f); }
     function endTurn() {
       if (over) return;
+      if (!provoked) {
+        closeMenu(); ap = AP_MAX;
+        return playerPanel("Božský mód: nepřátelé vyčkávají, dokud nevystřelíš.");
+      }
       phase = "enemy"; rng.innerHTML = ""; closeMenu(); paintChances();
       A.setPanel({ html: hudHtml("Tah nepřátel…", "bad"), inner: true, hint: "" });
       const list = live(); let i = 0;
@@ -362,7 +373,8 @@
         if (Math.random() * 100 >= f.d.racc) { floater(k.pos.x, k.pos.y, "vedle", "miss"); A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"}. Vedle.`), inner: true, hint: "" }); return setTimeout(then, 650); }
         let dmg = f.rdmg, saved = false;
         if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
-        hp -= dmg; k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
+        hp -= dmg; if (root.GOD && hp < 1) hp = 1;
+        k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
         if (root.VIBE) root.VIBE([55, 30, 55]);
         floater(k.pos.x, k.pos.y, "−" + dmg, "ouch"); A.beep && A.beep(150, 140);
         A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"} a trefil mě${saved ? ", vesta ubrala" : ""}!`, "bad"), inner: true, hint: f.d.fly ? "Dron létá: kryt před ním nepomůže." : "Za překážkou mě nevidí." });
@@ -376,7 +388,7 @@
       const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
       if (root.ANIM) root.ANIM.foeMelee(f.im, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx, !!f.d.human);
       else { f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), 350); }
-      hp -= dmg;
+      hp -= dmg; if (root.GOD && hp < 1) hp = 1;
       k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
       if (root.VIBE) root.VIBE([55, 30, 55]);
       floater(k.pos.x, k.pos.y, "−" + dmg, "ouch");
@@ -393,7 +405,11 @@
     S.fight = { tap }; S.busy = false;
     A.onSee && foes.forEach((f) => A.onSee(f.type));
     playerPanel(cfg.intro);
-    return { stop: cleanup };
+    if (cfg.openTarget) {
+      const tf = live().find((o) => o.x === cfg.openTarget[0] && o.y === cfg.openTarget[1]);
+      if (tf) setTimeout(() => aimMenu(tf), 40);
+    }
+    return { stop: cleanup, isProvoked: () => provoked };
   }
   root.FIGHT = { start };
 })(window);
