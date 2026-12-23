@@ -131,7 +131,7 @@
       stopAnim();
       const id = ++S.walking;
       if (!path || !path.length) { face(view, 0, left); return then && then(); }
-      const SPEED = 4.6; // dlaždic za sekundu (~217 ms/čtverec, zcela plynulé bez cukání)
+      const SPEED = S.fight ? 4.6 * (root.FIGHT_SPEED === 2 ? 2 : 1) : 4.6; // dlaždic za sekundu (v boji zrychluje podle 2×)
       let i = 0, lastT = 0, lastDust = Math.floor(walkDist);
       me.style.transition = "none";
       const tick = (now) => {

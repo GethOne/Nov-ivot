@@ -8,18 +8,31 @@
    cfg = { foes: [{type, x, y, lv, hp, dmg, rdmg, loot}], stats: {hp, maxhp, ap, aim, armor, armorRel, weapons: [...], bombs, crit(type)}, api } */
 (function (root) {
   "use strict";
-  const RELOAD = 2, THROW = 4, BOMB_DMG = 3, BOMB_RANGE = 5;
+  // Herní konstanty boje na jednom místě (snadné vyvažování)
+  const CFG = {
+    RELOAD: 2, THROW: 4, BOMB_DMG: 3, BOMB_RANGE: 5,
+    BURN_DMG: 1, BURN_TURNS: 2,
+    GUARD_AP: 2, GUARD_CD: 2, GUARD_DEF: 1, GUARD_DODGE: 15
+  };
   function start(scene, cfg) {
     const k = scene.kit, S = k.S, A = cfg.api, st = cfg.stats, FOES = root.FOES, AP_MAX = st.ap || 8;
+    const spd = () => (root.FIGHT_SPEED === 2 ? 2 : 1);
+    const ms = (n) => Math.max(35, Math.round(n / spd()));
     const lay = k.mk("g", { id: "fightg" }); k.svg.insertBefore(lay, k.me);
     const rng = k.mk("g", { id: "rangeg" }); k.svg.insertBefore(rng, lay);
     const fx = k.mk("g", { id: "fxg" }, k.svg);
     const bub = k.mk("g", { id: "bubg" }, k.svg);
     let dodges = 0, turnNo = 0, introMsg = cfg.intro;
     const W = (st.weapons && st.weapons.length) ? st.weapons : [{ id: "fists", name: "Pěsti", icon: "art/ico/hand.webp", melee: true, dmg: 1, ap: 3, apAim: 4, range: 1, aim: 0, jam: 0 }];
-    let wi = Math.max(0, W.findIndex((w) => w.id === st.pref)), bombs = st.bombs || 0, throwing = false;
-    const mags = {}; W.forEach((w) => { if (!w.melee) mags[w.id] = w.mag; });
-    let hp = st.hp, phase = "player", ap = AP_MAX, over = false, menu = null, provoked = !cfg.passive;
+    const res = cfg.resume || null;
+    let wi = res && typeof res.wi === "number" ? Math.min(W.length - 1, Math.max(0, res.wi)) : Math.max(0, W.findIndex((w) => w.id === st.pref));
+    let bombs = res && typeof res.bombs === "number" ? res.bombs : (st.bombs || 0);
+    let throwing = !!(res && res.throwing && bombs > 0);
+    const mags = {}; W.forEach((w) => { if (!w.melee) mags[w.id] = res && res.mags && typeof res.mags[w.id] === "number" ? Math.min(w.mag, Math.max(0, res.mags[w.id])) : w.mag; });
+    let hp = res && typeof res.hp === "number" ? Math.max(1, Math.min(st.maxhp, res.hp)) : st.hp;
+    let phase = "player", ap = res && typeof res.ap === "number" ? Math.max(1, Math.min(AP_MAX + 2, res.ap)) : AP_MAX;
+    let guard = !!(res && res.guard), guardCd = res && typeof res.guardCd === "number" ? res.guardCd : 0;
+    let over = false, menu = null, provoked = res ? !!res.provoked : !cfg.passive;
     const wpn = () => W[wi];
     const foes = cfg.foes.map((f, i) => {
       const d = FOES[f.type], g = k.mk("g", { class: "foe" + (d.fly ? " flying" : "") }, lay);
@@ -30,28 +43,72 @@
       const bar = k.mk("g", { transform: `translate(${-bw / 2} ${-h - 4 - flyOff})` }, g);
       k.mk("rect", { width: bw, height: d.boss ? 5.5 : 4.5, class: "hpbg" }, bar);
       const fill = k.mk("rect", { width: bw, height: d.boss ? 5.5 : 4.5, class: "hpfill" }, bar);
-      const chG = k.mk("g", { transform: `translate(0 ${-h - 14 - flyOff})`, display: "none" }, g);
-      k.mk("rect", { x: -14, y: -8, width: 28, height: 11.5, class: "chance-bg" }, chG);
+      const statT = k.mk("text", { x: 0, y: -h - 8 - flyOff, class: "foe-stat" }, g);
+      const chG = k.mk("g", { transform: `translate(0 ${-h - 21 - flyOff})`, display: "none" }, g);
+      k.mk("rect", { x: -15, y: -8, width: 30, height: 11.5, class: "chance-bg" }, chG);
       const chance = k.mk("text", { y: 1, class: "chance" }, chG);
-      if (d.boss) { g.classList.add("bossfoe"); const nm = k.mk("text", { y: -h - 24, class: "bossname" }, g); nm.textContent = d.name; }
+      if (d.boss) { g.classList.add("bossfoe"); const nm = k.mk("text", { y: -h - 33, class: "bossname" }, g); nm.textContent = d.name; }
       const lv = f.lv || 1;
       if (lv > 1) { const t2 = k.mk("text", { x: bw / 2 + 4, y: -h + 2, class: "foelv" }, g); t2.textContent = "úr. " + lv; }
-      return { id: i, type: f.type, d, lv, x: f.x, y: f.y, hp: f.hp || d.hp, maxhp: f.hp || d.hp, dmg: f.dmg || d.dmg, rdmg: f.rdmg || d.rdmg, spd: d.spd, bw, loot: f.loot, npc: f.npc, g, fl, im, fill, chance, chG, alive: true, stun: 0 };
+      const baseSpd = f.baseSpd || d.spd;
+      return { id: i, type: f.type, d, lv, x: f.x, y: f.y, hp: f.hp || d.hp, maxhp: f.maxhp || f.hp || d.hp, dmg: f.dmg || d.dmg, rdmg: f.rdmg || d.rdmg, spd: f.spd || d.spd, baseSpd, bw, loot: f.loot, npc: f.npc, g, fl, im, fill, statT, chance, chG, alive: f.alive !== false, stun: f.stun || 0, burn: f.burn || 0, dizzy: !!f.dizzy, intent: f.intent && f.intent.en ? f.intent : null, threat: !!f.threat };
     });
     const fk = (f) => k.key(f.x, f.y);
-    foes.forEach((f) => k.blocked.add(fk(f)));
+    foes.forEach((f) => { if (f.alive) k.blocked.add(fk(f)); });
     const live = () => foes.filter((f) => f.alive);
+    function paintStatuses(f) {
+      if (!f.statT) return;
+      f.statT.textContent = "";
+      if (!f.alive) return;
+      const tags = [];
+      if (f.d.armor) tags.push(["P" + f.d.armor, "#79a3a6"]);
+      if (f.stun > 0) tags.push(["OMR", "#f2c14e"]);
+      if (f.burn > 0) tags.push(["HOŘÍ " + f.burn, "#ff8642"]);
+      if (f.spd < f.baseSpd) tags.push(["KULHÁ", "#9ec5e6"]);
+      if (st.crit && st.crit(f.type)) tags.push(["★", "#f2c14e"]);
+      tags.forEach(([txt, col], idx) => {
+        const sp = k.mk("tspan", { fill: col }, f.statT);
+        sp.textContent = (idx ? " · " : "") + txt;
+      });
+    }
     function placeFoe(f, anim) {
-      f.g.style.transition = anim ? "transform .2s linear" : "none";
+      f.g.style.transition = anim ? `transform ${(0.18 / spd()).toFixed(2)}s linear` : "none";
       f.g.style.transform = `translate(${f.x * k.C + k.C / 2}px, ${k.WALL + f.y * k.C + k.C - 2}px)`;
       f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
       f.fill.setAttribute("width", Math.max(0, f.bw * f.hp / f.maxhp));
+      paintStatuses(f);
     }
     foes.forEach((f) => placeFoe(f));
     const center = (x, y) => [x * k.C + k.C / 2, k.WALL + y * k.C + k.C / 2];
     function floater(x, y, text, cls) {
       const [cx, cy] = center(x, y); const t = k.mk("text", { x: cx, y: cy - 30, class: "fl " + (cls || "") }, fx); t.textContent = text;
-      setTimeout(() => t.remove(), 1100);
+      setTimeout(() => t.remove(), ms(960));
+    }
+    // Odezva (game feel): jemné/silné zatřesení scény + červený záblesk při zranění hráče
+    let shakeTimer = 0;
+    function shake(big, hurtFlash) {
+      const box = k.svg && k.svg.parentElement; if (!box) return;
+      box.classList.remove("shake-sm", "shake-lg", "dmg-vignette");
+      void box.offsetWidth;
+      box.classList.add(big ? "shake-lg" : "shake-sm");
+      if (hurtFlash) box.classList.add("dmg-vignette");
+      clearTimeout(shakeTimer);
+      shakeTimer = setTimeout(() => box.classList.remove("shake-sm", "shake-lg", "dmg-vignette"), big ? 340 : 230);
+    }
+    // Autosave stavu boje po každé akci a na začátku každého tahu (proti přerušení na mobilu)
+    function saveTurn() {
+      if (over || !A.onSaveState) return;
+      A.onSaveState({
+        hp, ap, wi, throwing, bombs, mags: Object.assign({}, mags),
+        guard, guardCd, provoked, passive: !!cfg.passive,
+        playerPos: [k.pos.x, k.pos.y],
+        foes: foes.map((f) => ({
+          type: f.type, lv: f.lv, x: f.x, y: f.y, hp: f.hp, maxhp: f.maxhp,
+          dmg: f.dmg, rdmg: f.rdmg, spd: f.spd, baseSpd: f.baseSpd,
+          stun: f.stun, burn: f.burn, loot: f.loot, npc: f.npc, alive: f.alive,
+          dizzy: !!f.dizzy, intent: f.intent || null, threat: !!f.threat
+        }))
+      });
     }
     // přímka mezi hráčem a cílem: když vede přes překážku (ne přes nepřítele), je cíl v krytu
     function covered(f) {
@@ -69,7 +126,7 @@
     const adjacentTo = (f) => Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y) === 1;
     function chance(f) {
       const w = wpn();
-      if (throwing) { const d = dist(f); return d > BOMB_RANGE ? 0 : Math.max(20, Math.min(90, Math.round(88 - d * 5 + (st.aim || 0) / 2))); }
+      if (throwing) { const d = dist(f); return d > CFG.BOMB_RANGE ? 0 : Math.max(20, Math.min(90, Math.round(88 - d * 5 + (st.aim || 0) / 2))); }
       if (w.melee) return adjacentTo(f) ? Math.min(95, 88 + (w.aim || 0) + Math.round((st.aim || 0) / 2)) : 0;
       const d = dist(f); if (d > w.range + 0.5) return 0;
       return Math.max(10, Math.min(95, Math.round(92 - (d - 1) * (w.fall || 7) + (st.aim || 0) + (w.aim || 0) - (covered(f) ? 25 : 0))));
@@ -91,7 +148,7 @@
       computeReach();
       Object.keys(reach).forEach((kk) => { if (!reach[kk]) return; const [x, y] = kk.split(",").map(Number); k.mk("rect", { x: x * k.C + 2, y: k.WALL + y * k.C + 2, width: k.C - 4, height: k.C - 4, class: "mvtile" }, rng); });
     }
-    const atkCost = () => throwing ? THROW : wpn().ap;
+    const atkCost = () => throwing ? CFG.THROW : wpn().ap;
     function paintChances() {
       live().forEach((f) => {
         const show = phase === "player" && ap >= atkCost();
@@ -100,12 +157,13 @@
         f.chance.textContent = show ? (c ? c + " %" : "×") : "";
         f.chance.classList.toggle("far", !c);
         f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
+        paintStatuses(f);
       });
     }
     // ---------- Záměry: nepřítel anglicky ohlásí svůj tah ----------
     const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
     const steps4 = (f, x = k.pos.x, y = k.pos.y) => Math.abs(f.x - x) + Math.abs(f.y - y);
-    const slow = (f) => Math.max(0, f.d.spd - f.spd);          // zásah do nohy zkrátí všechny pohyby
+    const slow = (f) => Math.max(0, f.baseSpd - f.spd);          // zásah do nohy zkrátí všechny pohyby
     const chargeLen = (f) => slow(f) ? 3 : 99;
     const biteRange = (f, id) => Math.max(1, (id === "run" ? 5 : 2) - slow(f));
     // čtverce, přes které prase poběží (můj čtverec dráhu neblokuje)
@@ -169,7 +227,7 @@
         t.textContent = f.intent.en;
         const w = (t.getComputedTextLength ? t.getComputedTextLength() : f.intent.en.length * 6) + 12, W0 = k.COLS * k.C;
         const x = Math.max(2, Math.min(W0 - w - 2, f.x * k.C + k.C / 2 - w / 2));
-        let y = k.WALL + (f.y + 1) * k.C - (f.d.h || 48) - (f.d.fly ? 14 : 0) - 44;
+        let y = k.WALL + (f.y + 1) * k.C - (f.d.h || 48) - (f.d.fly ? 14 : 0) - 49;
         for (let n = 0; n < 6; n++) { const o = placed.find((p) => x < p.x + p.w && p.x < x + w && Math.abs(y - p.y) < 18); if (!o) break; y = o.y - 18; }
         y = Math.max(2, y); placed.push({ x, y, w });
         r.setAttribute("width", w); t.setAttribute("x", w / 2); g.setAttribute("transform", `translate(${x} ${y})`);
@@ -192,11 +250,11 @@
     function act(f, next) {
       const I = f.intent, id = I.id, threat = f.threat; f.threat = false; f.intent = { id };   // id si pamatuju kvůli střídání
       const said = `„${I.en}“ = ${I.cz}`;
-      const end = (hit, msg, ms) => {
+      const end = (hit, msg, wait) => {
         if (!f.alive || over) return;
         if (!hit && threat) { dodges++; floater(k.pos.x, k.pos.y, "uhnul jsem!", "saved"); if (A.hasWord && !A.hasWord(I.w[0])) A.addWord(I.w[0], I.w[1]); }
-        A.setPanel({ html: hudHtml(hit ? said : (msg || "") + (threat ? " Uhnul jsem: +1 AP." : ""), hit ? "bad" : "ok"), inner: true, hint: "" });
-        setTimeout(next, ms || (hit ? 1300 : 800));
+        if (!hit) setHud((msg || "") + (threat ? " Uhnul jsem: +1 AP." : ""), "ok");
+        setTimeout(next, ms(wait || (hit ? 1100 : 700)));
       };
       const strike = (dmg) => bite(f, () => end(true), dmg, said);
       const go = (path, done) => {
@@ -206,7 +264,7 @@
           if (s >= path.length) { k.blocked.add(fk(f)); return done(); }
           const ox = f.x, oy = f.y; [f.x, f.y] = path[s++]; placeFoe(f, true);
           if (root.ANIM) { root.ANIM.stepFoe(f.im, f.type, s); if (!f.d.fly) { const [a, b] = center(ox, oy); root.ANIM.spawnDust(k.dustg || fx, a, b + k.C / 2 - 4); } }
-          setTimeout(step, DIRS[id] ? 110 : 190);
+          setTimeout(step, ms(DIRS[id] ? 100 : 170));
         };
         step();
       };
@@ -238,10 +296,11 @@
       k.blocked.add(fk(f));
       go(path.slice(0, biteRange(f, id)), () => adjacentTo(f) ? strike(f.dmg + (id === "walk" ? 1 : 0)) : end(false, "Nedosáhl na mě."));
     }
-    // ---------- Vizuální S.T.A.L.K.E.R. bojový HUD (Životy, AP, Náboje) ----------
+    // ---------- Vizuální S.T.A.L.K.E.R. bojový HUD (Životy, AP, Náboje, 2× rychlost) ----------
     const SVG_HP = `<svg class="fh-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#b9483e" stroke="#0c0c0f" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
     const SVG_ARM = `<svg class="fh-ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L13.5 3.8v4.3c0 3.3-2.3 5.5-5.5 6.5-3.2-1-5.5-3.2-5.5-6.5V3.8z" fill="#79a3a6" stroke="#0c0c0f" stroke-width="1.3"/></svg>`;
     const SVG_AP = `<svg class="fh-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 1L3.5 9h4.2L6.5 15l6-8H8.3z" fill="#d8ad56" stroke="#0c0c0f" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+    const SVG_SPD = `<svg class="fh-ico sm" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3l5.5 5L2 13V3zm6.5 0L14 8l-5.5 5V3z" fill="currentColor"/></svg>`;
     const SVG_MELEE = `<svg class="fh-ico" viewBox="0 0 18 16" aria-hidden="true"><path d="M2 13.5l2 1.5 9.5-9.5L15 2l-3.5 1.5z" fill="#cfd6dc" stroke="#0c0c0f" stroke-width="1.3" stroke-linejoin="round"/><path d="M3 10.5l3.5 3.5" stroke="#c86d3b" stroke-width="2"/></svg>`;
 
     function ammoVisual(w) {
@@ -276,6 +335,7 @@
       const hpPct = Math.max(0, Math.min(100, Math.round(100 * hp / Math.max(1, st.maxhp))));
       const hpLow = hpPct <= 30 ? " low" : "";
       const armorBadge = st.armor ? `<span class="fh-arm" title="Zbroj">${SVG_ARM}+${st.armor}</span>` : "";
+      const guardBadge = guard ? `<span class="fh-guard" title="V krytu (−1 dmg, +15 % úhyb)">${SVG_ARM}KRYT</span>` : "";
       const needAp = atkCost();
       let cells = "";
       for (let i = 0; i < Math.max(AP_MAX, ap); i++) {
@@ -283,19 +343,20 @@
         const cls = on ? (phase === "player" && ap < needAp ? "on low" : "on") : "";
         cells += `<i class="${cls}"></i>`;
       }
+      const spdBtn = `<button type="button" class="fh-spd${spd() === 2 ? " on" : ""}" id="fightSpdBtn" title="Přepnout rychlost boje (1× / 2×)">${SVG_SPD}<span>${spd()}×</span></button>`;
       const apRight = phase === "enemy"
-        ? `<span class="fh-turn">NEPŘÍTEL</span>`
-        : `<b class="fh-val">${ap}/${AP_MAX}</b>`;
+        ? `<span class="fh-turn">NEPŘÍTEL</span>${spdBtn}`
+        : `<b class="fh-val">${ap}/${AP_MAX}</b>${spdBtn}`;
       const w = wpn();
       const wName = throwing ? "Zápalná láhev" : w.name;
       const wIcon = throwing ? "art/ico/firebomb.webp" : w.icon;
-      const wCost = throwing ? THROW : w.ap;
+      const wCost = throwing ? CFG.THROW : w.ap;
       const msgBox = msg ? `<div class="fmsg${tone ? " " + tone : ""}">${A.esc(msg)}</div>` : "";
       return `${msgBox}<div class="fhud${phase === "enemy" ? " enemy" : ""}">
         <div class="fh-row hp${hpLow}">
           <span class="fh-lbl">${SVG_HP}<span>ŽIVOT</span></span>
           <div class="fh-bar"><i style="width:${hpPct}%"></i></div>
-          <b class="fh-val">${hp}/${st.maxhp}</b>${armorBadge}
+          <b class="fh-val">${hp}/${st.maxhp}</b>${armorBadge}${guardBadge}
         </div>
         <div class="fh-row ap">
           <span class="fh-lbl">${SVG_AP}<span>AP</span></span>
@@ -309,15 +370,36 @@
       </div>`;
     }
 
+    function wireHudSpeed() {
+      const sb = document.getElementById("fightSpdBtn");
+      if (!sb) return;
+      sb.onclick = (e) => {
+        e.stopPropagation();
+        if (A.toggleSpeed) A.toggleSpeed();
+        else root.FIGHT_SPEED = spd() === 2 ? 1 : 2;
+        if (root.VIBE) root.VIBE(12);
+        sb.innerHTML = `${SVG_SPD}<span>${spd()}×</span>`;
+        sb.classList.toggle("on", spd() === 2);
+      };
+    }
+
+    function setHud(msg, tone, hint) {
+      A.setPanel({ html: hudHtml(msg, tone), inner: true, hint: hint || "" });
+      wireHudSpeed();
+    }
+
     function hintText() {
-      if (throwing) return `Klepni na nepřítele: hod za ${THROW} AP zasáhne i čtverce kolem. Dostřel ${BOMB_RANGE}.`;
+      if (throwing) return `Hod ${CFG.THROW} AP · Dosah ${CFG.BOMB_RANGE} · plošný oheň + hoření (${CFG.BURN_TURNS} kola)`;
       const w = wpn();
-      return w.melee ? `Krok = 1 AP. ${w.name}: úder ${w.ap} AP, jen na sousední čtverec (× = moc daleko).` : `Krok = 1 AP. Klepni na nepřítele: výstřel ${w.ap} AP, mířený ${w.apAim} AP. Dostřel ${w.range}.`;
+      return w.melee
+        ? `Krok 1 AP · Úder ${w.ap}/${w.apAim} AP · sousední čtverec`
+        : `Krok 1 AP · Výstřel ${w.ap}/${w.apAim} AP · Dosah ${w.range} · kryt za překážkou`;
     }
     function playerPanel(msg, tone) {
       if (over) return;
       if (ap < 1) return endTurn();
-      A.setPanel({ html: hudHtml(msg, tone), inner: true, hint: hintText() });
+      setHud(msg, tone, hintText());
+      saveTurn();
       const box = A.choicesEl;
       intentRows(box);
       const bar = document.createElement("div"); bar.className = "wbar";
@@ -330,15 +412,15 @@
       });
       if (bombs > 0) {
         const b = document.createElement("button"); b.className = "wsel" + (throwing ? " on" : "");
-        b.innerHTML = `<img src="art/ico/firebomb.webp" alt=""><b>Láhev</b><small>×${bombs} · ${THROW} AP</small>`;
+        b.innerHTML = `<img src="art/ico/firebomb.webp" alt=""><b>Láhev</b><small>×${bombs} · ${CFG.THROW} AP</small>`;
         b.onclick = (e) => { e.stopPropagation(); throwing = !throwing; closeMenu(); playerPanel(); };
         bar.appendChild(b);
       }
       box.appendChild(bar);
       const w = wpn();
-      if (!throwing && !w.melee && mags[w.id] < w.mag && ap >= RELOAD) {
+      if (!throwing && !w.melee && mags[w.id] < w.mag && ap >= CFG.RELOAD) {
         const urgent = mags[w.id] === 0 ? " urgent" : "";
-        const b = btn(`Přebít (${mags[w.id]}/${w.mag}) · ${RELOAD} AP`, "reload" + urgent);
+        const b = btn(`Přebít (${mags[w.id]}/${w.mag}) · ${CFG.RELOAD} AP`, "reload" + urgent);
         b.onclick = (e) => { e.stopPropagation(); reload(); };
         box.appendChild(b);
       }
@@ -346,7 +428,7 @@
         const foods = A.getFood();
         if (foods && foods.length) {
           const f = foods[0];
-          const fb = btn(`Jíst: ${f.name} (+${f.heal >= st.maxhp ? "plné" : f.heal} HP) · 2 AP`, "heal");
+          const fb = btn(`${f.name} (+${f.heal >= st.maxhp ? "plné" : f.heal}) · 2 AP`, "heal");
           fb.disabled = ap < 2;
           fb.onclick = (e) => {
             e.stopPropagation();
@@ -359,12 +441,28 @@
             A.beep && A.beep(760, 90);
             A.speak && A.speak(f.say || "Warm food. I feel better.");
             floater(k.pos.x, k.pos.y, "+" + (hp - before) + " HP", "heal");
-            playerPanel(`Sníš ${f.name} (+${hp - before} HP).`, "ok");
+            playerPanel(`+${hp - before} HP (${f.name}).`, "ok");
           };
           box.appendChild(fb);
         }
       }
-      const e2 = btn("Konec tahu", "endt"); e2.onclick = (e) => { e.stopPropagation(); endTurn(); }; box.appendChild(e2);
+      // Taktický kryt (2 AP, cooldown 2 kola): využije zbytkové AP pro obranu před tahem nepřátel
+      const gLabel = guard ? "V krytu" : guardCd > 0 ? `Kryt (${guardCd}k)` : `Kryt · ${CFG.GUARD_AP} AP`;
+      const gb = document.createElement("button"); gb.className = "fbtn guard" + (guard ? " active" : "");
+      gb.innerHTML = `${SVG_ARM}<span>${gLabel}</span>`;
+      gb.disabled = guard || guardCd > 0 || ap < CFG.GUARD_AP;
+      gb.onclick = (e) => {
+        e.stopPropagation();
+        if (guard || guardCd > 0 || ap < CFG.GUARD_AP) return;
+        ap -= CFG.GUARD_AP; guard = true;
+        if (root.VIBE) root.VIBE(18);
+        A.beep && A.beep(520, 80);
+        floater(k.pos.x, k.pos.y, "KRYT!", "shield");
+        playerPanel("Přikrčíš se v krytu (−1 dmg, +15 % úhyb).", "ok");
+      };
+      box.appendChild(gb);
+
+      const e2 = btn("Konec tahu ▶", "endt"); e2.onclick = (e) => { e.stopPropagation(); endTurn(); }; box.appendChild(e2);
       if (cfg.passive && !provoked) {
         const cal = btn("Zpět k průzkumu", "reload");
         cal.onclick = (e) => { e.stopPropagation(); cleanup(); A.onPeacefulExit && A.onPeacefulExit(); };
@@ -392,17 +490,17 @@
     function aimMenu(f) {
       const w = wpn(), c = chance(f);
       if (throwing) {
-        if (ap < THROW) return A.toast("Nemám dost AP na hod.");
+        if (ap < CFG.THROW) return A.toast("Nemám dost AP na hod.");
         if (!c) return A.toast("Moc daleko na hod.");
         return throwAt(f, c);
       }
       if (ap < w.ap) { A.toast("Nemám dost AP."); return; }
-      if (!c) { A.toast(w.melee ? "Musím k němu blíž (sousední čtverec)." : "Moc daleko pro tuhle zbraň."); return; }
+      if (!c) { A.toast(w.melee ? "Musím blíž (sousední čtverec)." : "Moc daleko pro tuhle zbraň."); return; }
       if (!w.melee && mags[w.id] <= 0) { A.toast("Prázdný zásobník. Přebij."); return; }
       const weak = st.crit && st.crit(f.type);
       const opts = w.melee
-        ? [["body", "Úder", c, w.ap, w.stun ? `omráčí v ${w.stun} %` : "běžná rána"], ["head", "Do hlavy", Math.max(5, c - 20 + (weak ? 15 : 0)), w.apAim, weak ? "2× poškození · vím, kam mířit" : "2× poškození"]]
-        : [["body", "Trup", c, w.ap, "běžná rána"], ["head", "Hlava", Math.max(5, c - 25 + (weak ? 15 : 0)), w.apAim, weak ? "2× poškození · vím, kam mířit" : "2× poškození"], ["legs", "Nohy", Math.max(5, c - 10), w.apAim, "zpomalí ho"]];
+        ? [["body", "Úder", c, w.ap, w.stun ? `omráčí ${w.stun} %` : "běžná"], ["head", "Hlava", Math.max(5, c - 20 + (weak ? 15 : 0)), w.apAim, weak ? "2× dmg · ★ slabina" : "2× dmg"]]
+        : [["body", "Trup", c, w.ap, "běžná"], ["head", "Hlava", Math.max(5, c - 25 + (weak ? 15 : 0)), w.apAim, weak ? "2× dmg · ★ slabina" : "2× dmg"], ["legs", "Nohy", Math.max(5, c - 10), w.apAim, "zpomalí"]];
       const box = k.svg.parentElement, m = k.svg.getScreenCTM(), r = box.getBoundingClientRect(), pt = k.svg.createSVGPoint();
       pt.x = f.x * k.C + k.C / 2; pt.y = k.WALL + f.y * k.C; const cc = pt.matrixTransform(m);
       menu = document.createElement("div"); menu.className = "acts aim" + (f.y < 3 ? " below" : "");
@@ -415,14 +513,17 @@
       });
       box.appendChild(menu);
     }
-    function hurt(f, dmg, part, crit, blocked) {
+    function hurt(f, dmg, part, crit, blocked, burnHit) {
       if (part === "legs") { f.spd = Math.max(1, f.spd - 2); }
-      if (f.dizzy) dmg *= 2;
-      f.hp -= dmg; f.im.classList.add("hit"); setTimeout(() => f.im.classList.remove("hit"), 300);
-      floater(f.x, f.y, (f.dizzy ? "2×! " : crit ? "do hlavy! " : part === "legs" ? "kulhá! " : blocked ? "pancíř! " : "") + "−" + dmg, "dmg"); placeFoe(f);
+      if (f.dizzy && !burnHit) dmg *= 2;
+      f.hp -= dmg;
+      f.im.classList.add("hit"); setTimeout(() => f.im.classList.remove("hit"), ms(200));
+      const tag = (f.dizzy && !burnHit ? "2× " : "") + (burnHit ? "HOŘÍ " : crit ? "HLAVA! " : part === "legs" ? "KULHÁ! " : blocked ? "PANCÍŘ " : "");
+      floater(f.x, f.y, tag + "−" + dmg, burnHit ? "burn" : crit ? "crit" : "dmg");
+      placeFoe(f);
       if (f.hp <= 0) {
-        f.alive = false; k.blocked.delete(fk(f)); f.g.classList.add("dead"); f.chance.textContent = ""; if (f.chG) f.chG.setAttribute("display", "none");
-        setTimeout(() => { f.g.remove(); A.onKill && A.onKill(f); }, 900);
+        f.alive = false; k.blocked.delete(fk(f)); f.g.classList.add("dead"); f.chance.textContent = ""; if (f.chG) f.chG.setAttribute("display", "none"); paintStatuses(f);
+        setTimeout(() => { f.g.remove(); A.onKill && A.onKill(f); }, ms(680));
         return true;
       }
       return false;
@@ -436,8 +537,9 @@
         if (Math.random() < (w.jam || 0)) {
           if (root.VIBE) root.VIBE([18, 25, 18]);
           A.speak("Click."); A.beep && A.beep(220, 120); floater(k.pos.x, k.pos.y, "CVAK!", "jam");
-          A.setPanel({ html: hudHtml("Cvak! Zasekla se. Slova zbraně mi slábnou, testík v dílně ji vyčistí.", "bad"), inner: true, hint: "" });
-          return setTimeout(() => playerPanel(), 1300);
+          setHud("Cvak! Zasekla se — vyčisti ji testíkem v dílně.", "bad");
+          saveTurn();
+          return setTimeout(() => playerPanel(), ms(980));
         }
       }
       const hit = Math.random() * 100 < p;
@@ -446,22 +548,24 @@
       if (root.VIBE) root.VIBE(w.id === "shotgun" ? 48 : w.id === "rifle" ? 36 : w.melee ? 26 : 22);
       A.beep && A.beep(w.melee ? 140 : 90, 90); floater(k.pos.x, k.pos.y, w.sound || "BANG!", "bang");
       setTimeout(() => {
-        if (!hit) { floater(f.x, f.y, "vedle", "miss"); A.setPanel({ html: hudHtml("Vedle."), inner: true, hint: "" }); return setTimeout(() => playerPanel(), 900); }
+        if (!hit) { floater(f.x, f.y, "vedle", "miss"); setHud("Vedle."); saveTurn(); return setTimeout(() => playerPanel(), ms(600)); }
         let dmg = w.dmg; const crit = part === "head";
         if (crit) dmg *= 2;
         if (root.VIBE) root.VIBE(crit ? [24, 22, 48] : 24);
+        shake(crit || w.id === "shotgun", false);
         const blocked = !crit && f.d.armor ? Math.min(dmg - 1, f.d.armor) : 0; dmg -= blocked;
         const dead = hurt(f, dmg, part, crit, blocked);
-        let msg = crit ? "Zásah do hlavy!" : part === "legs" ? "Zásah do nohy. Bude pomalejší." : "Zásah!";
-        if (!dead && w.stun && Math.random() * 100 < w.stun && !f.d.boss) { f.stun = 1; floater(f.x, f.y, "omráčený", "miss"); msg += " Je omráčený."; }
-        if (!live().length) return setTimeout(win, 1100);
-        A.setPanel({ html: hudHtml(msg, "ok"), inner: true, hint: "" });
-        setTimeout(() => playerPanel(), 900);
-      }, 350);
+        let msg = crit ? `Hlava! −${dmg}` : part === "legs" ? `Zpomalen! −${dmg}` : `Zásah! −${dmg}`;
+        if (!dead && w.stun && Math.random() * 100 < w.stun && !f.d.boss) { f.stun = 1; paintStatuses(f); floater(f.x, f.y, "OMRÁČEN!", "miss"); msg += " · Omráčený!"; }
+        if (!live().length) return setTimeout(win, ms(820));
+        setHud(msg, "ok");
+        saveTurn();
+        setTimeout(() => playerPanel(), ms(640));
+      }, ms(260));
     }
     function throwAt(f, p) {
       provoked = true;
-      ap -= THROW; bombs--; A.useBomb && A.useBomb(); rng.innerHTML = ""; turnToward(f);
+      ap -= CFG.THROW; bombs--; A.useBomb && A.useBomb(); rng.innerHTML = ""; turnToward(f);
       let tx = f.x, ty = f.y, missed = false;
       if (Math.random() * 100 >= p) { const dd = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)]; tx += dd[0]; ty += dd[1]; missed = true; }
       const [px, py] = center(k.pos.x, k.pos.y), [cx, cy] = center(tx, ty);
@@ -470,18 +574,33 @@
       const onBoom = () => {
         if (missed) floater(tx, ty, "vedle!", "miss");
         if (root.VIBE) root.VIBE([42, 26, 72]);
+        shake(true, false);
         A.beep && A.beep(70, 260); floater(tx, ty, "BUM!", "bang");
         let n = 0;
-        live().forEach((o) => { if (Math.abs(o.x - tx) + Math.abs(o.y - ty) <= 1) { n++; hurt(o, BOMB_DMG, "body", false, 0); } });
+        live().forEach((o) => {
+          if (Math.abs(o.x - tx) + Math.abs(o.y - ty) <= 1) {
+            n++;
+            const dead = hurt(o, CFG.BOMB_DMG, "body", false, 0, true);
+            if (!dead) { o.burn = CFG.BURN_TURNS; paintStatuses(o); }
+          }
+        });
         if (bombs <= 0) throwing = false;
-        if (!live().length) return setTimeout(win, 1100);
-        A.setPanel({ html: hudHtml(n ? `Oheň zasáhl ${n}.` : "Láhev minula.", n ? "ok" : ""), inner: true, hint: "" });
-        setTimeout(() => playerPanel(), 1000);
+        if (!live().length) return setTimeout(win, ms(820));
+        setHud(n ? `Oheň zasáhl ${n} (+hoření).` : "Láhev minula.", n ? "ok" : "");
+        saveTurn();
+        setTimeout(() => playerPanel(), ms(740));
       };
       if (k.rig) k.rig.playThrow(px, py + k.C / 2 - 4, cx, cy, fx, onBoom);
-      else setTimeout(() => { const boom = k.mk("circle", { cx, cy, r: 6, class: "boom" }, fx); setTimeout(() => boom.remove(), 900); onBoom(); }, 400);
+      else setTimeout(() => { const boom = k.mk("circle", { cx, cy, r: 6, class: "boom" }, fx); setTimeout(() => boom.remove(), ms(750)); onBoom(); }, ms(320));
     }
-    function reload() { const w = wpn(); ap -= RELOAD; mags[w.id] = w.mag; if (root.VIBE) root.VIBE([12, 22, 14]); A.speak("Load."); floater(k.pos.x, k.pos.y, "KLIK-KLAK", "saved"); A.setPanel({ html: hudHtml("Přebito.", "ok"), inner: true, hint: "" }); rng.innerHTML = ""; setTimeout(() => playerPanel(), 700); }
+    function reload() {
+      const w = wpn(); ap -= CFG.RELOAD; mags[w.id] = w.mag;
+      if (root.VIBE) root.VIBE([12, 22, 14]);
+      A.speak("Load."); floater(k.pos.x, k.pos.y, "KLIK-KLAK", "saved");
+      setHud("Přebito.", "ok"); rng.innerHTML = "";
+      saveTurn();
+      setTimeout(() => playerPanel(), ms(480));
+    }
     // nepřítel vidí hráče přes překážky? (pro střelbu nepřátel: stejná přímka)
     function foeSees(f) { return f.d.fly || !covered(f); }
     function endTurn() {
@@ -491,16 +610,30 @@
         return playerPanel("Božský mód: nepřátelé vyčkávají, dokud nevystřelíš.");
       }
       phase = "enemy"; dodges = 0; rng.innerHTML = ""; bub.innerHTML = ""; closeMenu(); paintChances();
-      A.setPanel({ html: hudHtml("Tah nepřátel…", "bad"), inner: true, hint: "" });
+      setHud("Tah nepřátel…", "bad");
       const list = live(); let i = 0;
+      const startPlayerTurn = () => {
+        if (over) return;
+        const bonus = Math.min(2, dodges); phase = "player"; ap = AP_MAX + bonus;
+        if (guard) { guard = false; guardCd = CFG.GUARD_CD; }
+        else if (guardCd > 0) { guardCd--; }
+        announce();
+        playerPanel(bonus ? `Rozuměl jsem a uhnul: +${bonus} AP.` : "", "ok");
+      };
       const next = () => {
         if (over) return;
-        if (i >= list.length) {
-          const bonus = Math.min(2, dodges); phase = "player"; ap = AP_MAX + bonus; announce();
-          return playerPanel(bonus ? `Rozuměl jsem a uhnul: +${bonus} AP.` : "", "ok");
-        }
+        if (i >= list.length) return startPlayerTurn();
         const f = list[i++]; if (!f.alive) return next();
-        if (f.stun) { f.stun = 0; f.intent = null; floater(f.x, f.y, "zmatený", "miss"); return setTimeout(next, 400); }
+        // Hoření ze zápalné láhve (1 dmg/kolo, obchází pancíř)
+        if (f.burn > 0) {
+          f.burn--;
+          const dead = hurt(f, CFG.BURN_DMG, "body", false, 0, true);
+          if (dead) {
+            if (!live().length) return setTimeout(win, ms(760));
+            return setTimeout(next, ms(360));
+          }
+        }
+        if (f.stun) { f.stun = 0; f.intent = null; f.dizzy = false; paintStatuses(f); floater(f.x, f.y, "OMRÁČEN", "miss"); return setTimeout(next, ms(320)); }
         if (f.intent) return act(f, next);
         if (adjacentTo(f) && !(f.d.range && f.d.fly)) return bite(f, next);
         // útok na dálku: když vidí a je v dosahu, střílí místo běhu
@@ -514,10 +647,10 @@
         const step = () => {
           if (s >= steps.length) {
             k.blocked.add(fk(f));
-            if (adjacentTo(f) && !f.d.range) return setTimeout(() => bite(f, next), 200);
+            if (adjacentTo(f) && !f.d.range) return setTimeout(() => bite(f, next), ms(150));
             const md2 = Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y);
-            if (f.d.range && md2 <= f.d.range && foeSees(f) && s < f.spd) return setTimeout(() => rangedHit(f, next), 200);
-            return setTimeout(next, 250);
+            if (f.d.range && md2 <= f.d.range && foeSees(f) && s < f.spd) return setTimeout(() => rangedHit(f, next), ms(150));
+            return setTimeout(next, ms(180));
           }
           const ox = f.x, oy = f.y;
           f.x = steps[s][0]; f.y = steps[s][1]; s++; placeFoe(f, true);
@@ -526,12 +659,32 @@
             if (!f.d.fly) { const [dx0, dy0] = center(ox, oy); root.ANIM.spawnDust(k.dustg || fx, dx0, dy0 + k.C / 2 - 4); }
           }
           // střelec se zastaví, jakmile má výhled a je v dosahu
-          if (f.d.range && Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y) <= f.d.range && foeSees(f)) { k.blocked.add(fk(f)); return setTimeout(() => rangedHit(f, next), 260); }
-          setTimeout(step, 210);
+          if (f.d.range && Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y) <= f.d.range && foeSees(f)) { k.blocked.add(fk(f)); return setTimeout(() => rangedHit(f, next), ms(190)); }
+          setTimeout(step, ms(170));
         };
         step();
       };
-      setTimeout(next, 400);
+      setTimeout(next, ms(260));
+    }
+    function applyPlayerHit(rawDmg, label, hintMsg, said) {
+      const tail = said ? " " + said : "";
+      let dmg = rawDmg, saved = false, guarded = false;
+      if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
+      if (guard) { dmg = Math.max(0, dmg - CFG.GUARD_DEF); guarded = true; }
+      hp -= dmg; if (root.GOD && hp < 1) hp = 1;
+      if (dmg === 0) {
+        if (root.VIBE) root.VIBE(22);
+        floater(k.pos.x, k.pos.y, "BLOK!", "shield"); A.beep && A.beep(480, 90);
+        setHud(`Kryt zastavil ránu (${label})!${tail}`, "ok", hintMsg);
+        return false;
+      }
+      k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), ms(320));
+      shake(true, true);
+      if (root.VIBE) root.VIBE([55, 30, 55]);
+      floater(k.pos.x, k.pos.y, "−" + dmg, "ouch"); A.beep && A.beep(150, 140);
+      const mit = guarded && saved ? " (vesta+kryt)" : guarded ? " (kryt)" : saved ? " (vesta)" : "";
+      setHud(`${label}: −${dmg} HP${mit}!${tail}`, "bad", hintMsg);
+      return hp <= 0;
     }
     function rangedHit(f, then, sure, said) {
       f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
@@ -539,41 +692,34 @@
       if (root.ANIM) root.ANIM.foeShoot(f.type, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx);
       floater(f.x, f.y, f.d.rsfx || "PSST!", "bang"); A.beep && A.beep(300, 60);
       setTimeout(() => {
-        if (!sure && Math.random() * 100 >= f.d.racc) { floater(k.pos.x, k.pos.y, "vedle", "miss"); A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"}. Vedle.`), inner: true, hint: "" }); return setTimeout(then, 650); }
-        let dmg = f.rdmg, saved = false;
-        if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
-        hp -= dmg; if (root.GOD && hp < 1) hp = 1;
-        k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
-        if (root.VIBE) root.VIBE([55, 30, 55]);
-        floater(k.pos.x, k.pos.y, "−" + dmg, "ouch"); A.beep && A.beep(150, 140);
-        A.setPanel({ html: hudHtml(said || `${f.d.name} ${f.d.rverb || "střílí"} a trefil mě${saved ? ", vesta ubrala" : ""}!`, "bad"), inner: true, hint: f.d.fly ? "Dron létá: kryt před ním nepomůže." : "Za překážkou mě nevidí." });
-        if (hp <= 0) return setTimeout(lose, 900);
-        setTimeout(then, 700);
-      }, 300);
+        const effAcc = Math.max(10, (f.d.racc || 50) - (guard ? CFG.GUARD_DODGE : 0));
+        if (sure ? guard && Math.random() * 100 < CFG.GUARD_DODGE : Math.random() * 100 >= effAcc) {
+          floater(k.pos.x, k.pos.y, guard ? "KRYT!" : "vedle", guard ? "shield" : "miss");
+          setHud(`${f.d.name} minul${guard ? " (kryt)" : ""}.${said ? " " + said : ""}`);
+          return setTimeout(then, ms(480));
+        }
+        const dead = applyPlayerHit(f.rdmg, `${f.d.name} ${f.d.rverb || "střílí"}`, f.d.fly ? "Dron létá — kryt před ním nepomůže." : "Za překážkou mě nevidí.", said);
+        if (dead) return setTimeout(lose, ms(760));
+        setTimeout(then, ms(520));
+      }, ms(240));
     }
     function bite(f, then, power, said) {
-      let dmg = power || f.dmg, saved = false;
-      if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
       const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
       if (root.ANIM) root.ANIM.foeMelee(f.im, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx, !!f.d.human);
-      else { f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), 350); }
-      hp -= dmg; if (root.GOD && hp < 1) hp = 1;
-      k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
-      if (root.VIBE) root.VIBE([55, 30, 55]);
-      floater(k.pos.x, k.pos.y, "−" + dmg, "ouch");
-      A.beep && A.beep(150, 140);
-      const verb = f.d.human ? "Udeřil mě" : "Kousl mě";
-      A.setPanel({ html: hudHtml(said || (saved ? `${verb}. Vesta ubrala.` : `${verb}!`), "bad"), inner: true, hint: "" });
-      if (hp <= 0) return setTimeout(lose, 900);
-      setTimeout(then, 650);
+      else { f.im.classList.add("lunge"); setTimeout(() => f.im.classList.remove("lunge"), ms(280)); }
+      const verb = f.d.human ? `${f.d.name} udeřil` : `${f.d.name} kousl`;
+      const dead = applyPlayerHit(power || f.dmg, verb, "", said);
+      if (dead) return setTimeout(lose, ms(760));
+      setTimeout(then, ms(480));
     }
-    function cleanup() { closeMenu(); over = true; S.fight = null; S.walking2 = false; foes.forEach((f) => k.blocked.delete(fk(f))); lay.remove(); rng.remove(); bub.remove(); setTimeout(() => fx.remove(), 1200); }
+    function cleanup() { closeMenu(); over = true; S.fight = null; S.walking2 = false; foes.forEach((f) => k.blocked.delete(fk(f))); lay.remove(); rng.remove(); bub.remove(); setTimeout(() => fx.remove(), ms(900)); }
     function win() { if (root.VIBE) root.VIBE([20, 30, 20, 30, 55]); cleanup(); A.onWin && A.onWin(hp, W[wi].id); }
     function lose() { if (root.VIBE) root.VIBE([90, 40, 120]); cleanup(); A.onLose && A.onLose(); }
 
     S.fight = { tap }; S.busy = false;
     A.onSee && foes.forEach((f) => A.onSee(f.type));
-    announce();
+    // po obnovení uloženého boje platí to, co nepřátelé ohlásili před přerušením
+    if (!(res && live().some((f) => f.intent))) announce();
     playerPanel(introMsg);
     if (cfg.openTarget) {
       const tf = live().find((o) => o.x === cfg.openTarget[0] && o.y === cfg.openTarget[1]);
