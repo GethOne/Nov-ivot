@@ -29,6 +29,6 @@ window.OUT12 = {
     { id: "wagon", kind: "c12_wagon", x: 4, y: 6, w: 5, h: 1, look: true, say: "A train.", word: "train", cz: "vlak", also: [["travel", "cestovat"]], sent: ["A train. It will never travel again.", "Vlak. Už nikdy nepojede."], props: [["long", "dlouhý"], ["dead", "mrtvý"]] },
     { id: "barrel12", kind: "c12_barrel", x: 1, y: 6, w: 1, h: 1, look: true, say: "Fire.", word: "fire", cz: "oheň", also: [["warm", "teplý"]], sent: ["A fire in a barrel. The raiders cook here.", "Oheň v sudu. Nájezdníci tu vaří."], props: [["hot", "horký"], ["bright", "jasný"]] }
   ],
-  journal: "Day twelve. The train station. The captain is dead. The last train to the north was on a Friday. The tower is near.",
-  journalCz: "Den dvanáctý. Nádraží. Kapitán je mrtvý. Poslední vlak na sever jel v pátek. Věž je blízko."
+  journal: "Day twelve. The train station. The captain is dead. An old sign says: last train north, Friday, six o'clock. The station clock stopped at six zero five.",
+  journalCz: "Den dvanáctý. Nádraží. Kapitán je mrtvý. Stará cedule říká: poslední vlak na sever, pátek, šest hodin. Nádražní hodiny se zastavily v šest nula pět."
 };

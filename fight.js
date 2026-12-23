@@ -4,6 +4,7 @@
    Zbraně: na blízko (nůž, pálka: jen sousední čtverec, pálka může omráčit), střelné (dostřel a pokles šance se vzdáleností),
    zápalná láhev (hod 4 AP, zasáhne cíl i sousední čtverce, pancíř nepomůže).
    Šance na zásah klesá se vzdáleností a za překážkou (kryt). Létající drony kryt nemají. Zbraň se může zaseknout (spolehlivost = slova).
+   Pes, prase a dron navíc na začátku mého tahu anglicky ohlásí, co udělají (intents.js). Uhnutí = +1 AP do dalšího tahu (nejvýš +2).
    cfg = { foes: [{type, x, y, lv, hp, dmg, rdmg, loot}], stats: {hp, maxhp, ap, aim, armor, armorRel, weapons: [...], bombs, crit(type)}, api } */
 (function (root) {
   "use strict";
@@ -13,6 +14,8 @@
     const lay = k.mk("g", { id: "fightg" }); k.svg.insertBefore(lay, k.me);
     const rng = k.mk("g", { id: "rangeg" }); k.svg.insertBefore(rng, lay);
     const fx = k.mk("g", { id: "fxg" }, k.svg);
+    const bub = k.mk("g", { id: "bubg" }, k.svg);
+    let dodges = 0, turnNo = 0, introMsg = cfg.intro;
     const W = (st.weapons && st.weapons.length) ? st.weapons : [{ id: "fists", name: "Pěsti", icon: "art/ico/hand.webp", melee: true, dmg: 1, ap: 3, apAim: 4, range: 1, aim: 0, jam: 0 }];
     let wi = Math.max(0, W.findIndex((w) => w.id === st.pref)), bombs = st.bombs || 0, throwing = false;
     const mags = {}; W.forEach((w) => { if (!w.melee) mags[w.id] = w.mag; });
@@ -82,7 +85,9 @@
     }
     function drawRange() {
       rng.innerHTML = "";
-      if (phase !== "player" || ap < 1 || over) return;
+      if (phase !== "player" || over) return;
+      drawDanger();
+      if (ap < 1) return;
       computeReach();
       Object.keys(reach).forEach((kk) => { if (!reach[kk]) return; const [x, y] = kk.split(",").map(Number); k.mk("rect", { x: x * k.C + 2, y: k.WALL + y * k.C + 2, width: k.C - 4, height: k.C - 4, class: "mvtile" }, rng); });
     }
@@ -96,6 +101,142 @@
         f.chance.classList.toggle("far", !c);
         f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
       });
+    }
+    // ---------- Záměry: nepřítel anglicky ohlásí svůj tah ----------
+    const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
+    const steps4 = (f, x = k.pos.x, y = k.pos.y) => Math.abs(f.x - x) + Math.abs(f.y - y);
+    const slow = (f) => Math.max(0, f.d.spd - f.spd);          // zásah do nohy zkrátí všechny pohyby
+    const chargeLen = (f) => slow(f) ? 3 : 99;
+    const biteRange = (f, id) => Math.max(1, (id === "run" ? 5 : 2) - slow(f));
+    // čtverce, přes které prase poběží (můj čtverec dráhu neblokuje)
+    function lane(f, dir) {
+      const [dx, dy] = DIRS[dir], out = []; let x = f.x + dx, y = f.y + dy;
+      while (out.length < chargeLen(f) && k.free(x, y)) { out.push([x, y]); x += dx; y += dy; }
+      return out;
+    }
+    // kam všude nepřítel dojde za n kroků (vlastní čtverec se nepočítá jako překážka)
+    function walkMap(f, n) {
+      const m = { [fk(f)]: 0 }, q = [[f.x, f.y]];
+      while (q.length) { const [x, y] = q.shift(), c = m[k.key(x, y)]; if (c >= n) continue; Object.values(DIRS).forEach(([dx, dy]) => { const kk = k.key(x + dx, y + dy); if (!(kk in m) && k.free(x + dx, y + dy)) { m[kk] = c + 1; q.push([x + dx, y + dy]); } }); }
+      return m;
+    }
+    // zasáhne ohlášený útok čtverec x, y? (vrací funkci, aby se mapa počítala jen jednou)
+    function dangerOf(f) {
+      const id = f.intent && f.intent.id;
+      if (DIRS[id]) { const L = new Set(lane(f, id).map(([x, y]) => k.key(x, y))); return (x, y) => L.has(k.key(x, y)); }
+      if (id === "near") return (x, y) => steps4(f, x, y) <= 3;
+      if (id === "far") return (x, y) => steps4(f, x, y) >= 4;
+      if (id === "stay") return (x, y) => steps4(f, x, y) === 1;
+      if (id === "walk" || id === "run") { const m = walkMap(f, biteRange(f, id)); return (x, y) => Object.values(DIRS).some(([dx, dy]) => k.key(x + dx, y + dy) in m); }
+      return () => false;
+    }
+    function pickIntent(f) {
+      const r = Math.random(), last = f.intent && f.intent.id;
+      if (f.dizzy) return "dizzy";
+      if (f.type === "dog") { const p = r < 0.45 ? "run" : r < 0.75 ? "walk" : "stay"; return p === "stay" && last === "stay" ? "run" : p; }
+      if (f.type === "boar") {
+        const dir = Object.keys(DIRS).find((d) => lane(f, d).some(([x, y]) => x === k.pos.x && y === k.pos.y));
+        return dir && r < 0.9 ? dir : "walk";
+      }
+      if (f.type === "drone") { if (last && last !== "rest" && r < 0.2) return "rest"; return Math.random() < 0.6 === steps4(f) <= 3 ? "near" : "far"; }
+      return null;
+    }
+    const seen = (en) => A.intentSeen ? A.intentSeen(en) : 0;
+    function announce() {
+      turnNo++;
+      live().forEach((f) => {
+        const id = root.INTENTS && !f.stun ? pickIntent(f) : null; if (!id) { f.intent = null; return; }
+        const T = root.INTENTS[id], [en, cz] = T.say[Math.floor(Math.random() * T.say.length)];
+        // první dvě setkání s větou jsou s překladem zdarma, pak už čtu sám
+        f.intent = { id, en, cz, tip: T.tip, w: T.w, first: id === "dizzy" || seen(en) < 1, open: id === "dizzy" || seen(en) < 2 };
+        f.threat = dangerOf(f)(k.pos.x, k.pos.y);
+        A.markIntent && A.markIntent(en);
+      });
+      const first = live().find((f) => f.intent && f.threat) || live().find((f) => f.intent);
+      if (first) A.speak(first.intent.en);
+    }
+    function drawDanger() {
+      live().filter((f) => f.intent && f.intent.open).forEach((f) => {
+        const hit = dangerOf(f);
+        for (let y = 0; y < k.ROWS; y++) for (let x = 0; x < k.COLS; x++) if (hit(x, y) && (k.free(x, y) || (x === k.pos.x && y === k.pos.y))) k.mk("rect", { x: x * k.C + 4, y: k.WALL + y * k.C + 4, width: k.C - 8, height: k.C - 8, class: "dgtile" }, rng);
+      });
+    }
+    function drawBubbles() {
+      bub.innerHTML = ""; if (over || phase !== "player") return;
+      const placed = [];
+      live().filter((f) => f.intent).sort((a, b) => b.y - a.y).forEach((f) => {
+        const g = k.mk("g", {}, bub), r = k.mk("rect", { class: "bub-bg", rx: 5, height: 16 }, g), t = k.mk("text", { class: "bub-t", y: 11.5 }, g);
+        t.textContent = f.intent.en;
+        const w = (t.getComputedTextLength ? t.getComputedTextLength() : f.intent.en.length * 6) + 12, W0 = k.COLS * k.C;
+        const x = Math.max(2, Math.min(W0 - w - 2, f.x * k.C + k.C / 2 - w / 2));
+        let y = k.WALL + (f.y + 1) * k.C - (f.d.h || 48) - (f.d.fly ? 14 : 0) - 44;
+        for (let n = 0; n < 6; n++) { const o = placed.find((p) => x < p.x + p.w && p.x < x + w && Math.abs(y - p.y) < 18); if (!o) break; y = o.y - 18; }
+        y = Math.max(2, y); placed.push({ x, y, w });
+        r.setAttribute("width", w); t.setAttribute("x", w / 2); g.setAttribute("transform", `translate(${x} ${y})`);
+      });
+    }
+    function intentRows(box) {
+      const list = live().filter((f) => f.intent); if (!list.length) return;
+      const wrap = document.createElement("div"); wrap.className = "irows";
+      list.forEach((f) => {
+        const I = f.intent, row = document.createElement("div"); row.className = "irow";
+        row.innerHTML = `<button class="isay"><img src="${f.d.img}" alt=""><span><b>${A.esc(I.en)}</b>${I.open ? `<small>${A.esc(I.cz)}${I.first ? " " + A.esc(I.tip[0].toUpperCase() + I.tip.slice(1)) + "." : ""}</small>` : ""}</span></button>${I.open ? "" : `<button class="itr"${ap < 1 ? " disabled" : ""}>Přeložit<small>1 AP</small></button>`}`;
+        row.querySelector(".isay").onclick = (e) => { e.stopPropagation(); A.speak(I.en); };
+        const tr = row.querySelector(".itr");
+        if (tr) tr.onclick = (e) => { e.stopPropagation(); if (ap < 1) return; ap--; I.open = I.first = true; A.speak(I.en); if (A.hasWord && !A.hasWord(I.w[0])) A.addWord(I.w[0], I.w[1]); playerPanel(); };
+        wrap.appendChild(row);
+      });
+      box.appendChild(wrap);
+    }
+    // ohlášený tah nepřítele
+    function act(f, next) {
+      const I = f.intent, id = I.id, threat = f.threat; f.threat = false; f.intent = { id };   // id si pamatuju kvůli střídání
+      const said = `„${I.en}“ = ${I.cz}`;
+      const end = (hit, msg, ms) => {
+        if (!f.alive || over) return;
+        if (!hit && threat) { dodges++; floater(k.pos.x, k.pos.y, "uhnul jsem!", "saved"); if (A.hasWord && !A.hasWord(I.w[0])) A.addWord(I.w[0], I.w[1]); }
+        A.setPanel({ html: hudHtml(hit ? said : (msg || "") + (threat ? " Uhnul jsem: +1 AP." : ""), hit ? "bad" : "ok"), inner: true, hint: "" });
+        setTimeout(next, ms || (hit ? 1300 : 800));
+      };
+      const strike = (dmg) => bite(f, () => end(true), dmg, said);
+      const go = (path, done) => {
+        let s = 0; k.blocked.delete(fk(f));
+        const step = () => {
+          if (over) return;
+          if (s >= path.length) { k.blocked.add(fk(f)); return done(); }
+          const ox = f.x, oy = f.y; [f.x, f.y] = path[s++]; placeFoe(f, true);
+          if (root.ANIM) { root.ANIM.stepFoe(f.im, f.type, s); if (!f.d.fly) { const [a, b] = center(ox, oy); root.ANIM.spawnDust(k.dustg || fx, a, b + k.C / 2 - 4); } }
+          setTimeout(step, DIRS[id] ? 110 : 190);
+        };
+        step();
+      };
+      if (id === "dizzy") { f.dizzy = false; return end(false, "Ještě se motá."); }
+      if (id === "rest") return end(false, "Dron se nabíjí.");
+      if (id === "stay") return adjacentTo(f) ? strike(f.dmg + 2) : end(false, "Pes zůstal na místě.");
+      if (id === "near" || id === "far") {
+        if (dangerOf({ x: f.x, y: f.y, intent: I })(k.pos.x, k.pos.y)) return rangedHit(f, () => end(true), true, said);
+        const [a, b] = center(f.x, f.y); floater(f.x, f.y, f.d.rsfx || "ZZT!", "bang"); A.beep && A.beep(300, 60);
+        const away = Object.values(DIRS).map(([dx, dy]) => [f.x + dx * (id === "near" ? 2 : 5), f.y + dy * (id === "near" ? 2 : 5)]).sort((p, q) => Math.hypot(q[0] - k.pos.x, q[1] - k.pos.y) - Math.hypot(p[0] - k.pos.x, p[1] - k.pos.y))[0];
+        const [c, e] = center(away[0], away[1]); if (root.ANIM) root.ANIM.foeShoot(f.type, a, b + k.C / 2 - 4, c, e + k.C / 2 - 4, fx);
+        return end(false, "Laser šel mimo.");
+      }
+      if (DIRS[id]) {
+        const L = lane(f, id), hitAt = L.findIndex(([x, y]) => x === k.pos.x && y === k.pos.y), cut = hitAt >= 0 ? L.slice(0, hitAt) : L;
+        const full = hitAt < 0 && L.length < chargeLen(f);
+        return go(cut, () => {
+          if (hitAt >= 0) return strike(f.dmg + 2);
+          if (!full) return end(false, "Prase doběhlo.");
+          f.dizzy = true; floater(f.x, f.y, "BUCH!", "bang"); A.beep && A.beep(80, 200); if (root.VIBE) root.VIBE(40);
+          end(false, "Prase narazilo a motá se. Teď ho rány bolí dvakrát!", 1300);
+        });
+      }
+      // walk / run: dojít vedle mě a kousnout
+      if (adjacentTo(f)) return strike(f.dmg + (id === "walk" ? 1 : 0));
+      k.blocked.delete(fk(f));
+      const goals = Object.values(DIRS).map(([dx, dy]) => [k.pos.x + dx, k.pos.y + dy]).filter(([x, y]) => k.free(x, y));
+      const path = goals.length ? k.bfs({ x: f.x, y: f.y }, goals) || [] : [];
+      k.blocked.add(fk(f));
+      go(path.slice(0, biteRange(f, id)), () => adjacentTo(f) ? strike(f.dmg + (id === "walk" ? 1 : 0)) : end(false, "Nedosáhl na mě."));
     }
     // ---------- Vizuální S.T.A.L.K.E.R. bojový HUD (Životy, AP, Náboje) ----------
     const SVG_HP = `<svg class="fh-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v4h4v4h-4v4H6v-4H2V6h4z" fill="#b9483e" stroke="#0c0c0f" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
@@ -137,7 +278,7 @@
       const armorBadge = st.armor ? `<span class="fh-arm" title="Zbroj">${SVG_ARM}+${st.armor}</span>` : "";
       const needAp = atkCost();
       let cells = "";
-      for (let i = 0; i < AP_MAX; i++) {
+      for (let i = 0; i < Math.max(AP_MAX, ap); i++) {
         const on = i < ap;
         const cls = on ? (phase === "player" && ap < needAp ? "on low" : "on") : "";
         cells += `<i class="${cls}"></i>`;
@@ -178,6 +319,7 @@
       if (ap < 1) return endTurn();
       A.setPanel({ html: hudHtml(msg, tone), inner: true, hint: hintText() });
       const box = A.choicesEl;
+      intentRows(box);
       const bar = document.createElement("div"); bar.className = "wbar";
       W.forEach((w, i) => {
         const b = document.createElement("button"); b.className = "wsel" + (i === wi && !throwing ? " on" : "");
@@ -228,7 +370,7 @@
         cal.onclick = (e) => { e.stopPropagation(); cleanup(); A.onPeacefulExit && A.onPeacefulExit(); };
         box.appendChild(cal);
       }
-      drawRange(); paintChances();
+      drawRange(); paintChances(); drawBubbles();
     }
     function btn(t, c) { const b = document.createElement("button"); b.className = "fbtn " + c; b.textContent = t; return b; }
     function turnToward(f) { const dx = f.x - k.pos.x, dy = f.y - k.pos.y; if (Math.abs(dy) > Math.abs(dx)) k.setView(dy < 0 ? "back" : "front", false); else k.setView("side", dx < 0); }
@@ -275,8 +417,9 @@
     }
     function hurt(f, dmg, part, crit, blocked) {
       if (part === "legs") { f.spd = Math.max(1, f.spd - 2); }
+      if (f.dizzy) dmg *= 2;
       f.hp -= dmg; f.im.classList.add("hit"); setTimeout(() => f.im.classList.remove("hit"), 300);
-      floater(f.x, f.y, (crit ? "do hlavy! " : part === "legs" ? "kulhá! " : blocked ? "pancíř! " : "") + "−" + dmg, "dmg"); placeFoe(f);
+      floater(f.x, f.y, (f.dizzy ? "2×! " : crit ? "do hlavy! " : part === "legs" ? "kulhá! " : blocked ? "pancíř! " : "") + "−" + dmg, "dmg"); placeFoe(f);
       if (f.hp <= 0) {
         f.alive = false; k.blocked.delete(fk(f)); f.g.classList.add("dead"); f.chance.textContent = ""; if (f.chG) f.chG.setAttribute("display", "none");
         setTimeout(() => { f.g.remove(); A.onKill && A.onKill(f); }, 900);
@@ -287,7 +430,7 @@
     function attack(f, part, p, cost) {
       provoked = true;
       const w = wpn();
-      ap -= cost; rng.innerHTML = ""; turnToward(f); paintChances();
+      ap -= cost; rng.innerHTML = ""; bub.innerHTML = ""; turnToward(f); paintChances();
       if (!w.melee) {
         mags[w.id]--;
         if (Math.random() < (w.jam || 0)) {
@@ -347,14 +490,18 @@
         closeMenu(); ap = AP_MAX;
         return playerPanel("Božský mód: nepřátelé vyčkávají, dokud nevystřelíš.");
       }
-      phase = "enemy"; rng.innerHTML = ""; closeMenu(); paintChances();
+      phase = "enemy"; dodges = 0; rng.innerHTML = ""; bub.innerHTML = ""; closeMenu(); paintChances();
       A.setPanel({ html: hudHtml("Tah nepřátel…", "bad"), inner: true, hint: "" });
       const list = live(); let i = 0;
       const next = () => {
         if (over) return;
-        if (i >= list.length) { phase = "player"; ap = AP_MAX; return playerPanel(); }
+        if (i >= list.length) {
+          const bonus = Math.min(2, dodges); phase = "player"; ap = AP_MAX + bonus; announce();
+          return playerPanel(bonus ? `Rozuměl jsem a uhnul: +${bonus} AP.` : "", "ok");
+        }
         const f = list[i++]; if (!f.alive) return next();
-        if (f.stun) { f.stun = 0; floater(f.x, f.y, "zmatený", "miss"); return setTimeout(next, 400); }
+        if (f.stun) { f.stun = 0; f.intent = null; floater(f.x, f.y, "zmatený", "miss"); return setTimeout(next, 400); }
+        if (f.intent) return act(f, next);
         if (adjacentTo(f) && !(f.d.range && f.d.fly)) return bite(f, next);
         // útok na dálku: když vidí a je v dosahu, střílí místo běhu
         const md = Math.abs(f.x - k.pos.x) + Math.abs(f.y - k.pos.y);
@@ -386,26 +533,26 @@
       };
       setTimeout(next, 400);
     }
-    function rangedHit(f, then) {
+    function rangedHit(f, then, sure, said) {
       f.fl.setAttribute("transform", k.pos.x > f.x ? "scale(-1 1)" : "");
       const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
       if (root.ANIM) root.ANIM.foeShoot(f.type, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx);
       floater(f.x, f.y, f.d.rsfx || "PSST!", "bang"); A.beep && A.beep(300, 60);
       setTimeout(() => {
-        if (Math.random() * 100 >= f.d.racc) { floater(k.pos.x, k.pos.y, "vedle", "miss"); A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"}. Vedle.`), inner: true, hint: "" }); return setTimeout(then, 650); }
+        if (!sure && Math.random() * 100 >= f.d.racc) { floater(k.pos.x, k.pos.y, "vedle", "miss"); A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"}. Vedle.`), inner: true, hint: "" }); return setTimeout(then, 650); }
         let dmg = f.rdmg, saved = false;
         if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
         hp -= dmg; if (root.GOD && hp < 1) hp = 1;
         k.me.classList.add("hurt"); setTimeout(() => k.me.classList.remove("hurt"), 400);
         if (root.VIBE) root.VIBE([55, 30, 55]);
         floater(k.pos.x, k.pos.y, "−" + dmg, "ouch"); A.beep && A.beep(150, 140);
-        A.setPanel({ html: hudHtml(`${f.d.name} ${f.d.rverb || "střílí"} a trefil mě${saved ? ", vesta ubrala" : ""}!`, "bad"), inner: true, hint: f.d.fly ? "Dron létá: kryt před ním nepomůže." : "Za překážkou mě nevidí." });
+        A.setPanel({ html: hudHtml(said || `${f.d.name} ${f.d.rverb || "střílí"} a trefil mě${saved ? ", vesta ubrala" : ""}!`, "bad"), inner: true, hint: f.d.fly ? "Dron létá: kryt před ním nepomůže." : "Za překážkou mě nevidí." });
         if (hp <= 0) return setTimeout(lose, 900);
         setTimeout(then, 700);
       }, 300);
     }
-    function bite(f, then) {
-      let dmg = f.dmg, saved = false;
+    function bite(f, then, power, said) {
+      let dmg = power || f.dmg, saved = false;
       if (st.armor && Math.random() < (st.armorRel || 0)) { dmg = Math.max(1, dmg - st.armor); saved = true; }
       const [fx0, fy0] = center(f.x, f.y), [px0, py0] = center(k.pos.x, k.pos.y);
       if (root.ANIM) root.ANIM.foeMelee(f.im, fx0, fy0 + k.C / 2 - 4, px0, py0 + k.C / 2 - 4, fx, !!f.d.human);
@@ -416,17 +563,18 @@
       floater(k.pos.x, k.pos.y, "−" + dmg, "ouch");
       A.beep && A.beep(150, 140);
       const verb = f.d.human ? "Udeřil mě" : "Kousl mě";
-      A.setPanel({ html: hudHtml(saved ? `${verb}. Vesta ubrala.` : `${verb}!`, "bad"), inner: true, hint: "" });
+      A.setPanel({ html: hudHtml(said || (saved ? `${verb}. Vesta ubrala.` : `${verb}!`), "bad"), inner: true, hint: "" });
       if (hp <= 0) return setTimeout(lose, 900);
       setTimeout(then, 650);
     }
-    function cleanup() { closeMenu(); over = true; S.fight = null; S.walking2 = false; foes.forEach((f) => k.blocked.delete(fk(f))); lay.remove(); rng.remove(); setTimeout(() => fx.remove(), 1200); }
+    function cleanup() { closeMenu(); over = true; S.fight = null; S.walking2 = false; foes.forEach((f) => k.blocked.delete(fk(f))); lay.remove(); rng.remove(); bub.remove(); setTimeout(() => fx.remove(), 1200); }
     function win() { if (root.VIBE) root.VIBE([20, 30, 20, 30, 55]); cleanup(); A.onWin && A.onWin(hp, W[wi].id); }
     function lose() { if (root.VIBE) root.VIBE([90, 40, 120]); cleanup(); A.onLose && A.onLose(); }
 
     S.fight = { tap }; S.busy = false;
     A.onSee && foes.forEach((f) => A.onSee(f.type));
-    playerPanel(cfg.intro);
+    announce();
+    playerPanel(introMsg);
     if (cfg.openTarget) {
       const tf = live().find((o) => o.x === cfg.openTarget[0] && o.y === cfg.openTarget[1]);
       if (tf) setTimeout(() => aimMenu(tf), 40);

@@ -24,6 +24,6 @@ window.OUT8 = {
     { id: "bath", kind: "c8_bath", x: 5, y: 6, w: 2, h: 1, look: true, say: "Bathroom.", word: "bathroom", cz: "koupelna", also: [["shower", "sprcha"], ["toilet", "záchod"]], sent: ["A bathroom. The shower does not work.", "Koupelna. Sprcha nefunguje."], props: [["cold", "studený"], ["clean", "čistý"]] },
     { id: "rose", npc: "rose", kind: "npc_rose", x: 3, y: 3, w: 1, h: 1, img: "npc/rose.png", tall: true, unless: "rose_home" }
   ],
-  journal: "Day eight. Rose lives on the fourth floor. She is old, but she is kind. Her son went north. Her cat is lost.",
-  journalCz: "Den osmý. Rose bydlí ve čtvrtém patře. Je stará, ale laskavá. Její syn odešel na sever. Ztratila se jí kočka."
+  journal: "Day eight. Rose is old and kind. She makes tea and puts three cups on the table. The third one is for her son. He went north eighteen years ago.",
+  journalCz: "Den osmý. Rose je stará a laskavá. Uvaří čaj a postaví na stůl tři hrnky. Třetí je pro syna. Odešel na sever před osmnácti lety."
 };

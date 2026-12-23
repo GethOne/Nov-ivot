@@ -93,3 +93,31 @@ Zbývá: spojit mapu, boj, hádanky a Scrabble do jedné hry s úvodní obrazovk
 - **Noví nepřátelé**: divoké prase, nájezdník (střílí), rváč (tyč), dron (létá, kryt nepomůže), Kapitán Rex (puška, pancíř), Strážce (robot, pancíř 2, finální boss). Bestiář má jejich stránky.
 - Příběh: Projekt Nový život (rok 2000), Vault 7, doktorka Anna zůstala s pacientem sedm, lidé odešli na Sever, rádiová věž je Annin maják. Konec sektoru: Sever odpovídá, cesta do sektoru A2 se otevře v další kapitole.
 - Kresby: tools/art/city.py, city2.py (mapy; zvětšeniny se vyřezávají z kresby ve vysokém rozlišení podle screens.json), people.py (lidé a nepřátelé), gear2.py (ikony, zbraně, monitor, mapa kraje). Výslovnost: 3337 textů, 10 balíčků (audiopack/p0-9.mp3), stahují se postupně.
+
+## Ohlášené tahy nepřátel (prosinec 2026, zkušební verze)
+Pes, prase a dron na začátku mého tahu anglicky řeknou, co udělají (intents.js, chování ve fight.js). Kdo rozumí, uhne: +1 AP do dalšího tahu (nejvýš +2).
+První dvě setkání s větou mají překlad a červené čtverce zdarma, potom stojí překlad 1 AP. Pes = vzdálenost, prase = uhnout z dráhy (náraz ho omráčí, rány 2×), dron = být blízko, nebo daleko.
+Ostatní nepřátelé zatím bojují postaru.
+Příběh: Anně bylo v roce 2000 deset let, hrdina zachránil její babičku na schodech. Proto u něj později zůstala.
+
+## Příběh a stopy (prosinec 2026)
+
+Jeden význam: kdo chtěl mít klid a škrtl své jméno, na konci řekne jméno a pošle vzkaz.
+
+Pravidla textů: přítomný čas, konkrétní místo a věc, žádné ponaučení ani vysvětlování pocitů, pointu neprozrazovat předem, každá zpráva má obrat („ale“). Angličtina A1.
+
+Nastražené stopy a kde se rozplétají (nepřidávat vysvětlení jinam):
+
+| Stopa | Kde poprvé | Kde se rozplete |
+|---|---|---|
+| modrá šmouha u jehly | probuzení, Lena (needle) | l2046 ptáček, sen c7, Tom u řeky |
+| ženský hlas v rádiu, „A.“ v deníku | 1. epizoda | zpráva l2044 (kód nahrála Anna) |
+| dva hrnky | sen c2, Rose tři hrnky | l2031, l2032, deník na věži |
+| „Chci klid“ | l2000 | sen c8 |
+| písmeno V pod inkoustem | sen c6 | l2030 (Věra, babička Anny) |
+| těžká taška na schodech | l2029 | sen c7, l2030 |
+| Max a klíč TOWER | deník ze sběrného dvora | l2045 (ten muž byl hodný) |
+| šest nula pět | sen c4 | hodiny na nádraží |
+| žena, která se ptá po Sedmičce | zpráva Severu, Tom | otevřené pro sektor A2 |
+
+Fakta: Anna se narodila 1990, v roce 2000 jí bylo deset; hrdinovi bylo třicet. Všichni odešli na sever v roce 2033 (před 18 lety). Anna přestala odpovídat 2046.

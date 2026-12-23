@@ -25,6 +25,6 @@ window.OUT7 = {
     { id: "cart2", kind: "cart", x: 2, y: 6, w: 1, h: 1, look: true, say: "Cart.", word: "cart", cz: "vozík", also: [["shopping", "nakupování"]], sent: ["A shopping cart. Empty.", "Nákupní vozík. Prázdný."], props: [["empty", "prázdný"], ["metal", "kov"]] },
     { id: "water1", kind: "water", x: 6, y: 3, w: 1, h: 1, part: true, item: "water", img: "out/water.png", say: "Water.", word: "water", cz: "voda", sent: ["A bottle of water! Clean water!", "Láhev vody! Čisté vody!"], props: [["clean", "čistý"], ["full", "plný"]] }
   ],
-  journal: "Day seven. A supermarket. No bread, no milk, no fruit. But I found clean water and some money.",
-  journalCz: "Den sedmý. Supermarket. Žádný chleba, mléko ani ovoce. Ale našel jsem čistou vodu a pár dolarů."
+  journal: "Day seven. A supermarket. No bread, no milk, no fruit. Only long empty shelves. But at the back I find clean water. Today that is a very good day.",
+  journalCz: "Den sedmý. Supermarket. Žádný chleba, mléko ani ovoce. Jen dlouhé prázdné regály. Až úplně vzadu najdu čistou vodu. Dneska je to moc dobrý den."
 };

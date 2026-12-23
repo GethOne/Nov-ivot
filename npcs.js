@@ -115,7 +115,7 @@ window.NPCS = {
       photos: { say: "Look. This is my family. This was my husband, Jack. He was a driver. And this is my son, Daniel. He was a teacher.", cz: "Podívej. Tohle je moje rodina. Tohle byl můj manžel Jack. Byl řidič. A tohle je můj syn Daniel. Byl učitel.", opts: [
         { t: "Where is your son now?", cz: "Kde je teď váš syn?", go: "son" },
         { t: "Your family is beautiful.", cz: "Máte krásnou rodinu.", go: "son", att: 1 }] },
-      son: { say: "He went north with the other people. Ten years ago. I was too old for the trip. I stayed here with my cat.", cz: "Odešel na sever s ostatními. Před deseti lety. Na cestu jsem byla moc stará. Zůstala jsem tady s kočkou.", opts: [
+      son: { say: "He went north with the other people. Eighteen years ago. I was too old for the trip. I stayed with my cat. I still put his cup on the table.", cz: "Odešel na sever s ostatními. Před osmnácti lety. Na cestu jsem byla moc stará. Zůstala jsem s kočkou. Pořád mu stavím na stůl hrnek.", opts: [
         { t: "Are you alone now?", cz: "Jste teď sama?", go: "alone" },
         { t: "I am alone, too.", cz: "Já jsem taky sám.", go: "alone", att: 1 }] },
       alone: { say: "Yes. And now my cat is lost, too. Her name is Mia. She is small and black. Can you find her?", cz: "Ano. A teď se mi ztratila i kočka. Jmenuje se Mia. Je malá a černá. Najdeš ji?", opts: [
@@ -165,7 +165,13 @@ window.NPCS = {
       promise: { say: "Thank you! Oh, and a black cat sleeps in the gym. Is she yours?", cz: "Děkuju! Jo, a v tělocvičně spí černá kočka. Je tvoje?", do: [["flag", "tom_promise"], ["xp", 20]], opts: [
         { t: "No, but I know her. Thank you, Tom.", cz: "Ne, ale znám ji. Díky, Tome.", go: "end" }] },
       wait: { say: "Did you talk to my uncle? The farm is in the east.", cz: "Mluvil jsi se strýcem? Farma je na východě.", opts: [] },
-      farm: { say: "You found my uncle! Thank you! Now I live at the farm again.", cz: "Našel jsi strýce! Děkuju! Teď zase bydlím na farmě.", opts: [] }
+      farm: { say: "You found my uncle! Thank you! Now I live at the farm again.", cz: "Našel jsi strýce! Děkuju! Teď zase bydlím na farmě.", opts: [
+        { t: "Were you alone all the time?", cz: "Byl jsi celou dobu sám?", go: "river" },
+        { t: "Bye, Tom.", cz: "Ahoj, Tome.", go: "end" }] },
+      river: { say: "No. One day at the river an old woman gave me bread. She drew a bird on my hand.", cz: "Ne. Jednou mi u řeky dala jedna stará paní chleba. Na ruku mi nakreslila ptáčka.", opts: [
+        { t: "What did she say?", cz: "Co říkala?", go: "river2" },
+        { t: "Bye, Tom.", cz: "Ahoj, Tome.", go: "end" }] },
+      river2: { say: "She asked: Is the red light on? I said yes. Then she gave me more bread.", cz: "Zeptala se: Svítí to červené světlo? Řekl jsem, že jo. Pak mi dala ještě chleba.", opts: [] }
     }
   },
 
@@ -229,12 +235,12 @@ window.NPCS = {
         { t: "From a vault. Vault 7.", cz: "Z trezoru. Z Vaultu 7.", go: "vault" }] },
       vault: { say: "Vault 7? Anna's vault? Show me your arm.", cz: "Vault 7? Annin trezor? Ukaž mi paži.", opts: [
         { t: "Here.", cz: "Tady.", go: "needle" }] },
-      needle: { say: "These marks are old. A long sleep. You are patient seven. Anna's patient.", cz: "Ty stopy jsou staré. Dlouhý spánek. Ty jsi pacient sedm. Annin pacient.", do: [["flag", "met_lena"], ["att", 1], ["xp", 20]], opts: [
+      needle: { say: "Old needle marks. A long sleep. And what is this blue line? Somebody drew on you... You are patient seven. Anna's patient.", cz: "Staré stopy po jehle. Dlouhý spánek. A co je tahle modrá čára? Někdo ti tu kreslil… Ty jsi pacient sedm. Annin pacient.", do: [["flag", "met_lena"], ["att", 1], ["xp", 20]], opts: [
         { t: "Who is Anna?", cz: "Kdo je Anna?", go: "anna" },
         { t: "Patient seven? What does it mean?", cz: "Pacient sedm? Co to znamená?", go: "anna" }] },
       anna: { say: "Anna was my teacher. She stayed in the vault with one patient. With you.", cz: "Anna byla moje učitelka. Zůstala v trezoru s jedním pacientem. S tebou.", opts: [
         { t: "Where is Anna now?", cz: "Kde je Anna teď?", go: "where" }] },
-      where: { say: "I don't know. Ten years ago she asked me to stay. I was afraid, so I left. I still keep her cold metal key in my coat pocket.", cz: "Nevím. Před deseti lety mě prosila, ať zůstanu. Měla jsem strach, tak jsem odešla. Její studený kovový klíč pořád nosím v kapse pláště.", opts: [
+      where: { say: "I don't know. Everybody went north, and she stayed. She said: Go, Lena. And I went very fast. I still have her key in my pocket.", cz: "Nevím. Všichni šli na sever a ona zůstala. Řekla: Běž, Leno. A já šla hodně rychle. Její klíč mám pořád v kapse.", opts: [
         { t: "It is hard to stay. Thank you, doctor.", cz: "Zůstat je těžké. Děkuju, paní doktorko.", go: "gift", att: 1 },
         { t: "Thank you, doctor.", cz: "Děkuju, paní doktorko.", go: "gift" }] },
       gift: { say: "You killed the drones in my hospital. Now I can work again. Take this disk. It is about the body. Learn it.", cz: "Zničil jsi drony v mé nemocnici. Teď můžu zase pracovat. Vezmi si tuhle disketu. Je o těle. Nauč se ji.", do: [["disk", "telo"], ["xp", 20]], opts: [
@@ -243,7 +249,7 @@ window.NPCS = {
         { t: "Come to our vault. We have a clinic. People need a doctor.", cz: "Pojďte do našeho trezoru. Máme ošetřovnu. Lidé potřebují lékaře.", need: ["room_osetrovna", { att: 1 }], go: "invite" },
         { t: "Tell me about Anna again.", cz: "Povězte mi zase o Anně.", go: "anna" },
         { t: "Nothing. I am fine. Bye.", cz: "Nic. Jsem v pořádku. Ahoj.", go: "end" }] },
-      invite: { say: "The vault... Anna's vault. Ten years late, I am coming back. Yes. Anna would want that.", cz: "Trezor... Annin trezor. O deset let později se vracím. Ano. Anna by to chtěla.", do: [["invite"], ["flag", "lena_home"], ["praise", { from: "Doktorka Lena", text: "Otevřel jsi dveře zpátky. Anna by měla radost.", en: "Ten years late, I am coming back." }], ["gone"]] },
+      invite: { say: "Anna's vault... I did not open that door for eighteen years. Wait. I will take my coat.", cz: "Annin trezor… Osmnáct let jsem ty dveře neotevřela. Počkej. Vezmu si plášť.", do: [["invite"], ["flag", "lena_home"], ["praise", { from: "Doktorka Lena", text: "Vzala jsem si plášť. Sama bych tam nedošla.", en: "Wait. I will take my coat." }], ["gone"]] },
       home: { say: "The clinic works. Your heart is strong. Go.", cz: "Ošetřovna funguje. Srdce máš silné. Jdi.", opts: [] }
     }
   },

@@ -29,6 +29,6 @@ window.OUT11 = {
     { id: "farmer", npc: "farmer", kind: "npc_farmer", x: 6, y: 2, w: 1, h: 1, img: "npc/farmer.png", tall: true, afterFight: true },
     { id: "tom2", npc: "tom", kind: "npc_tom", x: 7, y: 3, w: 1, h: 1, img: "npc/tom.png", tall: true, when: "tom_safe" }
   ],
-  journal: "Day eleven. A farm with animals: cows, a horse, sheep, chickens. A hard man with a gun. His name is Karel.",
-  journalCz: "Den jedenáctý. Farma se zvířaty: krávy, kůň, ovce, slepice. Tvrdý chlap se zbraní. Jmenuje se Karel."
+  journal: "Day eleven. A farm: cows, a horse, sheep, chickens. Karel has a gun and he does not like me. But through the window I see two plates on the table. One is small.",
+  journalCz: "Den jedenáctý. Farma: krávy, kůň, ovce, slepice. Karel má zbraň a nemá mě rád. Jenže oknem vidím na stole dva talíře. Jeden je malý."
 };

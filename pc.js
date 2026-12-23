@@ -208,6 +208,7 @@
     if (c.words && A.words.size < c.words) return false;
     if (c.visit && !(w.trips[c.visit] && w.trips[c.visit].looked && w.trips[c.visit].looked.length)) return false;
     if (c.flag && !(w.flags || {})[c.flag]) return false;
+    if (c.dream && !(w.dreams || []).includes(c.dream)) return false;
     return true;
   }
   function needText(l) {
@@ -215,6 +216,7 @@
     if (c.words && A.words.size < c.words) parts.push(`znát ${c.words} slov (teď ${A.words.size})`);
     if (c.visit && !logOpen({ need: { visit: c.visit } })) parts.push("dojít dál do pustiny");
     if (c.flag && !(W().flags || {})[c.flag]) parts.push(c.hint || "pokračovat v příběhu");
+    if (c.dream && !(W().dreams || []).includes(c.dream)) parts.push(c.hint || "vidět další sen");
     return "Zašifrováno. Potřebuju " + parts.join(" a ") + ".";
   }
   function logs() {

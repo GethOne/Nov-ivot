@@ -27,6 +27,6 @@ window.OUT9 = {
     { id: "robot", npc: "robot", kind: "npc_robot", x: 7, y: 2, w: 1, h: 1, img: "npc/robot.png", tall: true },
     { id: "tom", npc: "tom", kind: "npc_tom", x: 2, y: 6, w: 1, h: 1, img: "npc/tom.png", tall: true, unless: "tom_safe", afterFight: true }
   ],
-  journal: "Day nine. A school. A robot teacher says: today is Monday. A boy hides under a desk. His name is Tom.",
-  journalCz: "Den devátý. Škola. Robot učitel říká: dnes je pondělí. Pod lavicí se schovává kluk. Jmenuje se Tom."
+  journal: "Day nine. A school. A robot says it is Monday, again and again. Under a desk I see two small shoes. His name is Tom. He is ten.",
+  journalCz: "Den devátý. Škola. Robot pořád dokola říká, že je pondělí. Pod lavicí vidím dvě malé boty. Jmenuje se Tom. Je mu deset."
 };

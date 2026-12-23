@@ -23,6 +23,6 @@ window.OUT5 = {
     { id: "bottle1", kind: "bottle", x: 2, y: 1, w: 1, h: 1, part: true, item: "bottle", img: "out/bottle.png", say: "Bottle.", word: "bottle", cz: "láhev", sent: ["An empty bottle. I take it.", "Prázdná láhev. Beru si ji."], props: [["empty", "prázdný"], ["glass", "sklo"]] },
     { id: "vik", npc: "vik", kind: "npc_vik", x: 7, y: 2, w: 1, h: 1, img: "npc/vik.png", tall: true }
   ],
-  journal: "Day five. A gate. A man with a gun says: pay or go back. The town is behind the gate. Its name is Greenfield.",
-  journalCz: "Den pátý. Brána. Muž se zbraní říká: zaplať, nebo se vrať. Za bránou je město. Jmenuje se Greenfield."
+  journal: "Day five. A gate, and a man with a gun. Pay or go back, he says. Behind him I hear people. I am afraid of them, and I want to see them.",
+  journalCz: "Den pátý. Brána a muž se zbraní. Zaplať, nebo se vrať, říká. Za ním slyším lidi. Bojím se jich, a přitom je chci vidět."
 };

@@ -30,6 +30,6 @@ window.OUT2 = {
     { id: "rope", kind: "rope", x: 6, y: 6, w: 1, h: 1, part: true, img: "out/rope.png", say: "Rope.", word: "rope", cz: "lano", sent: ["A rope. I take it.", "Lano. Beru si ho."], props: [["long", "dlouhý"]] },
     { id: "screws", kind: "screws", x: 5, y: 1, w: 1, h: 1, part: true, img: "out/screws.png", say: "Screws.", word: "screw", cz: "šroub", also: [["nail", "hřebík"]], sent: ["Screws and nails. I take them.", "Šrouby a hřebíky. Beru si je."], props: [["small", "malý"]] }
   ],
-  journal: "Day two. I walk on the road to a gas station. The shop is dark. There is food on a shelf, and a fire is still warm. Someone cooks here. Who?",
-  journalCz: "Den druhý. Jdu po silnici k benzínce. Obchod je tmavý. Na polici je jídlo a oheň je ještě teplý. Někdo tady vaří. Kdo?"
+  journal: "Day two. The gas station is dark. But the fire is warm, and next to it there is one plate. Somebody eats here alone, too.",
+  journalCz: "Den druhý. Benzínka je tmavá. Jenže oheň je teplý a vedle leží jeden talíř. Někdo tu taky jí sám."
 };

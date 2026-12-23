@@ -24,6 +24,6 @@ window.OUT10 = {
     { id: "desk10", kind: "c10_desk", x: 6, y: 5, w: 2, h: 1, look: true, say: "The doctor's desk.", word: "doctor", cz: "lékař", also: [["exercise", "cvičení"]], sent: ["A note on the desk: walk every day. Exercise is good.", "Vzkaz na stole: každý den choď. Cvičení je dobré."], props: [["tired", "unavený"], ["busy", "zaneprázdněný"]] },
     { id: "lena", npc: "lena", kind: "npc_lena", x: 6, y: 4, w: 1, h: 1, img: "npc/lena.png", tall: true, unless: "lena_home", afterFight: true }
   ],
-  journal: "Day ten. The hospital. Security drones shoot at everyone. A doctor lives here. Her name is Lena. She knows Anna.",
-  journalCz: "Den desátý. Nemocnice. Bezpečnostní drony střílejí na každého. Bydlí tu doktorka. Jmenuje se Lena. Zná Annu."
+  journal: "Day ten. The hospital. The doctor looks at my arm for a long time. Then she looks away. She says one name: Anna.",
+  journalCz: "Den desátý. Nemocnice. Doktorka se mi dlouho dívá na ruku. Pak uhne očima. Řekne jedno jméno: Anna."
 };

@@ -10,7 +10,7 @@ const addSent = (t) => { add(t); if (typeof t === "string") t.split(/[^A-Za-z']+
 const win = {}; win.window = win; win.self = win;
 const ctx = vm.createContext(win);
 const OUTS = []; for (let i = 0; i <= 13; i++) OUTS.push("episodes/out" + i + ".js");
-for (const f of ["lexicon.js", "episodes/ep1.js", ...OUTS, "vault.js", "items.js", "gram.js", "gram2.js", "gear.js", "a1.js", "story.js", "npcs.js"]) {
+for (const f of ["lexicon.js", "episodes/ep1.js", ...OUTS, "vault.js", "items.js", "gram.js", "gram2.js", "gear.js", "a1.js", "story.js", "npcs.js", "dreams.js", "intents.js"]) {
   const p = path.join(R, f); if (fs.existsSync(p)) { try { vm.runInContext(fs.readFileSync(p, "utf8"), ctx); } catch (e) { console.error(f, e.message); } }
 }
 function walk(o, k) {
@@ -30,12 +30,15 @@ if (win.A1) Object.entries(win.A1.words).forEach(([en, d]) => { add(en); addSent
 // příběh: zprávy a texty na čtení
 (win.LOGS || []).forEach((l) => l.text.forEach(addSent));
 (win.READING || []).forEach((r) => { addSent(r.text); });
+// sny a ohlášené tahy nepřátel
+(win.DREAMS || []).forEach((d) => { (d.words || []).forEach((w) => add(w[0])); d.steps.forEach((s) => { addSent(s.voice); (s.choices || []).forEach((c) => { addSent(c.en); addSent(c.replyEn); }); }); });
+Object.values(win.INTENTS || {}).forEach((I) => { I.say.forEach((s) => addSent(s[0])); add(I.w[0]); });
 // rozhovory s lidmi
 Object.values(win.NPCS || {}).forEach((N) => Object.values(N.nodes).forEach((n) => { addSent(n.say); (n.opts || []).forEach((o) => { addSent(o.t); if (o.bad) addSent(o.bad); }); }));
 // obchod: ceny
 const NUMW = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 for (let i = 1; i <= 20; i++) addSent(`That is ${NUMW[i]} dollars.`);
-["No. Listen again.", "You don't have the money.", "Thank you.", "OK.", "Identify yourself. Prove your English.", "Hello North. My name is Seven. I am from Vault 7.", "We hear you, Seven.", "Vault", "North."].forEach(addSent);
+["No. Listen again.", "You don't have the money.", "Thank you.", "OK.", "Who is there? Say it in English.", "Do you have a message for her?", "I am awake.", "I am coming.", "Hello North. My name is Seven. I am from Vault 7.", "We hear you, Seven.", "Vault", "North."].forEach(addSent);
 Object.keys(win.GLOSS || {}).forEach(add);
 Object.values(win.ITEMS || {}).forEach((it) => add(it.en));
 Object.values(win.GRAM || {}).forEach((T) => {

@@ -29,6 +29,6 @@ window.OUT1 = {
     { id: "pipe", kind: "pipe", x: 8, y: 5, w: 1, h: 1, part: true, img: "out/pipe.png", say: "Pipe.", word: "pipe", cz: "trubka", sent: ["A pipe. I take it.", "Trubka. Beru si ji."], props: [["rusty", "rezavý"], ["hard", "tvrdý"]] }
   ],
   // zápis do deníku po návratu (anglicky; neznámá slova jsou rozmazaná)
-  journal: "Day one. I am outside. The sky is orange. The city is dead. Grey ash, everywhere. But there is smoke, and there are footprints. I am not alone.",
-  journalCz: "Den první. Jsem venku. Obloha je oranžová. Město je mrtvé. Všude šedý popel. Ale je tam kouř a jsou tam stopy. Nejsem sám."
+  journal: "Day one. I am outside. The sky is orange and nothing moves. I want to go back down. But there is smoke, and there are footprints. Small ones.",
+  journalCz: "Den první. Jsem venku. Obloha je oranžová a nic se nehýbe. Chci zpátky dolů. Jenže je tam kouř a stopy. Malé."
 };

@@ -98,15 +98,15 @@ window.GEAR = {
 /* Nepřátelé pro boj. hp, dmg (kousnutí), spd (kolik čtverců ujde za tah). weak = slova z anglického popisu v bestiáři:
    když je všechna znám, vím, kam mířit (šance na zásah do slabého místa). */
 window.FOES = {
-  dog: { name: "Zdivočelý pes", img: "art/foe/dog.png", w: 60, h: 48, xp: 10, hp: 3, dmg: 2, spd: 3, beast: "dog", weak: ["wild", "fast", "bite", "head"] },
+  dog: { name: "Zdivočelý pes", img: "art/foe/dog.png", w: 60, h: 48, xp: 10, hp: 4, dmg: 2, spd: 3, beast: "dog", weak: ["wild", "fast", "bite", "head"] },
   rat: { name: "Krysa", img: "art/foe/rat.png", w: 52, h: 39, xp: 6, hp: 2, dmg: 1, spd: 4, beast: "rat", weak: ["rat", "teeth", "eye", "small"] },
   // boss: pancíř (armor) ubere z každé rány kromě rány do hlavy; útočí i na dálku (range, rdmg, racc = šance v %)
   boss: { name: "Šrotař", img: "art/foe/boss.png", w: 70, h: 86, xp: 150, hp: 12, dmg: 3, spd: 2, armor: 1, range: 4, rdmg: 3, racc: 50, boss: true, beast: "boss", weak: ["slow", "armor", "helmet", "head"], rverb: "střílí hřebíky", rsfx: "PSST!" },
   // sektor A1: město a okolí
-  boar: { name: "Divoké prase", img: "art/foe/boar.png", w: 64, h: 46, xp: 14, hp: 6, dmg: 3, spd: 3, beast: "boar", weak: ["pig", "big", "angry", "eye"] },
+  boar: { name: "Divoké prase", img: "art/foe/boar.png", w: 64, h: 46, xp: 14, hp: 10, dmg: 3, spd: 3, beast: "boar", weak: ["pig", "big", "angry", "eye"] },
   raider: { name: "Nájezdník", img: "art/foe/raider.png", w: 50, h: 80, xp: 18, hp: 5, dmg: 2, spd: 2, range: 5, rdmg: 2, racc: 45, beast: "raider", weak: ["bad", "gun", "strong", "head"], rverb: "střílí", rsfx: "BANG!", human: true },
   thug: { name: "Rváč", img: "art/foe/thug.png", w: 54, h: 80, xp: 16, hp: 6, dmg: 3, spd: 3, beast: "thug", weak: ["angry", "fast", "far", "stay"], human: true },
-  drone: { name: "Dron", img: "art/foe/drone.png", w: 54, h: 40, xp: 15, hp: 3, dmg: 1, spd: 3, range: 5, rdmg: 2, racc: 55, fly: true, beast: "drone", weak: ["fly", "red", "light", "eye"], rverb: "pálí laserem", rsfx: "ZZT!" },
+  drone: { name: "Dron", img: "art/foe/drone.png", w: 54, h: 40, xp: 15, hp: 5, dmg: 1, spd: 3, range: 5, rdmg: 3, racc: 55, fly: true, beast: "drone", weak: ["fly", "red", "light", "eye"], rverb: "pálí laserem", rsfx: "ZZT!" },
   captain: { name: "Kapitán Rex", img: "art/foe/captain.png", w: 60, h: 88, xp: 200, hp: 16, dmg: 3, spd: 2, armor: 1, range: 6, rdmg: 3, racc: 55, boss: true, beast: "captain", weak: ["red", "hat", "strong", "fast"], rverb: "pálí z pušky", rsfx: "PRÁSK!", human: true },
   guard: { name: "Strážce", img: "art/foe/guard.png", w: 86, h: 96, xp: 260, hp: 22, dmg: 3, spd: 1, armor: 2, range: 5, rdmg: 3, racc: 55, boss: true, beast: "guard", weak: ["old", "slow", "battery", "back"], rverb: "pálí laserem", rsfx: "ZZZT!" }
 };

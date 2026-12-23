@@ -1235,7 +1235,8 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
 .dream-sheet {
   max-width: 560px; margin: 0 auto; padding-top: max(20px, env(safe-area-inset-top)) !important;
 }
-.dream-head { margin-bottom: 10px; }
+.dream-head { margin-bottom: 10px; padding-right: 46px; }
+.dream-badge { max-width: 100%; white-space: normal; }
 .dream-badge {
   display: inline-block; padding: 3px 9px; margin-bottom: 6px;
   font: 800 11px var(--letter); letter-spacing: .09em; text-transform: uppercase;
@@ -1484,3 +1485,18 @@ details.czt summary { cursor: pointer; font: 700 14px var(--letter); text-transf
 .praise-card p { margin: 4px 0 0; font: 400 15.5px/1.35 var(--hand); color: var(--white); }
 .praise-card small { display: inline-block; margin-top: 5px; font: 600 13.5px var(--hand); color: var(--tealL); cursor: pointer; }
 
+
+/* Boj: nepřítel anglicky ohlásí svůj tah */
+#room .bub-bg { fill: var(--white); stroke: #0a0a0d; stroke-width: 1.2; }
+#room .bub-t { font: 800 10.5px var(--letter); fill: var(--cin); text-anchor: middle; }
+#bubg { pointer-events: none; }
+#room .dgtile { fill: rgba(185, 72, 62, .38); stroke: none; pointer-events: none; }
+#choices .irows { flex: 1 1 100%; display: flex; flex-direction: column; gap: 5px; }
+#choices .irow { display: flex; gap: 6px; }
+#choices .irow button { min-width: 0; padding: 5px 9px; min-height: 42px; }
+#choices .irow .isay { flex: 1 1 auto; display: flex; align-items: center; gap: 9px; text-align: left; background: var(--white); color: var(--cin); }
+#choices .irow .isay img { width: 34px; height: 28px; object-fit: contain; }
+#choices .irow .isay b { color: var(--cin); font: 800 15px/1.15 var(--letter); text-transform: none; }
+#choices .irow .isay small { color: #4a4238; font-size: 13px; line-height: 1.2; margin-top: 1px; }
+#choices .irow .itr { flex: 0 0 auto; font-size: 13px; }
+#choices .irow .itr small { font-size: 12px; margin: 0; }

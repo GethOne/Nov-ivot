@@ -29,6 +29,6 @@ window.OUT4 = {
     { id: "container", kind: "container", x: 1, y: 4, w: 2, h: 2, look: true, pick: "wire", actText: "Kontejner plný kabelů.", say: "Container.", word: "container", cz: "kontejner", also: [["cable", "kabel"]], sent: ["A container full of cables.", "Kontejner plný kabelů."], props: [["green", "zelený"], ["full", "plný"]] },
     { id: "machine", kind: "machine", x: 7, y: 5, w: 1, h: 1, look: true, pick: "metal", actText: "Pračka. Plech by se hodil.", say: "Washing machine.", word: "machine", cz: "stroj, pračka", also: [["wash", "prát"]], sent: ["An old washing machine.", "Stará pračka."], props: [["white", "bílý"], ["broken", "rozbitý"]] }
   ],
-  journal: "Day four. The junk yard. A big man was the king here. He had dogs. Max was his dog. Now the yard is quiet. In his pocket: a key. On the key: TOWER.",
-  journalCz: "Den čtvrtý. Sběrný dvůr. Byl tu králem velký chlap. Měl psy. Max byl jeho pes. Teď je na dvoře ticho. V kapse měl klíč. Na klíči: TOWER (věž)."
+  journal: "Day four. The junk yard. A big man wants to kill me, so I shoot. Then it is very quiet. His dog was Max. In his pocket there is a key: TOWER. The key is very clean.",
+  journalCz: "Den čtvrtý. Sběrný dvůr. Velký chlap mě chce zabít, tak střílím. Pak je velké ticho. Jeho pes se jmenoval Max. V kapse měl klíč s nápisem TOWER. Klíč je úplně čistý."
 };

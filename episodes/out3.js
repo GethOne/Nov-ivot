@@ -25,6 +25,6 @@ window.OUT3 = {
     { id: "sewer", kind: "sewer", x: 6, y: 5, w: 1, h: 1, block: false, look: true, say: "Sewer.", word: "sewer", cz: "kanál", also: [["rat", "krysa"]], sent: ["Rats live down there.", "Tam dole žijí krysy."], props: [["dark", "tmavý"], ["wet", "mokrý"]] },
     { id: "chain", kind: "chain", x: 0, y: 6, w: 1, h: 1, part: true, img: "out/chain.png", say: "Chain.", word: "chain", cz: "řetěz", sent: ["A chain. I take it.", "Řetěz. Beru si ho."], props: [["heavy", "těžký"], ["long", "dlouhý"]] }
   ],
-  journal: "Day three. A bus stop. The last bus came many years ago. Rats live in the sewer. A big sign says: junk yard. On a tower, a red light blinks.",
-  journalCz: "Den třetí. Autobusová zastávka. Poslední autobus jel před mnoha lety. V kanálu žijí krysy. Velká cedule říká: sběrný dvůr. Na věži bliká červené světlo."
+  journal: "Day three. A bus stop. I sit down and wait. No bus comes. Far away, a red light blinks on a tower. Somebody wants me to see it.",
+  journalCz: "Den třetí. Autobusová zastávka. Sednu si a čekám. Žádný autobus nepřijede. Daleko na věži bliká červené světlo. Někdo chce, abych ho viděl."
 };

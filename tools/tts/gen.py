@@ -26,7 +26,10 @@ if sys.argv[1:2] == ['index']:
 shard, n = (int(sys.argv[1]), int(sys.argv[2])) if len(sys.argv) > 2 else (0, 1)
 import soundfile as sf
 from kokoro_onnx import Kokoro
-k = Kokoro(os.path.expanduser('/home/claude/tts/kokoro.int8.onnx'), '/home/claude/tts/voices.bin')
+# při běhu ve více procesech dostane každý jen svůj díl jader, jinak si navzájem překážejí
+import onnxruntime as ort
+so = ort.SessionOptions(); so.intra_op_num_threads = max(1, (os.cpu_count() or 2) // n); so.add_session_config_entry('session.intra_op.allow_spinning', '0')
+k = Kokoro.from_session(ort.InferenceSession(os.path.expanduser('/home/claude/tts/kokoro.int8.onnx'), so, providers=['CPUExecutionProvider']), '/home/claude/tts/voices.bin')
 todo = [(kk, t) for i, (kk, t) in enumerate(sorted(texts.items())) if i % n == shard and not os.path.exists(os.path.join(AUD, H(kk) + '.mp3'))]
 print('shard', shard, 'todo', len(todo), flush=True)
 for i, (kk, t) in enumerate(todo):

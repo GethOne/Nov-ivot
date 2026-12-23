@@ -28,6 +28,6 @@ window.OUT6 = {
     { id: "bicycle", kind: "c6_bicycle", x: 5, y: 6, w: 1, h: 1, part: true, item: "wheel", img: "out/wheel.png", say: "Wheel.", word: "wheel", cz: "kolo", sent: ["A bicycle wheel. I take it.", "Kolo z bicyklu. Beru si ho."], props: [["round", "kulatý"], ["small", "malý"]] },
     { id: "mira", npc: "mira", kind: "npc_mira", x: 3, y: 1, w: 1, h: 1, img: "npc/mira.png", tall: true }
   ],
-  journal: "Day six. The town. A cafe, a bank, a market. Mira sells food. A tree in the park is green.",
-  journalCz: "Den šestý. Město. Kavárna, banka, trh. Mira prodává jídlo. Strom v parku je zelený."
+  journal: "Day six. The town. Mira sells food and she talks and talks. After five days it is very loud. I do not go away. One tree in the park is green.",
+  journalCz: "Den šestý. Město. Mira prodává jídlo a pořád mluví. Po pěti dnech je to hrozný hluk. Neodcházím. Jeden strom v parku je zelený."
 };

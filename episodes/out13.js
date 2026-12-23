@@ -26,6 +26,6 @@ window.OUT13 = {
     { id: "panels", kind: "c13_panels", x: 4, y: 5, w: 2, h: 1, look: true, pick: "glass", actText: "Solární panely. Jeden je rozbitý, sklo jde vzít.", say: "The sun.", word: "sun", cz: "slunce", also: [["light", "světlo"]], sent: ["Solar panels. Power from the sun.", "Solární panely. Energie ze slunce."], props: [["blue", "modrý"], ["useful", "užitečný"]] },
     { id: "radio13", kind: "c13_radio", x: 7, y: 1, w: 2, h: 3, finale: true, look: true, say: "The radio.", word: "radio", cz: "rádio", also: [["computer", "počítač"]], sent: ["The radio of Anna. It calls North.", "Annino rádio. Volá Sever."] }
   ],
-  journal: "Day thirteen. The radio tower. Anna built it for me. I am here, Anna. I am here.",
-  journalCz: "Den třináctý. Rádiová věž. Anna ji postavila pro mě. Jsem tady, Anno. Jsem tady."
+  journal: "Day thirteen. The radio tower. On the desk there are two cups. One is dirty. One is clean, upside down. It waits. I am here, Anna.",
+  journalCz: "Den třináctý. Rádiová věž. Na stole stojí dva hrnky. Jeden je špinavý. Druhý je čistý, obrácený dnem vzhůru. Čeká. Jsem tady, Anno."
 };

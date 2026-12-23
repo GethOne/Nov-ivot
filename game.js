@@ -70,14 +70,14 @@
 
   // Kapitoly deníku. Kapitola 1 je probuzení v bunkru, kapitoly 2–8 jsou vzpomínky a flashbacky ze spánku.
   const CHAPTERS = [
-    { id: "ep1", ic: "🛏️", t: "Probuzení", d: "Lekce 1: pozdrav, jméno, tělo a věci v pokoji, ano a ne", intro: "Ticho. Beton. Jedna žárovka. Někdo mluví a já mu nerozumím. Nevím, kdo jsem ani který je rok." },
-    { id: "c2", ic: "🏠", intro: "Dům, který znám a neznám zároveň. Na lednici visí fotka. Poznávám v ní někoho?", t: "Domov", d: "Lekce 2: rodina, dům, každodenní věci", after: "ep1" },
-    { id: "c3", ic: "🎂", intro: "Svíčky na dortu. Všichni zpívají. Já se snažím vybavit, kolik mi je.", t: "Narozeniny", d: "Lekce 3: oslavy, dárky, věk a přání", after: "c2" },
-    { id: "c4", ic: "👕", intro: "Kabát, který nepoznávám. Boty o dvě čísla větší. Co jsem nosil dřív? A co teď přežije zimu?", t: "Oblečení", d: "Lekce 4: oblečení, velikosti, barvy, zkoušení a nakupování", after: "c3" },
+    { id: "ep1", ic: "🛏️", t: "Probuzení", d: "Lekce 1: pozdrav, jméno, tělo a věci v pokoji, ano a ne", intro: "Beton. Jedna žárovka. Z rádia mluví žena a já jí nerozumím. Nevím, kdo jsem ani který je rok." },
+    { id: "c2", ic: "🏠", intro: "Na sporáku píská konvice a na lednici visí fotka. Někdo mě volá jménem.", t: "Domov", d: "Lekce 2: rodina, dům, každodenní věci", after: "ep1" },
+    { id: "c3", ic: "🎂", intro: "Třicet svíček a všichni zpívají. Jenom máma ne.", t: "Narozeniny", d: "Lekce 3: oslavy, dárky, věk a přání", after: "c2" },
+    { id: "c4", ic: "👕", intro: "Kabát, který nepoznávám. Boty o dvě čísla větší. V levé kapse něco tvrdého.", t: "Oblečení", d: "Lekce 4: oblečení, velikosti, barvy, zkoušení a nakupování", after: "c3" },
     { id: "c5", ic: "🎄", intro: "Světýlka a stůl plný lidí. Jedno místo je prázdné a nikdo o něm nemluví.", t: "Vánoce", d: "Lekce 5: svátky, tradice, rodina", after: "c4" },
-    { id: "c6", ic: "💼", intro: "Stůl, který je můj. Hromada papírů. A pocit, že jsem unavený už hodně dlouho.", t: "Práce", d: "Lekce 6: kolegové, úkoly, únava", after: "c5" },
+    { id: "c6", ic: "💼", intro: "Stůl, který je můj. Hromada papírů. A v ruce pero, ze kterého ještě teče inkoust.", t: "Práce", d: "Lekce 6: kolegové, úkoly, únava", after: "c5" },
     { id: "c7", ic: "🎞️", intro: "Stránka je slepená. Něco se vrací dřív, než chci.", t: "Vzpomínka", d: "Flashback: něco se vrací", after: "c6" },
-    { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A hlas, který zná moje jméno.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
+    { id: "c8", ic: "🌑", intro: "Tma, která nemá dno. A úplné ticho.", t: "Noční můra", d: "Strach, který nemá jméno", after: "c7" }
   ];
   const isOpen = (c) => godOn || c.id === "ep1" || (world.dreams || []).includes(c.id) || (c.after && done.has(c.after) && !!window["EPISODE_" + c.id]);
 
@@ -1075,8 +1075,11 @@
     const N = NPCS[n], L = RES_LINES[n] || [{ en: "Hello.", cz: "Ahoj." }];
     let i = Math.floor(Math.random() * L.length), phase = "story", replyRes = null;
     const box = $("#roomBody");
-    const idTag = (world.identity || [])[0];
-    const idNote = idTag === "brave" ? "Všiml jsem si, že neutíkáš, když jde do tuhého." : idTag === "careful" ? "Líbí se mi, jak si věci napřed v klidu prohlédneš." : idTag === "curious" ? "Pořád se ptáš a hledáš odpovědi — to je vzácné." : "";
+    // volby ze snů → povaha, které si obyvatelé všimnou
+    const TRAIT = { tea: "careful", photo: "curious", wish: "careful", paper: "curious", ticket: "curious", collar: "brave", sit: "brave", ask: "curious", read: "curious", close: "careful", why: "curious", promise: "brave", truth: "brave", people: "brave" };
+    const tally = {}; Object.values(world.identity || {}).forEach((t) => { if (TRAIT[t]) tally[TRAIT[t]] = (tally[TRAIT[t]] || 0) + 1; });
+    const idTag = Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
+    const idNote = idTag === "brave" ? "Všimla jsem si, že neutíkáš, když jde do tuhého." : idTag === "careful" ? "Líbí se mi, jak si věci napřed v klidu prohlédneš." : idTag === "curious" ? "Pořád se ptáš a hledáš odpovědi — to je vzácné." : "";
     const draw = () => {
       const item = L[i % L.length];
       let h = `<button class="scrap back" id="resBack">◀ Zpět</button><h2 class="ink">Kruh židlí · ${esc(N.name)}</h2><div class="qimg gimg"><img src="${N.portrait}" alt=""></div>`;
@@ -1874,16 +1877,19 @@
     opts = opts || {};
     setDetail(null);
     const again = !!t.cleared;
+    const fedStart = world.fed > 0; let ateRation = false;   // porce snědená v boji platí až pro příští boj
     fightCtl = FIGHT.start(scene, {
       foes: wave || R.foes, stats: fightStats(), passive: !!opts.passive, openTarget: opts.openTarget,
       intro: opts.intro || (again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro),
       api: Object.assign(baseApi(), {
         beep,
+        intentSeen: (en) => (world.intents || {})[en] || 0,
+        markIntent(en) { const o = world.intents || (world.intents = {}); o[en] = (o[en] || 0) + 1; persist(); },
         useBomb() { if (godOn) return; if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
         getFood: () => getEdibles(false),
         eatFood: (id) => {
           const it = IT[id]; if (!it || !it.heal || !consumeOne(id)) return 0;
-          if (it.fed) world.fed = 1;
+          if (it.fed) { world.fed = 1; ateRation = true; }
           persist(); updateParts();
           return foodHeal(id, false);
         },
@@ -1902,7 +1908,7 @@
         onWin(hp, wid) {
           fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
           if (typeof hp === "number" && !godOn) setHp(hp);
-          if (world.fed > 0) world.fed = 0;
+          if (fedStart && !ateRation) world.fed = 0;
           if (!opts.npcFight) { t.cleared = true; t.wave = false; }
           persist(); paintHp();
           if (opts.onWin) return opts.onWin();
@@ -2030,7 +2036,7 @@
     { id: "out1", name: "Poklop", x: 110, y: 922, l: "b" }, { id: "out2", name: "Benzínka", x: 300, y: 845, l: "t" }, { id: "out3", name: "Zastávka", x: 392, y: 832, l: "r" },
     { id: "out4", name: "Sběrný dvůr", x: 465, y: 725, l: "l" }, { id: "out5", name: "Brána", x: 535, y: 625, l: "l" }, { id: "out6", name: "Náměstí", x: 650, y: 550, l: "l" },
     { id: "out7", name: "Supermarket", x: 735, y: 485, l: "r" }, { id: "out8", name: "Panelák", x: 575, y: 495, l: "l" }, { id: "out10", name: "Nemocnice", x: 690, y: 635, l: "b" },
-    { id: "out9", name: "Škola", x: 785, y: 365, l: "r" }, { id: "out11", name: "Farma", x: 935, y: 275, l: "t" }, { id: "out12", name: "Nádraží", x: 795, y: 225, l: "r" }, { id: "out13", name: "Rádiová věž", x: 662, y: 130, l: "l" }
+    { id: "out9", name: "Škola", x: 785, y: 365, l: "r" }, { id: "out11", name: "Farma", x: 935, y: 275, l: "l" }, { id: "out12", name: "Nádraží", x: 795, y: 225, l: "r" }, { id: "out13", name: "Rádiová věž", x: 662, y: 130, l: "l" }
   ];
   function openMap(fromVault) {
     const ov = $("#map"), box = $("#mapBody");
@@ -2081,8 +2087,8 @@
     if (!godOn && !flag("guard_dead")) { setPanel({ html: esc("Rádio. Strážce mě k němu nepustí."), inner: true, hint: "" }); return; }
     if (world.a1done) { setPanel({ html: renderEnglish(`NORTH: We hear you, ${myName}. See you in Sector A2.`), inner: true, hint: "Sektor A1 je hotový." }); speak(`We hear you, ${myName}.`); return; }
     setDetail(`<img src="art/cu/c13_radio.webp" alt="">`, { top: true });
-    setPanel({ who: "Rádio", html: renderEnglish("IDENTIFY YOURSELF. PROVE YOUR ENGLISH."), hint: "Rádio se zapne jen tomu, kdo umí A1. Prověrka: slova, poslech, gramatika, čtení a psaní. Projdu s 80 %." });
-    speak("Identify yourself. Prove your English.");
+    setPanel({ who: "Rádio", html: renderEnglish("WHO IS THERE? SAY IT IN ENGLISH."), hint: "Rádio se zapne jen tomu, kdo umí A1. Prověrka: slova, poslech, gramatika, čtení a psaní. Projdu s 80 %." });
+    speak("Who is there? Say it in English.");
     const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Prověrka A1 ▶";
     b.onclick = (ev) => { ev.stopPropagation(); PC.exam({ practice: false, onEnd: (pass) => { if (pass) sendNorth(); else { setPanel({ html: esc("Rádio mlčí. Ještě ne. Doma v počítači si můžu prověrku zkusit nanečisto a doučit, co chybí."), inner: true, hint: "Prověrku můžu zkoušet znovu, kolikrát chci." }); } } }); };
     el.choices.appendChild(b);
@@ -2122,19 +2128,36 @@
     const L = (window.LOGS || []).find((l) => l.id === "north");
     let i = 0;
     const next = () => {
-      if (i >= L.text.length) {
-        setDetail(null);
-        setPanel({ html: `<div class="title"><h1>Sektor A1</h1><p>Hotovo, ${esc(myName)}. Umím angličtinu na úrovni A1.</p></div>`, hint: "Sever mě slyší. Cesta do sektoru A2 se otevře v další kapitole. Pustina A1 zůstává: můžu se vracet, opakovat a dosbírat, co chybí." });
-        const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Pokračovat ▶"; b.onclick = (ev) => { ev.stopPropagation(); holdUp = false; flushLevelUp(); if (scene) scene.idle(); }; el.choices.appendChild(b);
-        return;
-      }
-      const s = L.text[i++].replace(/\bSeven\b/g, myName);
+      if (i >= L.text.length) { reply(); return; }
+      // jméno opakuje Sever jen v pozdravu; žena z druhé strany řeky se ptá na Sedmičku
+      const k = i++, s = k === 0 ? L.text[k].replace(/\bSeven\b/g, myName) : L.text[k];
+      // překlad vždy jen k právě slyšené větě, ať nic neprozradí dopředu
+      const cz = k === 0 ? L.czl[k].replace("Sedmičko", myName) : L.czl[k];
       setTimeout(() => {
-        setPanel({ who: "Sever", html: renderEnglish(s), hint: L.cz });
+        setPanel({ who: "Sever", html: renderEnglish(s), hint: cz });
         const rr = () => { el.line.innerHTML = renderEnglish(s); readable(el.line, rr); }; readable(el.line, rr);
         speak(s);
         const b = document.createElement("button"); b.innerHTML = "Dál ▶"; b.onclick = (ev) => { ev.stopPropagation(); next(); }; el.choices.appendChild(b);
       }, 400);
+    };
+    // poslední tah příběhu: kdo chtěl mít klid, posílá vzkaz
+    const reply = () => {
+      const q = "NORTH: Do you have a message for her?";
+      setPanel({ who: "Sever", html: renderEnglish(q), hint: "Co jí mám vzkázat?" });
+      const rr = () => { el.line.innerHTML = renderEnglish(q); readable(el.line, rr); }; readable(el.line, rr);
+      speak("Do you have a message for her?");
+      [["I am awake.", "Jsem vzhůru."], ["I am coming.", "Už jdu."]].forEach(([en, cz]) => {
+        const b = document.createElement("button"); b.className = "tile"; b.textContent = en;
+        b.onclick = (ev) => { ev.stopPropagation(); world.flags.message = en; persist(); speak(en); done(en, cz); };
+        el.choices.appendChild(b);
+      });
+    };
+    const done = (en, cz) => {
+      const c2 = (world.identity || {}).c2;
+      const mem = c2 === "tea" ? "Dva hrnky. Tentokrát ten druhý nevystydne." : c2 === "photo" ? "Na fotce stálo: V neděli zavolat mámě. Dneska jsem se někomu dovolal." : "";
+      setDetail(null);
+      setPanel({ html: `<div class="title"><h1>Sektor A1</h1><p>${esc(en)} <i>(${esc(cz)})</i></p><p>Hotovo, ${esc(myName)}. Umím angličtinu na úrovni A1.</p></div>`, hint: `${mem ? mem + " " : ""}Za řekou někdo čeká na odpověď. Sektor A2 se otevře v další kapitole. Pustina A1 zůstává: můžu se vracet, opakovat a dosbírat, co chybí.` });
+      const b = document.createElement("button"); b.className = "fix"; b.innerHTML = "Pokračovat ▶"; b.onclick = (ev) => { ev.stopPropagation(); holdUp = false; flushLevelUp(); if (scene) scene.idle(); }; el.choices.appendChild(b);
     };
     setTimeout(next, 2600);
   }
