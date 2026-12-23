@@ -8,6 +8,7 @@
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
   const ART = "art/";
+  const ms = (n) => Math.max(30, Math.round(n / (root.FIGHT_SPEED === 2 ? 2 : 1)));
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS(NS, tag);
     if (attrs) Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
@@ -145,10 +146,10 @@
             const x2 = mx + Math.cos(perp) * 15, y2 = my + Math.sin(perp) * 15;
             const cx = mx + Math.cos(ang) * 13, cy = my + Math.sin(ang) * 13;
             const sl = el("path", { d: `M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}`, class: "fx-slash" }, fxLayer);
-            setTimeout(() => sl.remove(), 260);
+            setTimeout(() => sl.remove(), ms(240));
             spawnSparks(fxLayer, toX, toY - 20, 6, "#f2c14e");
           }
-        }, 70);
+        }, ms(65));
       } else {
         const barrelX = wpnId === "rifle" ? 42 : wpnId === "shotgun" ? 36 : 24;
         const barrelY = wpnId === "pistol" ? 44 : 46;
@@ -173,14 +174,14 @@
             spawnSmoke(fxLayer, bx, by);
             spawnSparks(fxLayer, toX, ty, wpnId === "shotgun" ? 7 : 4, "#f2c14e");
           }
-        }, 75);
+        }, ms(70));
       }
 
       setTimeout(() => {
         acting = false;
         view = "side";
         renderWalkFrame(0, 0);
-      }, 460);
+      }, ms(380));
     }
 
     function playThrow(fromX, fromY, toX, toY, fxLayer, onImpact) {
@@ -197,7 +198,7 @@
         if (!fxLayer) { if (onImpact) onImpact(); return; }
         const proj = el("g", {}, fxLayer);
         drawMolotovProj(proj);
-        const t0 = performance.now(), dur = 360;
+        const t0 = performance.now(), dur = ms(320);
         const sx = fromX, sy = fromY - 38, ex = toX, ey = toY - 8;
         const step = (now) => {
           const u = Math.min(1, (now - t0) / dur);
@@ -213,13 +214,13 @@
           }
         };
         requestAnimationFrame(step);
-      }, 100);
+      }, ms(90));
 
       setTimeout(() => {
         acting = false;
         view = "side";
         renderWalkFrame(0, 0);
-      }, 420);
+      }, ms(360));
     }
 
     renderWalkFrame(0, 0);
@@ -278,14 +279,14 @@
     const isFly = type === "drone";
     if (isFly) {
       imgEl.style.transform = "rotate(-6deg) translateY(-2px)";
-      setTimeout(() => { imgEl.style.transform = ""; }, 180);
+      setTimeout(() => { imgEl.style.transform = ""; }, ms(160));
       return;
     }
     const dir = stepIdx % 2 ? 1 : -1;
     imgEl.style.transform = isQuad
       ? `translateY(-2px) scaleX(1.06) rotate(${dir * 4}deg)`
       : `translateY(-1.5px) rotate(${dir * 3.2}deg)`;
-    setTimeout(() => { imgEl.style.transform = ""; }, 175);
+    setTimeout(() => { imgEl.style.transform = ""; }, ms(155));
   }
 
   function foeShoot(type, fromX, fromY, toX, toY, fxLayer) {
@@ -299,7 +300,7 @@
       [-0.1, 0, 0.1].forEach((off) => {
         const d = Math.hypot(toX - fromX, ty - sy);
         const l = el("line", { x1: fromX, y1: sy, x2: fromX + Math.cos(rad + off) * d, y2: sy + Math.sin(rad + off) * d, class: "fx-nail" }, fxLayer);
-        setTimeout(() => l.remove(), 250);
+        setTimeout(() => l.remove(), ms(230));
       });
       spawnSparks(fxLayer, toX, ty, 5, "#cfd6dc");
     } else {
@@ -316,17 +317,17 @@
     const dy = Math.max(-10, Math.min(10, (toY - fromY) * 0.3));
     if (imgEl) {
       imgEl.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(1.08)`;
-      setTimeout(() => { imgEl.style.transform = ""; }, 260);
+      setTimeout(() => { imgEl.style.transform = ""; }, ms(230));
     }
     if (fxLayer) {
       const ty = toY - 22;
       if (isHuman) {
         const sl = el("path", { d: `M${toX - 10},${ty - 10} Q${toX + 4},${ty} ${toX - 8},${ty + 12}`, class: "fx-slash" }, fxLayer);
-        setTimeout(() => sl.remove(), 250);
+        setTimeout(() => sl.remove(), ms(230));
       } else {
         [-5, 0, 5].forEach((off) => {
           const sl = el("line", { x1: toX - 9 + off, y1: ty - 9, x2: toX + 7 + off, y2: ty + 9, stroke: "#d9958b", "stroke-width": 2.2, class: "fx-tracer" }, fxLayer);
-          setTimeout(() => sl.remove(), 260);
+          setTimeout(() => sl.remove(), ms(240));
         });
       }
     }

@@ -19,8 +19,10 @@
   const words = new Map(Object.entries(saved.words || {})); // en -> cz
   let soundOn = saved.sound !== false;
   let vibOn = saved.vib !== false;
+  let fastCombat = !!saved.fast;
   let godOn = !!saved.god;
   window.GOD = godOn;
+  window.FIGHT_SPEED = fastCombat ? 2 : 1;
   function vibe(pattern) {
     if (!vibOn) return;
     try { if (navigator && typeof navigator.vibrate === "function") navigator.vibrate(pattern); } catch (e) { /* nic */ }
@@ -30,18 +32,18 @@
   // svět po probuzení: otevřený poklop, díly, opravené místnosti, výpravy, bestiář, kde hráč je
   const world = Object.assign({ hatch: false, parts: 0, fixed: [], lvl: {}, gear: {}, trips: {}, beasts: [], comic: false, loc: "room", seen: {}, bag: {}, store: {}, xp: 0, plv: 1, perks: { hp: 0, aim: 0, ap: 0, melee: 0 }, tripNo: 0,
     disks: [], lessons: {}, gramDone: {}, logsRead: [], flags: {}, npc: {}, money: 0, found: {}, residents: [], a1done: false, hp: null, day: 1, fed: 0, dreams: [],
-    buddy: "rose", lastAct: "", doneToday: [], doneDate: "", calDays: [], shipLog: [], swipe: [], identity: {}, playerName: "", examParts: {}, praise: [], tips: [] }, saved.world || {});
+    buddy: "rose", lastAct: "", doneToday: [], doneDate: "", calDays: [], shipLog: [], swipe: [], identity: {}, playerName: "", examParts: {}, praise: [], tips: [], fightSnap: null }, saved.world || {});
   ["disks", "logsRead", "residents", "dreams", "doneToday", "calDays", "shipLog", "swipe", "praise", "tips"].forEach((k) => { if (!Array.isArray(world[k])) world[k] = []; });
   ["lessons", "gramDone", "flags", "npc", "found", "identity", "examParts"].forEach((k) => { if (!world[k] || typeof world[k] !== "object") world[k] = {}; });
   if (typeof world.day !== "number" || world.day < 1) world.day = 1;
   if (typeof world.fed !== "number" || world.fed < 0) world.fed = 0;
   const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   if (world.doneDate !== todayISO()) { world.doneDate = todayISO(); world.doneToday = []; }
-  if (world.loc === "out") world.loc = "vault";   // venku se po načtení nezačíná: výprava se musí začít znovu ze šachty
+  if (world.loc === "out" && !(world.fightSnap && world.fightSnap.screen)) world.loc = "vault";   // venku bez uloženého boje se začíná v trezoru
   if (done.has("ep1")) world.hatch = true;
   if (world.parts > 0) { world.store.scrap = (world.store.scrap || 0) + world.parts; world.parts = 0; if (!words.has("scrap")) words.set("scrap", "šrot"); }   // starší uložení: díly -> šrot ve skladu
 
-  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, god: godOn, done: [...done], world }); }
+  function persist() { store.save({ words: Object.fromEntries(words), sound: soundOn, vib: vibOn, fast: fastCombat, god: godOn, done: [...done], world }); }
   function markWin(label) {
     const td = todayISO();
     if (world.doneDate !== td) { world.doneDate = td; world.doneToday = []; }
@@ -113,9 +115,9 @@
     fight: {
       badge: "TIP · TAHOVÝ BOJ", title: "Jak přežít boj",
       items: [
-        "<b>Žluté články (AP)</b> jsou tvoje akční body na kolo — stojí je pohyb, výstřel, nabití i jídlo.",
-        "<b>Klepni na vyznačený čtverec</b> pro pohyb (za autem/překážkou jsi v krytu), <b>klepni na nepřítele</b> pro míření.",
-        "Uprostřed boje se můžeš <b>najíst</b> (zelené tlačítko). Až dojdou AP, klepni na <b>Konec tahu</b>."
+        "<b>Žluté články (AP)</b> jsou akční body na kolo — pohyb, výstřel, <b>🛡 Kryt</b> (2 AP) i <b>🍲 Jídlo</b>.",
+        "Ikony nad nepřítelem ukazují <b>🛡 pancíř, 🔥 hoření, 💫 omráčení, 🦵 zpomalení a 🎯 slabé místo</b>.",
+        "Vpravo na liště AP máš <b>⚡ 1×/2× zrychlení</b>. Boj se <b>automaticky ukládá po každém tahu</b>."
       ]
     },
     camp: {
@@ -128,6 +130,7 @@
     }
   };
   let activeTip = null;
+  function dismissTip() { if (activeTip) { activeTip.remove(); activeTip = null; } }
   function showTip(id, delay) {
     const t = TIPS[id];
     if (!t || world.tips.includes(id)) return;
@@ -141,8 +144,9 @@
         <ul class="tip-list">${t.items.map((x) => `<li>${x}</li>`).join("")}</ul>
         <div class="tip-foot"><small>Najdeš kdykoli v Nastavení → Průvodce</small><button type="button" class="play tip-ok" id="tipOk">Rozumím ▶</button></div>
       </div>`;
+      const openedAt = Date.now();
       const close = () => { if (activeTip === ov) activeTip = null; ov.remove(); };
-      ov.onclick = (e) => { if (e.target === ov) close(); };
+      ov.onclick = (e) => { if (e.target === ov && Date.now() - openedAt > 350) close(); };
       ov.querySelector("#tipOk").onclick = close;
       document.body.appendChild(ov); activeTip = ov;
     };
@@ -181,9 +185,9 @@
       </div>
       <div class="guide-sec"><h3>Tahový boj & přežití</h3>
         <ul>
-          <li><b>Žluté články (AP):</b> pohyb, výstřel, nabití i jídlo stojí AP. Za autem nebo bednou jsi v krytu.</li>
-          <li><b>Bestiář = výhoda:</b> když znáš anglická slova z popisu nepřítele, máš vyšší šanci na kritický zásah.</li>
-          <li><b>Jídlo v boji:</b> zelené tlačítko tě vyléčí přímo během souboje.</li>
+          <li><b>Žluté články (AP):</b> pohyb, výstřel, nabití, <b>🍲 jídlo</b> i <b>🛡 Kryt (2 AP, −1 dmg + úhyb)</b>.</li>
+          <li><b>Efekty & ikony nad nepřítelem:</b> 🛡 pancíř, 🔥 hoření (láhev pálí 2 kola), 💫 omráčení (pálka), 🦵 zpomalení (nohy), 🎯 slabina (slova z Bestiáře).</li>
+          <li><b>⚡ 2× rychlost & Autosave:</b> zrychlení přepneš přímo v boji nebo v Nastavení; stav souboje se ukládá po každém tahu.</li>
         </ul>
       </div>
       <div class="guide-sec"><h3>Můj sešit (v Deníku)</h3>
@@ -571,7 +575,7 @@
           }, 900);
         }
       }));
-      showTip("room1", 550);
+      showTip("room1", 250);
     },
 
     yesno(s) {
@@ -1673,12 +1677,13 @@
     el.choices.appendChild(sb);
   }
   function goVault(first) {
+    dismissTip();
     const un = unloadBag(); if (un) setTimeout(() => toast("Do skladu: " + un), 900);
-    wakeMsg = null; mode = "vault"; world.loc = "vault"; persist();
+    wakeMsg = null; mode = "vault"; world.loc = "vault"; world.fightSnap = null; persist();
     stopNeeds(); if (scene) { scene.stop(); scene = null; }
     el.diary.hidden = true; inRoom = true;
     const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
-    fadeSwap(() => { setPlace("Trezor"); vaultIdle(first); if (first) speak("Hello?"); showTip("vault", 650); });
+    fadeSwap(() => { setPlace("Trezor"); vaultIdle(first); if (first) speak("Hello?"); showTip("vault", 260); });
   }
   el.room.addEventListener("click", (e) => {
     if (mode !== "vault") return;
@@ -1858,14 +1863,15 @@
     setTimeout(() => toast(`${GEAR[id].name}: najdu ji doma v dílně. Opravím ji angličtinou.`), 900);
   }
   function hasWeapon() { return Object.keys(GEAR).some((id) => GEAR[id].wpn && gearLv(id) > 0); }
-  function goScreen(id, from) {
+  function goScreen(id, from, resumeSnap) {
     const R = SCREENS()[id]; if (!R) return;
     curScreen = id; syncFlags();
+    if (!resumeSnap && world.fightSnap) world.fightSnap = null;
     mode = "out"; world.loc = "out"; persist(); setPlace(R.place);
     const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn && (!R || R.road);
     const t = world.trips[id] || (world.trips[id] = { looked: [], taken: [], done: false });
     if (!R.start0) R.start0 = R.start;
-    R.start = (from && R.entries && R.entries[from]) || R.start0;
+    R.start = (resumeSnap && resumeSnap.playerPos) || (from && R.entries && R.entries[from]) || R.start0;
     R.taken = t.taken.slice(); R.seen = (world.seen[id] || []).slice();
     R.idle = () => R.road ? "Cesta pustinou." : `${R.place}. Prozkoumáno ${Math.min(t.looked.length, R.goal)} z ${R.goal}, v batohu ${Object.values(world.bag).reduce((a, b) => a + b, 0)} věcí. ` + (t.looked.length >= R.goal ? R.doneText : R.lookText);
     if (scene) scene.stop();
@@ -1913,6 +1919,12 @@
         tripEnd();
       }
     }));
+    if (resumeSnap && Array.isArray(resumeSnap.foes) && resumeSnap.foes.some((f) => f.alive)) {
+      const aliveFoes = resumeSnap.foes.filter((f) => f.alive);
+      startFight(R, t, aliveFoes, { resume: resumeSnap, passive: !!resumeSnap.passive, intro: "🔄 Boj obnoven z posledního tahu." });
+      toast("🔄 Boj obnoven z posledního tahu.");
+      return;
+    }
     if (R.road) return;
     const wave = pickWave(R, t);
     if (wave) {
@@ -1949,7 +1961,7 @@
         passive: true,
         openTarget: [hit.x, hit.y],
         intro: "⚡ Božský mód: vyber cíl a vystřel, nepřátelé zareagují až po výstřelu.",
-        onPeacefulExit: () => { fightCtl = null; if (scene) { mountPassiveFoes(R, t, wave); scene.idle(); } }
+        onPeacefulExit: () => { fightCtl = null; world.fightSnap = null; persist(); if (scene) { mountPassiveFoes(R, t, wave); scene.idle(); } }
       });
       return true;
     };
@@ -2011,14 +2023,23 @@
   function startFight(R, t, wave, opts) {
     if (!scene || !window.FIGHT) return;
     opts = opts || {};
+    dismissTip();
     setDetail(null);
     showTip("fight", 650);
     const again = !!t.cleared;
     fightCtl = FIGHT.start(scene, {
-      foes: wave || R.foes, stats: fightStats(), passive: !!opts.passive, openTarget: opts.openTarget,
+      foes: wave || R.foes, stats: fightStats(), passive: !!opts.passive, openTarget: opts.openTarget, resume: opts.resume || null,
       intro: opts.intro || (again ? (R.waveIntro || "Zase tu jsou! A vypadají silnější.") : R.foesIntro),
       api: Object.assign(baseApi(), {
         beep,
+        toggleSpeed() { toggleSpeed(); },
+        onSaveState(snap) {
+          if (!godOn && typeof snap.hp === "number") world.hp = snap.hp;
+          if (!opts.npcFight && curScreen) {
+            world.fightSnap = Object.assign({ screen: curScreen, tripSnap }, snap);
+          }
+          persist(); paintHp();
+        },
         useBomb() { if (godOn) return; if ((world.bag.firebomb || 0) > 0) { world.bag.firebomb--; if (!world.bag.firebomb) delete world.bag.firebomb; } else if ((world.store.firebomb || 0) > 0) { world.store.firebomb--; if (!world.store.firebomb) delete world.store.firebomb; } persist(); },
         getFood: () => getEdibles(false),
         eatFood: (id) => {
@@ -2040,7 +2061,7 @@
         },
         onPeacefulExit: opts.onPeacefulExit,
         onWin(hp, wid) {
-          fightCtl = null; flushLevelUp(); if (wid) { world.pref = wid; }
+          fightCtl = null; world.fightSnap = null; flushLevelUp(); if (wid) { world.pref = wid; }
           if (typeof hp === "number" && !godOn) setHp(hp);
           if (world.fed > 0) world.fed = 0;
           if (!opts.npcFight) { t.cleared = true; t.wave = false; }
@@ -2049,11 +2070,12 @@
           toast(R.boss ? (R.bossWin || `${R.boss.name} padl.`) : "Je po boji. Prohledej těla."); speak("Quiet.");
           setTimeout(() => { if (!scene) return; R.objects.filter((o) => o.afterFight && (!o.when || flag(o.when)) && (!o.unless || !flag(o.unless)) && !(o.npc && npcGone(o.npc))).forEach((o) => { if (!scene.kit.objs.some((x) => x.id === o.id)) scene.addObj(Object.assign({}, o)); }); scene.idle(); }, 900);
         },
-        onLose() { fightCtl = null; loseTrip(); flushLevelUp(); }
+        onLose() { fightCtl = null; world.fightSnap = null; loseTrip(); flushLevelUp(); }
       })
     });
   }
   function loseTrip() {
+    world.fightSnap = null;
     if (tripSnap) { const sn = JSON.parse(tripSnap); world.trips = sn.trips; }
     world.bag = {};
     world.fed = 0;
@@ -2364,6 +2386,7 @@
     openGear(id);
   }
   function tripEnd() {
+    world.fightSnap = null;
     const first = !(world.trips.out1 && world.trips.out1.done);
     world.trips.out1 = world.trips.out1 || { looked: [], taken: [] }; world.trips.out1.done = true;
     const mb = $("#mapBtn"); if (mb) mb.hidden = !godOn;
@@ -2615,7 +2638,7 @@
   $("#diaryClose").addEventListener("click", () => { if (inRoom) el.diary.hidden = true; else enterRoom(); });
 
   const soundBtn = $("#soundBtn"), settingsBtn = $("#settingsBtn");
-  const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setGod = $("#setGod"), godNav = $("#godNav"), setOv = $("#settings"), setReset = $("#setReset");
+  const setSound = $("#setSound"), setVib = $("#setVib"), setVibSub = $("#setVibSub"), setSpeed = $("#setSpeed"), setGod = $("#setGod"), godNav = $("#godNav"), setOv = $("#settings"), setReset = $("#setReset");
   function unlockAllGod() {
     if (!Array.isArray(world.fixed)) world.fixed = [];
     if (!Array.isArray(world.disks)) world.disks = [];
@@ -2653,6 +2676,7 @@
   function paintSettings() {
     if (setSound) { setSound.textContent = soundOn ? "ZAP" : "VYP"; setSound.classList.toggle("on", soundOn); setSound.setAttribute("aria-pressed", String(soundOn)); }
     if (setVib) { setVib.textContent = vibOn ? "ZAP" : "VYP"; setVib.classList.toggle("on", vibOn); setVib.setAttribute("aria-pressed", String(vibOn)); }
+    if (setSpeed) { setSpeed.textContent = fastCombat ? "2×" : "1×"; setSpeed.classList.toggle("on", fastCombat); setSpeed.setAttribute("aria-pressed", String(fastCombat)); }
     if (setGod) { setGod.textContent = godOn ? "ZAP" : "VYP"; setGod.classList.toggle("on", godOn); setGod.setAttribute("aria-pressed", String(godOn)); }
     if (godNav) godNav.hidden = !godOn;
     if (settingsBtn) settingsBtn.classList.toggle("god", godOn);
@@ -2660,11 +2684,24 @@
       setVibSub.textContent = "Hmatová odezva při střelbě a akcích (toto zařízení vibrace nepodporuje)";
     }
   }
+  function toggleSpeed(ev) {
+    if (ev) ev.stopPropagation();
+    fastCombat = !fastCombat; window.FIGHT_SPEED = fastCombat ? 2 : 1;
+    persist(); paintSettings();
+    const sb = document.getElementById("fightSpdBtn");
+    if (sb) { const sp = sb.querySelector("span"); if (sp) sp.textContent = `${window.FIGHT_SPEED}×`; sb.classList.toggle("on", fastCombat); }
+    vibe(14);
+  }
   function paintSound() { soundBtn.innerHTML = `<img class="ico" src="art/ico/${soundOn ? "sound" : "mute"}.webp" alt="">`; paintSettings(); }
   function toggleSound() { soundOn = !soundOn; persist(); paintSound(); if (!soundOn) { try { if (player) player.pause(); speechSynthesis.cancel(); } catch (e) {} } }
   soundBtn.addEventListener("click", toggleSound);
   if (setSound) setSound.addEventListener("click", () => { toggleSound(); vibe(12); });
   if (setVib) setVib.addEventListener("click", () => { vibOn = !vibOn; persist(); paintSettings(); if (vibOn) vibe([20, 25, 25]); });
+  if (setSpeed) {
+    setSpeed.addEventListener("click", toggleSpeed);
+    const spdRow = setSpeed.closest(".set-row.speed");
+    if (spdRow) spdRow.addEventListener("click", (ev) => { if (ev.target !== setSpeed) toggleSpeed(ev); });
+  }
   function toggleGod(ev) {
     if (ev) ev.stopPropagation();
     godOn = !godOn; window.GOD = godOn;
@@ -2672,7 +2709,7 @@
       unlockAllGod();
       vibe([20, 25, 40]);
       toast("⚡ Božský mód zapnut — vše odemčeno, nepřátelé neútočí, dokud nevystřelíš.");
-      if (fightCtl) { fightCtl.stop(); fightCtl = null; if (curScreen) goScreen(curScreen, null); }
+      if (fightCtl) { fightCtl.stop(); fightCtl = null; world.fightSnap = null; persist(); if (curScreen) goScreen(curScreen, null); }
       else if (mode === "vault") renderVault();
     } else {
       persist();
@@ -2688,9 +2725,9 @@
     if (godRow) godRow.addEventListener("click", (ev) => { if (ev.target !== setGod) toggleGod(ev); });
   }
   const godMap = $("#godMap"), godVault = $("#godVault"), godComic = $("#godComic");
-  if (godMap) godMap.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } openMap(mode !== "out"); });
-  if (godVault) godVault.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } goVault(); });
-  if (godComic) godComic.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; } playComic(() => { if (mode === "out" && curScreen) goScreen(curScreen, null); else goVault(); }); });
+  if (godMap) godMap.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; world.fightSnap = null; persist(); } openMap(mode !== "out"); });
+  if (godVault) godVault.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; world.fightSnap = null; persist(); } goVault(); });
+  if (godComic) godComic.addEventListener("click", () => { if (setOv) setOv.hidden = true; if (fightCtl) { fightCtl.stop(); fightCtl = null; world.fightSnap = null; persist(); } playComic(() => { if (mode === "out" && curScreen) goScreen(curScreen, null); else goVault(); }); });
   if (settingsBtn && setOv) {
     let resetArmed = false;
     const setGuide = $("#setGuide");
@@ -2728,6 +2765,12 @@
   // ---------- start ----------
   if (godOn) unlockAllGod();
   updateCount(); paintSound(); updateParts();
-  // hra začíná rovnou v bunkru (nebo v trezoru, pokud tam hráč naposledy byl); epizody se volí v deníku
-  if (world.hatch && world.loc !== "room") goVault(); else enterRoom();
+  // hra obnoví rozehraný souboj z posledního tahu, jinak začne v trezoru nebo bunkru
+  if (world.fightSnap && world.fightSnap.screen && SCREENS()[world.fightSnap.screen] && Array.isArray(world.fightSnap.foes) && world.fightSnap.foes.some((f) => f.alive)) {
+    tripSnap = world.fightSnap.tripSnap || null;
+    goScreen(world.fightSnap.screen, null, world.fightSnap);
+  } else {
+    if (world.fightSnap) { world.fightSnap = null; persist(); }
+    if (world.hatch && world.loc !== "room") goVault(); else enterRoom();
+  }
 })();
